@@ -206,12 +206,12 @@ export const RETAINED_ABILITY_ARTWORK_ASSETS: readonly AssetDefinition[] = Objec
 export const WEAPON_GAME_ASSETS: Readonly<Record<MainWeaponId, readonly AssetDefinition[]>> = Object.freeze({
   "pulse-rifle": Object.freeze([
     { key: ASSET_KEYS.artcraftAegisAbility, path: "./assets/overload/artcraft/combat/aegis-ability.png", performancePath: "./assets/overload/artcraft/combat/performance/aegis-ability.png", kind: "atlas" as const, columns: 8, rows: 4 },
-    { key: ASSET_KEYS.playerDirectionalAim, path: "./assets/overload/quality-v3/aegis-operative.png", performancePath: "./assets/overload/quality-v3/performance/aegis-operative.png", kind: "motion" as const, columns: 8, rows: 8 },
+    { key: ASSET_KEYS.playerDirectionalAim, path: "./assets/overload/quality-v3/aegis-operative.png", performancePath: "./assets/overload/quality-v3/performance/aegis-operative.png", kind: "motion" as const, columns: 4, rows: 6 },
   ]),
   "beam-sword": Object.freeze([
     { key: ASSET_KEYS.artcraftSwordAbility, path: "./assets/overload/artcraft/combat/sword-ability.png", performancePath: "./assets/overload/artcraft/combat/performance/sword-ability.png", kind: "atlas" as const, columns: 8, rows: 4 },
     { key: ASSET_KEYS.artcraftSwordFx, path: "./assets/overload/artcraft/combat/sword-fx.png", performancePath: "./assets/overload/artcraft/combat/performance/sword-fx.png", kind: "atlas" as const, columns: 8, rows: 4 },
-    { key: ASSET_KEYS.playerSwordDirectionalAim, path: "./assets/overload/quality-v3/aegis-sword-operative.png", performancePath: "./assets/overload/quality-v3/performance/aegis-sword-operative.png", kind: "motion" as const, columns: 8, rows: 8 },
+    { key: ASSET_KEYS.playerSwordDirectionalAim, path: "./assets/overload/quality-v3/aegis-sword-operative.png", performancePath: "./assets/overload/quality-v3/performance/aegis-sword-operative.png", kind: "motion" as const, columns: 4, rows: 6 },
   ]),
 });
 
@@ -219,18 +219,18 @@ export const OPERATIVE_GAME_ASSETS: Readonly<Record<PlayableCharacterId, readonl
   aegis: Object.freeze([]),
   mika: Object.freeze([
     { key: ASSET_KEYS.artcraftMikaAbility, path: "./assets/overload/artcraft/combat/mika-ability.png", performancePath: "./assets/overload/artcraft/combat/performance/mika-ability.png", kind: "atlas" as const, columns: 8, rows: 4 },
-    { key: ASSET_KEYS.playerMikaDirectionalAim, path: "./assets/overload/quality-v3/mika-operative.png", performancePath: "./assets/overload/quality-v3/performance/mika-operative.png", kind: "motion" as const, columns: 8, rows: 8 },
+    { key: ASSET_KEYS.playerMikaDirectionalAim, path: "./assets/overload/quality-v3/mika-operative.png", performancePath: "./assets/overload/quality-v3/performance/mika-operative.png", kind: "motion" as const, columns: 4, rows: 6 },
   ]),
   vesper: Object.freeze([
     { key: ASSET_KEYS.artcraftVesperAbility, path: "./assets/overload/artcraft/combat/vesper-ability.png", performancePath: "./assets/overload/artcraft/combat/performance/vesper-ability.png", kind: "atlas" as const, columns: 8, rows: 4 },
-    { key: ASSET_KEYS.playerVesperDirectionalAim, path: "./assets/overload/quality-v3/vesper-operative.png", performancePath: "./assets/overload/quality-v3/performance/vesper-operative.png", kind: "motion" as const, columns: 8, rows: 8 },
+    { key: ASSET_KEYS.playerVesperDirectionalAim, path: "./assets/overload/quality-v3/vesper-operative.png", performancePath: "./assets/overload/quality-v3/performance/vesper-operative.png", kind: "motion" as const, columns: 4, rows: 6 },
   ]),
   yuna: Object.freeze([
     { key: ASSET_KEYS.playerYunaDirectionalAim, path: "./assets/overload/quality-v3/yuna-operative.png", performancePath: "./assets/overload/quality-v3/performance/yuna-operative.png", kind: "motion" as const, columns: 4, rows: 6 },
   ]),
   nox: Object.freeze([
     { key: ASSET_KEYS.artcraftNoxAbility, path: "./assets/overload/artcraft/combat/nox-ability.png", performancePath: "./assets/overload/artcraft/combat/performance/nox-ability.png", kind: "atlas" as const, columns: 8, rows: 4 },
-    { key: ASSET_KEYS.playerNoxDirectionalAim, path: "./assets/overload/quality-v3/nox-operative.png", performancePath: "./assets/overload/quality-v3/performance/nox-operative.png", kind: "motion" as const, columns: 8, rows: 8 },
+    { key: ASSET_KEYS.playerNoxDirectionalAim, path: "./assets/overload/quality-v3/nox-operative.png", performancePath: "./assets/overload/quality-v3/performance/nox-operative.png", kind: "motion" as const, columns: 4, rows: 6 },
   ]),
 });
 
@@ -430,6 +430,10 @@ export const DOM_PREVIEW_ASSET_PATHS = Object.freeze({
   airshipRegionMap: "./assets/overload/campaign/strategic-world-map.webp",
   innerNetworkRegionMap: "./assets/overload/campaign/airship-region-map-v2.webp",
   outerFrontierRegionMap: "./assets/overload/campaign/outer-frontier-region-map.webp",
+  terminalOrbitRegionMap: "./assets/overload/campaign/terminal-orbit-region-map.webp",
+  eclipseRelayRoute: "./assets/overload/campaign/routes/eclipse-relay.webp",
+  arkTransitRoute: "./assets/overload/campaign/routes/ark-transit.webp",
+  sovereignThroneRoute: "./assets/overload/campaign/routes/sovereign-throne.webp",
   returnToHaven: "./assets/overload/campaign/return-to-haven.webp",
   characterEnhancement: "./assets/overload/campaign/character-enhancement.webp",
   defenseBattlefield: "./assets/overload/defense/battlefields-v2/haven-perimeter/battlefield.webp",

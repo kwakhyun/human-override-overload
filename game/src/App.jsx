@@ -142,7 +142,7 @@ const BASE_NPC_DOM_ASSET_KEYS = Object.freeze([
   "nightjarPilot",
   "rheaControlOfficer",
 ]);
-const REGION_MAP_DOM_ASSET_KEYS = Object.freeze(["airshipRegionMap", "innerNetworkRegionMap", "outerFrontierRegionMap", "player", "mikaPortrait", "vesperPortrait", "noxPortrait", "yunaPortrait"]);
+const REGION_MAP_DOM_ASSET_KEYS = Object.freeze(["airshipRegionMap", "innerNetworkRegionMap", "outerFrontierRegionMap", "terminalOrbitRegionMap", "player", "mikaPortrait", "vesperPortrait", "noxPortrait", "yunaPortrait"]);
 const GUIDE_DOM_ASSET_KEYS = Object.freeze([
   "rheaControlOfficer",
   "tutorialEmpPulse",
@@ -150,7 +150,6 @@ const GUIDE_DOM_ASSET_KEYS = Object.freeze([
   "tutorialStratosRun",
   "tutorialHelixTempest",
 ]);
-const DEFENSE_DOM_ASSET_KEYS = Object.freeze(["defenseBattlefield", "defenseBattlefieldPortrait"]);
 const COMBAT_REWARD_DOM_ASSET_KEYS = Object.freeze(Object.keys(ASSET_PATHS).filter((key) => key.startsWith("reward")));
 
 function domAssetSources(keys) {
@@ -1501,8 +1500,8 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
                 style={{ "--parry-progress": `${Math.round(parryProgress * 360)}deg` }}
                 aria-label="지금 보스 공격 패링"
               >
-                <span><kbd>SHIFT</kbd><strong>{precise ? '정밀 반격' : cue?.helio ? '이번 공격 반사' : cue?.optional ? '분노 차단' : '지금 패링'}</strong></span>
-                <small>{precise ? cue?.helio ? '대시 회복 · 무피격 시 노출 연장' : '코어 노출 연장 · 대시 회복' : '금색 구간에서 정밀 반격'}</small>
+                <span><kbd>SHIFT</kbd><strong>{precise ? '정밀 반격' : cue?.helio || cue?.chrono ? '이번 공격 반사' : cue?.optional ? '분노 차단' : '지금 패링'}</strong></span>
+                <small>{precise ? cue?.helio || cue?.chrono ? '대시 회복 · 무피격 시 노출 연장' : '코어 노출 연장 · 대시 회복' : '금색 구간에서 정밀 반격'}</small>
               </button>
             )}
             {bombSequence && (
@@ -1575,6 +1574,9 @@ function ResultScreen({ result, assets, region, onRestart, onBase, onContinue })
     bossRage: "분노 탄막은 첫 조준 방향에 고정됩니다. 빈 부채꼴로 빠지거나 파란 신호에 맞춰 Shift로 차단하세요.",
     bossSweep: "광선 회전 방향을 확인하고, 닿기 직전에 광선을 가로질러 대시하세요.",
     boss: ({
+      railBarrage:'화살표 쪽으로 먼저 비키고, 1번 선로가 청록색으로 바뀌면 돌아가세요. 0.4초를 지키면 반격 시간이 늘어납니다.',
+      wakeMines:'번호 순서대로 폭발합니다. 먼저 터진 자리에 나타나는 잔향을 회수하고 다음 폭발을 피하세요.',
+      gravityWake:'밝은 틈이 몸을 완전히 지날 때까지 기다리세요. 파문 패링은 몸에 닿기 직전입니다.',
       eclipseShelter:'큰 피난 원이나 보스 앞 작은 원에 몸 전체가 들어가야 합니다. 파란 신호에 패링하면 한 차례 막을 수 있습니다.',
       relayCrossfire:'세로 사선은 좌우로, 가로 사선은 상하로 피하세요. 패링은 연속 포격 중 한 번만 사용할 수 있습니다.',
       solarSweep:'회전 광선이 닿기 전에 안쪽으로 파고드세요. 보스 바로 앞의 작은 원에서 0.4초 버티면 반격 시간이 늘어납니다.',
@@ -1690,7 +1692,6 @@ export function App() {
   const [bgmPlaying, setBgmPlaying] = useState(false);
   const [transitionLabel, setTransitionLabel] = useState("다음 화면 준비 중");
   const [transitionProgress, setTransitionProgress] = useState(0);
-  const [sortieVideoComplete, setSortieVideoComplete] = useState(false);
   const [repeatSortie, setRepeatSortie] = useState(false);
   const [combatRuntimeReady, setCombatRuntimeReady] = useState(false);
   const [combatLoadProgress, setCombatLoadProgress] = useState(0);
@@ -1709,10 +1710,6 @@ export function App() {
   const mainWeapons = useMemo(() => getMainWeapons(), []);
   const flightPlans = useMemo(() => getFlightPlans(), []);
   const playableCharacterDefinitions = useMemo(() => getPlayableCharacters(), []);
-  const regionPreviewSources = useMemo(
-    () => regions.map((region) => region?.assets?.dom?.thumbnail?.path).filter(Boolean),
-    [regions],
-  );
   const npcs = useMemo(() => Object.values(BASE_NPCS), []);
   const activeSlot = useMemo(
     () => (activeSlotId ? getCampaignSlot(campaign, activeSlotId) : null),
@@ -1908,11 +1905,6 @@ export function App() {
     returnToHaven: assets?.returnToHaven,
     defenseBattlefield: assets?.defenseBattlefield,
     defenseBattlefieldPortrait: assets?.defenseBattlefieldPortrait,
-    sortieVideos: Object.freeze({
-      "wrong-engine-core": assets?.sortieWrongEngine,
-      "glass-dune": assets?.sortieGlassDune,
-      "abyssal-archive": assets?.sortieAbyssalArchive,
-    }),
   }), [assets]);
   const debugGuideBypass = import.meta.env.DEV
     && typeof window !== "undefined"
@@ -1924,8 +1916,8 @@ export function App() {
   }, [activeCharacterId, assets]);
 
   useEffect(() => {
-    if (screen === "sortie" && sortieVideoComplete && combatRuntimeReady) setScreen("game");
-  }, [combatRuntimeReady, screen, sortieVideoComplete]);
+    if (screen === "sortie" && combatRuntimeReady) setScreen("game");
+  }, [combatRuntimeReady, screen]);
 
   useEffect(() => () => {
     sfx.dispose();
@@ -2063,22 +2055,15 @@ export function App() {
     setScreen("save");
   }, [sfx]);
 
-  const beginSortieCinematic = useCallback((regionId) => {
+  const beginSortie = useCallback((regionId) => {
     const isRepeatSortie = Boolean(activeSlot?.completedRegionIds?.includes(regionId));
-    const bypassCinematic = Boolean(debugGuideBypass);
     setActiveRegionId(regionId);
-    setRepeatSortie(isRepeatSortie || bypassCinematic);
-    setSortieVideoComplete(isRepeatSortie || bypassCinematic);
+    setRepeatSortie(isRepeatSortie || debugGuideBypass);
     setCombatRuntimeReady(false);
     setCombatLoadProgress(0);
     musicPlayerRef.current?.update({ track: null });
-    const region = getRegion(regionId) || getRegion(DEFAULT_REGION_ID);
-    prepareSurface("출격 영상과 작전 표식 준비 중", [region?.assets?.dom?.thumbnail?.path], () => setScreen("sortie"));
-  }, [activeSlot, debugGuideBypass, prepareSurface]);
-
-  const enterCombat = useCallback(() => {
-    setSortieVideoComplete(true);
-  }, []);
+    setScreen("sortie");
+  }, [activeSlot, debugGuideBypass]);
 
   const handleCombatRuntimeReady = useCallback(() => setCombatRuntimeReady(true), []);
   const handleCombatRuntimeProgress = useCallback((progress) => {
@@ -2100,8 +2085,8 @@ export function App() {
       prepareSurface("전술 가이드 준비 중", domAssetSources(GUIDE_DOM_ASSET_KEYS), () => setScreen("guide"));
       return;
     }
-    beginSortieCinematic(regionId);
-  }, [activeSlotId, activeCharacterId, sortieCharacterIds, mikaUnlocked, vesperUnlocked, noxUnlocked, yunaUnlocked, beginSortieCinematic, campaign, debugGuideBypass, prepareSurface]);
+    beginSortie(regionId);
+  }, [activeSlotId, activeCharacterId, sortieCharacterIds, mikaUnlocked, vesperUnlocked, noxUnlocked, yunaUnlocked, beginSortie, campaign, debugGuideBypass, prepareSurface]);
 
   const selectSaveSlot = useCallback((index) => {
     setSortieCharacterIds(null);
@@ -2248,10 +2233,10 @@ export function App() {
     closeFacility();
     prepareSurface(
       "비행선 전술 지도 준비 중",
-      [...domAssetSources(REGION_MAP_DOM_ASSET_KEYS), ...regionPreviewSources],
+      domAssetSources(REGION_MAP_DOM_ASSET_KEYS),
       () => setScreen("regions"),
     );
-  }, [closeFacility, closeNpc, prepareSurface, regionPreviewSources]);
+  }, [closeFacility, closeNpc, prepareSurface]);
 
   const openFlightOperations = useCallback(() => {
     closeNpc();
@@ -2266,8 +2251,8 @@ export function App() {
   const openDefenseSelect = useCallback(() => {
     closeNpc();
     closeFacility();
-    prepareSurface("레아 방어 관제망 준비 중", domAssetSources(DEFENSE_DOM_ASSET_KEYS), () => setScreen("defense-select"));
-  }, [closeFacility, closeNpc, prepareSurface]);
+    prepareSurface("레아 방어 관제망 준비 중", defenseStages.map(stage => stage.previewPath), () => setScreen("defense-select"));
+  }, [closeFacility, closeNpc, prepareSurface, defenseStages]);
 
   const launchDefense = useCallback((stageId, doctrineId = "rapidDeployment") => {
     const slot = activeSlotId ? getCampaignSlot(campaign, activeSlotId) : null;
@@ -2331,11 +2316,11 @@ export function App() {
     setNpcLineIndex(0);
     setActiveFacilityId(null);
     if (guideReturnScreen === "sortie") {
-      beginSortieCinematic(activeRegionId);
+      beginSortie(activeRegionId);
       return;
     }
     setScreen(guideReturnScreen);
-  }, [activeRegionId, activeSlotId, beginSortieCinematic, campaign, guideReturnScreen]);
+  }, [activeRegionId, activeSlotId, beginSortie, campaign, guideReturnScreen]);
 
   const finishCombatOverlay = useCallback(() => {
     if (!activeSlotId) return;
@@ -2495,7 +2480,7 @@ export function App() {
         larkAlert={larkAlert}
         availableUpgrades={availableFacilityUpgrades}
         onNpc={talkToNpc}
-        onAdvanceNpc={() => setNpcLineIndex((index) => index + 1)}
+        onAdvanceNpc={(step = 1) => setNpcLineIndex((index) => Math.max(0, index + step))}
         onCloseNpc={closeNpc}
         onOpenFacility={openFacility}
         onNpcInteraction={handleNpcInteraction}
@@ -2567,14 +2552,9 @@ export function App() {
         {screen === "sortie" && (
           <SortieCinematicScreen
             region={activeRegion}
-            videoSource={campaignAssets.sortieVideos[activeRegionId]}
-            posterSource={activeRegion?.assets?.dom?.thumbnail?.path}
-            soundEnabled={soundEnabled}
+            party={sortieCharacterIds.map(id => playableCharacters.find(character => character.id === id)).filter(Boolean)}
             combatLoadProgress={combatLoadProgress}
-            combatReady={combatRuntimeReady}
-            videoComplete={sortieVideoComplete}
             repeatSortie={repeatSortie}
-            onComplete={enterCombat}
           />
         )}
       </div>

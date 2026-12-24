@@ -7,7 +7,7 @@ function freeze(value) {
 export const TERMINAL_REGION_IDS = Object.freeze(['eclipse-relay', 'ark-transit', 'sovereign-throne']);
 export const TERMINAL_PATTERNS = freeze({
   'eclipse-relay': ['eclipseShelter', 'relayCrossfire', 'eclipseShelter', 'solarSweep'],
-  'ark-transit': ['railBarrage', 'wakeMines', 'gravityWake', 'railBarrage'],
+  'ark-transit': ['railBarrage', 'wakeMines', 'gravityWake', 'railBarrage', 'gravityWake', 'wakeMines'],
   'sovereign-throne': ['verdictGrid', 'memoryReplay', 'throneCollapse', 'verdictGrid'],
 });
 
@@ -32,8 +32,8 @@ const rows = [
     chamber: '방주 도킹 베이', bossHp: 2800000, difficultyScalar: 2.5,
     prerequisiteRegionIds: ['eclipse-relay'], unlockRegionIds: ['sovereign-throne'],
     enemies: '방주 주변 적은 선체를 손상시키고 이동을 막습니다. 호위 범위를 벗어나면 방주가 정지합니다.',
-    danger: '철도 포격은 차례대로 터집니다. 지연 기뢰는 방금 머물던 자리를 폭격하며, 중력파에는 출구가 있습니다.',
-    tip: '포격이 오면 방패 표시가 뜬 원을 0.7초 지키거나 대시로 진입하세요. 고속 항로는 요격할 때마다 가속하고 정비 항로는 후미를 1.2초 지키면 방호막을 얻습니다.',
+    danger: '1번 선로에서 피한 뒤 청록색에 복귀하세요. 폭발이 끝난 기뢰의 잔향을 회수하거나 파문의 틈을 두 번 지나면 반격이 길어집니다.',
+    tip: '갈림길에서 원을 0.45초 지키세요. 고속은 선두 요격으로 코어 노출 연장, 정비는 후미 수리 후 선두 복귀로 기술 대기시간 단축을 충전합니다.',
     color: '#77d9ee', secondary: '#ffb77c', rewards: [22, 22, 5],
   },
   { id: 'sovereign-throne', order: 9, name: 'SOVEREIGN THRONE', koreanName: '주권의 왕좌',
@@ -59,7 +59,7 @@ export const TERMINAL_CAMPAIGN = freeze(Object.fromEntries(rows.map(row => {
       repeatClear: { researchData: 10, equipmentParts: 8, augmentationCores: 3 } },
     boss: { id: row.bossId, name: row.bossName, maxHp: row.bossHp, phaseThresholds: [.7, .38], patterns: TERMINAL_PATTERNS[row.id] },
     assets: { dom: {
-      thumbnail: { key: `${row.id}-scene`, path: `${path}/scene.webp` },
+      thumbnail: { key: `${row.id}-scene`, path: `./assets/overload/campaign/routes/${row.id}.webp` },
       bossPortrait: { key: `${row.id}-forms`, path: `${path}/boss-forms.png` },
     }, battle: {
       sectors: [{ key: `${row.id}-floor`, path: `${path}/floor.webp` }],

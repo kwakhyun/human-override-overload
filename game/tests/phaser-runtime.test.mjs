@@ -68,19 +68,23 @@ test("dialogue crops the hero to a bust and portrait mobile play stays active", 
   assert.match(scene, /for \(const enemy of this\.state\?\.enemies \|\| \[\]\)/);
 });
 
-test("the active silver AEGIS sheets use authored 8-direction runtime geometry", async () => {
-  const manifest = await read("src/game/assets/manifest.ts");
-  const view = await read("src/phaser/view/BattleView.ts");
-  for (const path of ["aegis-operative.png", "aegis-sword-operative.png"]) {
-    const atlas = await readBytes(`public/assets/overload/quality-v3/${path}`);
-    assert.equal(atlas.subarray(1, 4).toString("ascii"), "PNG");
-    assert.deepEqual([atlas.readUInt32BE(16), atlas.readUInt32BE(20)], [1024, 1024]);
+test("every crew member uses six illustrated 4-frame action rows in both graphics modes", async () => {
+  const { OPERATIVE_GAME_ASSETS, WEAPON_GAME_ASSETS } = await import('../src/game/assets/manifest.ts');
+  const sheets = [...Object.values(OPERATIVE_GAME_ASSETS), ...Object.values(WEAPON_GAME_ASSETS)]
+    .flat().filter(a => a.path.endsWith('-operative.png'));
+  assert.equal(sheets.length, 6);
+  for (const {path, performancePath, columns, rows} of sheets) {
+    assert.deepEqual([columns,rows],[4,6],path);
+    for (const [name,cell] of [[path,128],[performancePath,96]]) {
+      const atlas = await readBytes('public/'+name.slice(2));
+      assert.equal(atlas.subarray(1, 4).toString("ascii"), "PNG");
+      assert.equal(atlas[25],6,'alpha channel required');
+      assert.deepEqual([atlas.readUInt32BE(16), atlas.readUInt32BE(20)], [columns*cell,rows*cell]);
+    }
   }
-  assert.match(manifest, /aegis-operative\.png[\s\S]*?columns: 8, rows: 8/);
-  assert.match(manifest, /aegis-sword-operative\.png[\s\S]*?columns: 8, rows: 8/);
-  assert.doesNotMatch(manifest, /survivor-motion-atlas-v2|playerMotion/);
-  assert.match(view, /this\.prepareAtlas\(this\.playerDirectionalTexture, 8, 8\)/);
-  assert.match(view, /sampleActorAnimation\("hero", entity, clipElapsed\)/);
+  const view=await read('src/phaser/view/BattleView.ts');
+  assert.match(view, /this\.prepareAtlas\(key, CREW_ATLAS\.columns, CREW_ATLAS\.rows\)/);
+  assert.match(view, /this\.crew\.sample\(entity, time, size, this\.reducedMotion\)/);
 });
 
 test("Phaser is pinned and the production build performs TypeScript validation", async () => {
@@ -591,16 +595,16 @@ test("narrative dismissal grants a short combat grace window", async () => {
   assert.match(app, /controller\?\.continueStory\(\)/);
 });
 
-test("AEGIS selects eight authored views while actor facing preserves painted perspective", async () => {
+test("AEGIS mirrors authored action frames while actor facing preserves painted perspective", async () => {
   const view = await read("src/phaser/view/BattleView.ts");
   const pipeline = await read("scripts/prepare-overload-art.py");
   assert.match(view, /const visualAngle = resolveActorFacing\("ally", entity\)\.rotation/);
   assert.match(view, /\.setRotation\(resolveActorFacing\("enemy", entity\)\.rotation\)[\s\S]*?\.setFlipX\(resolveActorFacing\("enemy", entity\)\.flipX\)/);
   const player = view.slice(view.indexOf("private syncPlayer"), view.indexOf("private syncBoss"));
-  assert.match(player, /resolveHeroAimPresentation\(entity\)/);
-  assert.match(player, /\.setRotation\(0\)[\s\S]*?\.setFlipX\(false\)/);
-  assert.match(player, /resolveHeroDirectionalAimFrame\(animation, entity\)/);
-  assert.match(view, /prepareAtlas\(this\.playerDirectionalTexture, 8, 8\)/);
+  assert.match(player, /this\.crew\.sample\(entity, time, size/);
+  assert.match(player, /\.setRotation\(0\)\.setFlipX\(flipX\)/);
+  assert.match(player, /setAtlasFrame\(this\.player, column, row\)/);
+  assert.match(view, /prepareAtlas\(key, CREW_ATLAS\.columns, CREW_ATLAS\.rows\)/);
   assert.doesNotMatch(view, /ASSET_KEYS\.playerMotion|HERO_MOTION_ROWS/);
   assert.doesNotMatch(player, /Angle\.RotateTo\(this\.player\.rotation/);
   assert.match(pipeline, /parser\.add_argument\("--player", required=True\)/);
@@ -616,12 +620,11 @@ test("expanded expedition framing makes every hostile larger than AEGIS and stab
   assert.match(engine, /const EXPEDITION_ROUTE_LENGTH = 25000/);
   assert.match(engine, /export const EXPEDITION_WORLD_WIDTH = 4096/);
   assert.match(engine, /export const EXPEDITION_WORLD_HEIGHT = 4096/);
-  assert.match(view, /const size = state\?\.phase === "boss" \? 64 : 74/);
+  assert.match(view, /bossSignalRadius\(76, this\.mainCamera\.zoom, 35\) : this\.portraitPresentation \? 116 : 88/);
   assert.match(view, /const baseSize = entity\?\.isMidBoss \? 248 : role === 3 \? 196 : role === 2 \? 138 : role === 1 \? 108 : 92/);
-  assert.match(view, /const recoil = rifleEquipped && animation\.clipId === "attack" \?/);
-  assert.match(view, /setAtlasFrame\(ghost, Math\.max\(0, directionalFrame\.column - index - 1\), presentation\.row\)/);
-  assert.match(view, /resolveHeroDirectionalAimFrame\(animation, entity\)/);
-  assert.match(view, /resolveHeroMuzzleAnchor\(entity, size\)/);
+  assert.match(view, /entity\.x - Math\.cos\(angle\)\*recoil/);
+  assert.match(view, /setAtlasFrame\(ghost, \(column \+ 3 - i\) % 4, ACTION\.run\)/);
+  assert.match(view, /this\.crewPose\?\.muzzle \?\? resolveHeroMuzzleAnchor/);
   assert.match(view, /const bossSize = stage === 3 \? 640 : stage === 2 \? 560 : 480/);
   assert.match(app, /hud\?\.expedition\?\.bossRoom \? 4 : Math\.min\(3,/);
 });

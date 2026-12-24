@@ -1,11 +1,15 @@
 const API_PREFIX = "/api/v1";
-const SERVICE_VERSION = "2026-08-29.3";
+const SERVICE_VERSION = "crew-v1";
 const CAMPAIGN_VERSION = 2;
 const CAMPAIGN_SLOT_COUNT = 3;
 const MAX_SAVE_BYTES = 512 * 1024;
-const R2_CACHE_VERSION = "2026-08-29.3";
-const RUNTIME_CDN_PREFIX = "/cdn/assets/overload/";
 const RUNTIME_ORIGIN_PREFIX = "/assets/overload/";
+// Keep already-open games on their own sprite atlas layout. Cache namespaces
+// come from this allowlist, never from a caller-supplied version or query.
+const ASSET_ROUTES = [
+  { prefix: `/cdn/${SERVICE_VERSION}${RUNTIME_ORIGIN_PREFIX}`, version: SERVICE_VERSION },
+  { prefix: `/cdn${RUNTIME_ORIGIN_PREFIX}`, version: "2026-08-29.3" },
+];
 const RUNTIME_CACHE_CONTROL = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800";
 
 const JSON_HEADERS = Object.freeze({
@@ -194,12 +198,6 @@ async function handleApi(request, env) {
   }
 }
 
-function isRuntimeAssetRequest(request, env) {
-  const url = new URL(request.url);
-  return Boolean(env.ASSETS && ["GET", "HEAD"].includes(request.method)
-    && url.pathname.startsWith(RUNTIME_CDN_PREFIX));
-}
-
 function r2Headers(object, source) {
   const headers = new Headers();
   object?.writeHttpMetadata?.(headers);
@@ -216,10 +214,9 @@ function queueBackground(ctx, promise) {
   if (ctx?.waitUntil) ctx.waitUntil(guarded);
 }
 
-async function cacheRuntimeAsset(request, env, ctx) {
-  const url = new URL(request.url);
+async function cacheRuntimeAsset(request, env, ctx, url, route) {
   const originUrl = new URL(url);
-  originUrl.pathname = `${RUNTIME_ORIGIN_PREFIX}${url.pathname.slice(RUNTIME_CDN_PREFIX.length)}`;
+  originUrl.pathname = `${RUNTIME_ORIGIN_PREFIX}${url.pathname.slice(route.prefix.length)}`;
   const originRequest = new Request(originUrl.toString(), {
     method: request.method,
     headers: request.headers,
@@ -232,7 +229,7 @@ async function cacheRuntimeAsset(request, env, ctx) {
   if (request.headers.has("range")) return env.ASSETS.fetch(originRequest);
 
   if (!env.FILES) return env.ASSETS.fetch(originRequest);
-  const objectKey = `site-assets/${R2_CACHE_VERSION}${originUrl.pathname}`;
+  const objectKey = `site-assets/${route.version}${originUrl.pathname}`;
   const object = request.method === "HEAD" ? await env.FILES.head(objectKey) : await env.FILES.get(objectKey);
   if (object) {
     return new Response(request.method === "HEAD" ? null : object.body, {
@@ -271,7 +268,10 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname.startsWith(`${API_PREFIX}/`)) return handleApi(request, env);
-    if (isRuntimeAssetRequest(request, env)) return cacheRuntimeAsset(request, env, ctx);
+    if (env.ASSETS && ["GET", "HEAD"].includes(request.method)) {
+      const route = ASSET_ROUTES.find(entry => url.pathname.startsWith(entry.prefix));
+      if (route) return cacheRuntimeAsset(request, env, ctx, url, route);
+    }
     return serveStaticApp(request, env);
   },
 };

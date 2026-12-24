@@ -2,11 +2,13 @@ import Phaser from "phaser";
 import {
   activateDefenseAbility,
   buildDefenseTower,
+  boostDefenseTower,
   createDefenseState,
   cycleDefenseTargetPriority,
   drainDefenseEvents,
   getDefenseHud,
   getDefenseResult,
+  focusDefenseEnemy,
   selectDefenseNode,
   sellDefenseTower,
   specializeDefenseTower,
@@ -14,6 +16,7 @@ import {
   stepDefense,
   upgradeDefenseTower,
 } from "../../defense/engine.js";
+import { applyDefenseProtocol } from "../../defense/operations.js";
 import { DefenseView } from "../view/DefenseView";
 
 export type DefenseSceneCallbacks = Readonly<{
@@ -32,8 +35,10 @@ export class DefenseScene extends Phaser.Scene {
   private suspended = false;
   private finishSent = false;
   private hudElapsed = 0;
-  private readonly portrait: boolean;
+  private portrait: boolean;
   private simulationSpeed = 1;
+  private aiming = false;
+  private selling = false;
 
   constructor(stageId: string, doctrineId: string, callbacks: DefenseSceneCallbacks, portrait = false) {
     super({ key: "DefenseBattle" });
@@ -42,20 +47,54 @@ export class DefenseScene extends Phaser.Scene {
     this.portrait = portrait;
   }
 
-  create() {
+  private fitBoard(host:HTMLElement) {
+    const portrait=window.innerHeight>window.innerWidth;
+    const height=portrait?Math.round(Phaser.Math.Clamp(720*host.clientHeight/Math.max(1,host.clientWidth),720,1280)):720;
+    const width=portrait?720:1280;
+    if(this.view && portrait===this.portrait && this.scale.height===height)return;
+    this.portrait=portrait;
+    const reticle=this.view?.reticle||null;
+    this.view?.destroy();
+    this.scale.setGameSize(width,height);
+    this.cameras.main.setViewport(0,0,width,height);
     this.view = new DefenseView(this, this.state, (nodeId) => {
-      if (this.suspended) return;
-      selectDefenseNode(this.state, nodeId);
-      this.publishHud();
+      if (!this.aiming) this.selectNode(nodeId);
     }, this.portrait);
+    this.view.reticle=reticle;
+    this.view.render(this.state);
+  }
+
+  create() {
+    const initial = this.state.stage.order===1 ? 3 : 8;
+    selectDefenseNode(this.state,this.state.nodes[initial].id);
+    const host=this.game.canvas.parentElement!;
+    this.fitBoard(host);
+    const resize=new ResizeObserver(()=>this.fitBoard(host));
+    resize.observe(host);
+    this.input.on("pointermove",(p:Phaser.Input.Pointer)=>{
+      if(this.aiming && this.view)this.view.reticle=this.view.worldAt(p.worldX,p.worldY);
+    });
+    this.input.on("pointerdown",(p:Phaser.Input.Pointer)=>{
+      if(this.suspended || !this.view || this.state.choices.length)return;
+      if(this.aiming) {
+        const point=this.view.worldAt(p.worldX,p.worldY);
+        this.view.reticle=point;
+        if(activateDefenseAbility(this.state,"orbitalStrike",point)) this.cancelAim();
+        else this.callbacks.onEvent({type:"defenseEmptyStrike"});
+      } else {
+        const target=this.view.enemyAt(this.state,p.worldX,p.worldY);
+        if(target)this.focusEnemy(target);
+      }
+    });
     this.input.keyboard?.on("keydown-SPACE", () => this.startWave());
     this.input.keyboard?.on("keydown-ONE", () => this.buildTower("pulseSentry"));
     this.input.keyboard?.on("keydown-TWO", () => this.buildTower("arcRelay"));
     this.input.keyboard?.on("keydown-THREE", () => this.buildTower("skyfireBattery"));
     this.input.keyboard?.on("keydown-FOUR", () => this.buildTower("aegisBastion"));
     this.input.keyboard?.on("keydown-U", () => this.upgradeTower());
+    this.input.keyboard?.on("keydown-B", () => this.boostTower());
     this.input.keyboard?.on("keydown-T", () => this.cycleTargetPriority());
-    this.input.keyboard?.on("keydown-S", () => this.sellTower());
+    this.input.keyboard?.on("keydown-S", (e:KeyboardEvent) => { if(!e.repeat)this.sellTower(); });
     this.input.keyboard?.on("keydown-Z", () => this.specializeTower(0));
     this.input.keyboard?.on("keydown-X", () => this.specializeTower(1));
     this.input.keyboard?.on("keydown-Q", () => this.activateAbility("empSweep"));
@@ -67,7 +106,8 @@ export class DefenseScene extends Phaser.Scene {
     this.input.keyboard?.on("keydown-UP", () => this.cycleNode(-1));
     this.input.keyboard?.on("keydown-RIGHT", () => this.cycleNode(1));
     this.input.keyboard?.on("keydown-DOWN", () => this.cycleNode(1));
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.view?.destroy());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {resize.disconnect();this.view?.destroy();});
+    this.events.once(Phaser.Scenes.Events.DESTROY, () => resize.disconnect());
     this.publishHud();
     this.callbacks.onReady?.();
   }
@@ -78,7 +118,7 @@ export class DefenseScene extends Phaser.Scene {
       return;
     }
     const delta = Math.min(0.1, deltaMs / 1000);
-    this.accumulator += delta * this.simulationSpeed;
+    if (!this.aiming && !this.state.choices.length) this.accumulator += delta * this.simulationSpeed;
     while (this.accumulator >= 1 / 60) {
       stepDefense(this.state, 1 / 60);
       this.accumulator -= 1 / 60;
@@ -100,11 +140,38 @@ export class DefenseScene extends Phaser.Scene {
   }
 
   private publishHud() {
-    this.callbacks.onHud({ ...getDefenseHud(this.state), simulationSpeed: this.simulationSpeed });
+    this.callbacks.onHud({ ...getDefenseHud(this.state), simulationSpeed: this.simulationSpeed, aiming:this.aiming, selling:this.selling });
+  }
+
+  private get blocked() { return this.suspended || this.aiming || this.state.choices.length>0; }
+
+  chooseProtocol(id:string) {
+    const picked=applyDefenseProtocol(this.state,id);
+    if(picked)this.publishHud();
+    return picked;
+  }
+
+  focusEnemy(id:string) {
+    if(this.blocked)return false;
+    const focused=focusDefenseEnemy(this.state,id);
+    if(focused)this.publishHud();
+    return focused;
+  }
+
+  previewTower(type:string|null) {
+    if(this.view)this.view.preview=this.blocked?null:type;
+  }
+
+  cancelAim() {
+    this.aiming=false;
+    this.selling=false;
+    if(this.view)this.view.reticle=null;
+    this.publishHud();
   }
 
   selectNode(nodeId: string) {
-    if (this.suspended) return false;
+    if (this.blocked) return false;
+    this.selling=false;
     const changed = selectDefenseNode(this.state, nodeId);
     if (changed) this.publishHud();
     return changed;
@@ -133,7 +200,7 @@ export class DefenseScene extends Phaser.Scene {
   }
 
   buildTower(towerType: string) {
-    if (this.suspended) return false;
+    if (this.blocked) return false;
     const builtNodeId = this.state.selectedNodeId;
     const built = buildDefenseTower(this.state, towerType);
     if (built) {
@@ -144,14 +211,24 @@ export class DefenseScene extends Phaser.Scene {
   }
 
   upgradeTower() {
-    if (this.suspended) return false;
+    if (this.blocked) return false;
+    this.selling=false;
     const upgraded = upgradeDefenseTower(this.state);
     if (upgraded) this.publishHud();
     return upgraded;
   }
 
+  boostTower() {
+    if(this.blocked)return false;
+    this.selling=false;
+    const boosted=boostDefenseTower(this.state);
+    if(boosted)this.publishHud();
+    return boosted;
+  }
+
   specializeTower(branchIndex: number) {
-    if (this.suspended) return false;
+    if (this.blocked) return false;
+    this.selling=false;
     // Branch ids live in the deterministic HUD so DOM and keyboard paths share one source of truth.
     const hud: any = getDefenseHud(this.state);
     const branchId = hud.selectedTower?.branches?.[branchIndex]?.id;
@@ -162,14 +239,21 @@ export class DefenseScene extends Phaser.Scene {
   }
 
   cycleTargetPriority() {
-    if (this.suspended) return false;
+    if (this.blocked) return false;
+    this.selling=false;
     const changed = cycleDefenseTargetPriority(this.state);
     if (changed) this.publishHud();
     return changed;
   }
 
   sellTower() {
-    if (this.suspended) return false;
+    if (this.blocked || !getDefenseHud(this.state).selectedTower) return false;
+    if(!this.selling){
+      this.selling=true;
+      this.publishHud();
+      return false;
+    }
+    this.selling=false;
     const changed = sellDefenseTower(this.state);
     if (changed) this.publishHud();
     return changed;
@@ -177,13 +261,24 @@ export class DefenseScene extends Phaser.Scene {
 
   activateAbility(abilityId: string) {
     if (this.suspended) return false;
+    if (this.aiming && abilityId==="orbitalStrike") {this.cancelAim();return false;}
+    if(this.blocked)return false;
+    this.selling=false;
+    if (abilityId==="orbitalStrike") {
+      if(!getDefenseHud(this.state).abilities.find(a=>a.id===abilityId)?.ready)return false;
+      this.aiming=true;
+      if(this.view)this.view.reticle=this.state.enemies.find((e:any)=>e.id===this.state.focusId)||this.state.enemies[0];
+      this.publishHud();
+      return true;
+    }
     const activated = activateDefenseAbility(this.state, abilityId);
     if (activated) this.publishHud();
     return activated;
   }
 
   startWave() {
-    if (this.suspended) return false;
+    if (this.blocked || !this.state.towers.length) return false;
+    this.selling=false;
     const started = startDefenseWave(this.state);
     if (started) this.publishHud();
     return started;
@@ -194,6 +289,7 @@ export class DefenseScene extends Phaser.Scene {
   }
 
   setSpeed(speed: number) {
+    if (this.blocked)return false;
     this.simulationSpeed = speed <= 0 ? 0 : speed >= 2 ? 2 : 1;
     this.publishHud();
     return true;

@@ -1,0 +1,261 @@
+/* Station scenes, facilities and contacts use the same golden command strip. */
+#haven-contact {
+  all: unset;
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  color: #fcfdff;
+  background: #081526;
+  font-family: var(--font-ui);
+  --side: max(5vw, 20px, env(safe-area-inset-left));
+  --top: max(3.2vh, 14px, env(safe-area-inset-top));
+  --ink: #051222;
+}
+#haven-contact::before, #haven-contact::after { content: none; }
+
+/* Retain a full-width view of the station behind its host. */
+#haven-contact .contact-scene,
+#haven-contact .contact-scene::before,
+#haven-contact .contact-scene::after,
+#haven-contact .contact-location {
+  position: absolute; inset: 0; pointer-events: none;
+}
+#haven-contact .contact-scene { z-index: -1; isolation: isolate; overflow: hidden; animation: station-in .32s ease-out; }
+#haven-contact .contact-location { width: 100%; height: 100%; object-fit: cover; z-index: -3; filter: brightness(1.24); }
+#haven-contact .contact-scene::before {
+  content: ""; z-index: -2;
+  background: radial-gradient(ellipse 52% 76% at 74% 56%,color-mix(in srgb,var(--contact-tint) 29%,transparent),transparent 76%),
+    linear-gradient(96deg,#030e1bf0 2%,#07172ed6 28%,#08162861 52%,transparent 78%),
+    linear-gradient(0deg,#051224aa,transparent 30%,transparent 77%,#020d21be);
+}
+#haven-contact .contact-scene::after {
+  content: ""; z-index: 2;
+  background: linear-gradient(0deg,#051020b8,transparent 16%), linear-gradient(90deg,#07132650,transparent 54%);
+}
+#haven-contact .base-npc-portrait.is-standalone {
+  all: unset;
+  position: absolute; display: block; bottom: 0; left: 73%; transform: translateX(-50%);
+  width: max(56%,75dvh); height: 88%; pointer-events: none;
+  animation: station-portrait .48s cubic-bezier(.2,.75,.25,1);
+}
+/* The head/shoulder anchors are still computed by the shared portrait camera.
+   On a full scene there is space to reveal the complete arm silhouette. */
+#haven-contact .npc-portrait-crop { overflow: visible; }
+#haven-contact .npc-portrait-camera { overflow: visible; }
+#haven-contact .npc-portrait-crop img {
+  filter: drop-shadow(-8px 3px 14px #06101a80) drop-shadow(3px 0 6px color-mix(in srgb,var(--contact-tint) 18%,transparent));
+}
+@keyframes station-in { from { opacity: .4; } }
+@keyframes station-portrait { from { translate: 25px 0; opacity: .45; } }
+@keyframes station-line { from { opacity: .2; translate: 0 5px; } }
+#haven-contact button, #haven-contact kbd, #haven-contact small {
+  all: unset; box-sizing: border-box; display: inline-flex; align-items: center;
+  justify-content: center; gap: .6em; font-family: var(--font-ui);
+}
+#haven-contact button {
+  cursor: pointer; touch-action: manipulation; min-height: 44px; font-weight: 700;
+  transition: transform .16s ease, filter .16s ease, background-color .16s;
+}
+#haven-contact button::before, #haven-contact button::after { content: none; }
+#haven-contact button:focus-visible { outline: 2px solid white; outline-offset: -4px; }
+#haven-contact button:disabled { cursor: default; opacity: .4; }
+#haven-contact button:not(:disabled):hover { filter: brightness(1.18); transform: translateY(-2px); }
+#haven-contact button:not(:disabled):active { transform: scale(.97); }
+#haven-contact kbd {
+  min-height: 20px; border: 1px solid #c2e0ff80; border-radius: 3px; padding: 1px 5px;
+  font: 600 11px/1 var(--font-mono);
+}
+#haven-contact .contact-bar {
+  position: absolute; top: var(--top); left: var(--side);
+  right: max(var(--side),env(safe-area-inset-right)); z-index: 4;
+  display: flex; gap: clamp(16px,2vw,40px); align-items: center;
+}
+#haven-contact .contact-back {
+  white-space: nowrap; flex: none;
+  border: 1px solid #c6e6ff61; background: #081929d1; padding: 0 16px; border-radius: 4px;
+  font-size: clamp(14px,1.1vw,18px);
+}
+#haven-contact .contact-back svg { font-size: 19px; }
+#haven-contact .contact-back kbd { color: #d0dfef; }
+#haven-contact .contact-origin {
+  display: flex; align-items: center; gap: 8px;
+  font: 700 20px/1 var(--font-brand); letter-spacing: .14em;
+}
+#haven-contact .contact-origin svg { color: var(--sun); font-size: 28px; }
+#haven-contact .contact-origin i { color: var(--sun); }
+#haven-contact .contact-switch {
+  display: flex; gap: clamp(4px,.6vw,16px); margin-left: auto;
+}
+#haven-contact .contact-switch button {
+  position: relative; gap: 0; display: flex; align-items: center;
+  height: clamp(46px,6.4vh,72px); font-size: clamp(14px,1.1vw,20px);
+  background: #061629de; border: 1px solid #aecfe660; border-radius: 4px;
+  overflow: hidden; color: #d3deeb;
+}
+#haven-contact .contact-switch b { font-weight: 650; padding: 0 1em 0 .7em; }
+#haven-contact .contact-switch button[aria-pressed="true"] {
+  background: #ffc258; color: #0a1626; border-color: #ffdf95;
+}
+#haven-contact .contact-switch button i {
+  position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%;
+  background: #ff8d58; box-shadow: 0 0 0 1px #482516;
+}
+#haven-contact .contact-badge,
+#haven .base-lobby-navigation button > .contact-badge {
+  all: unset; position: relative; display: block; overflow: hidden; height: 100%; aspect-ratio: 1/1;
+  background: radial-gradient(ellipse at 45% 68%,var(--badge-colour,#4c8a9d),#1a2d45 98%);
+}
+#haven .contact-badge[data-host="ilya"], #haven-contact .contact-badge[data-host="ilya"] { --badge-colour: #aa7757; }
+#haven .contact-badge[data-host="lark"], #haven-contact .contact-badge[data-host="lark"] { --badge-colour: #3675b1; }
+#haven .contact-badge[data-host="rhea"], #haven-contact .contact-badge[data-host="rhea"] { --badge-colour: #7b71a8; }
+#haven-contact .contact-badge img, #haven .base-lobby-navigation button .contact-badge img {
+  position: absolute; display: block; width: 144%; max-width: none; height: auto;
+  left: 50%; top: -2%; transform: translateX(-50%); user-select: none;
+}
+#haven-contact .contact-badge[data-host=ilya] img, #haven .base-lobby-navigation button .contact-badge[data-host=ilya] img {
+  left: 58%; width: 155%;
+}
+#haven-contact .contact-badge[data-host=lark] img, #haven .base-lobby-navigation button .contact-badge[data-host=lark] img { top: -6%; }
+#haven .base-lobby-navigation button > .contact-badge { position: absolute; inset: 0; width: 100%; aspect-ratio: auto; }
+#haven .base-lobby-navigation button > .contact-badge + span {
+  background: linear-gradient(transparent,#031121d9 63%,#020c18); padding-top: 23%;
+}
+#haven .base-lobby-navigation button > .contact-badge + span small {
+  color: #c0efff;
+}
+#haven .base-lobby-navigation .base-menu-button:hover .contact-badge img { scale: 1.035; transform-origin: 0 30%; }
+#haven .base-lobby-navigation .base-menu-button .contact-badge img { transition: scale .26s ease-out; }
+#haven .base-lobby-navigation .base-menu-button:focus-visible { outline: 3px solid #ffc459; outline-offset: 2px; }
+#haven-contact .base-dialogue-copy {
+  all: unset; box-sizing: border-box;
+  position: absolute; left: calc(var(--side) + 2vw); top: 54%; transform: translateY(-50%);
+  display: grid; width: min(43vw,730px); gap: clamp(10px,1.75vh,24px);
+  text-align: left; color: #fff; line-height: 1.25; word-break: keep-all;
+}
+#haven-contact .contact-rank {
+  display: flex; align-items: center; gap: .5em;
+  font-size: clamp(15px,1.2vw,23px); font-weight: 660; color: var(--contact-tint); letter-spacing: .02em;
+}
+#haven-contact .contact-rank svg { font-size: 1.45em; }
+#haven-contact #base-dialogue-name {
+  display: flex; align-items: baseline; gap: clamp(13px,1.6vw,30px); margin: 0;
+  color: #fff; font: 880 clamp(55px,min(6.7vw,10.5dvh),125px)/1.06 var(--font-ui);
+  letter-spacing: -.065em;
+}
+#haven-contact #base-dialogue-name span {
+  display: flex; align-items: center; gap: .55em; font: 700 .43em/1 var(--font-brand);
+  color: var(--contact-tint); letter-spacing: .09em;
+}
+#haven-contact #base-dialogue-name span::after {
+  content: ""; height: .64em; width: .83em; transform: skewX(-24deg);
+  background: linear-gradient(90deg,currentColor 43%, transparent 43% 57%, currentColor 57% 80%, transparent 80% 91%, currentColor 91%);
+}
+#haven-contact .contact-speech {
+  margin-top: 1.5vh; border-top: 1px solid #fff4; padding-top: clamp(16px,3vh,40px);
+}
+#haven-contact .contact-speech p {
+  all: unset; display: block; min-height: 4.95em; max-width: 27em;
+  font: 550 clamp(17px,1.52vw,28px)/1.65 var(--font-ui); letter-spacing: -.018em;
+  word-break: keep-all; text-wrap: pretty; text-shadow: 0 2px 10px #010813;
+  animation: station-line .22s ease-out;
+}
+#haven-contact .contact-pages {
+  display: flex; gap: 10px; align-items: center;
+}
+#haven-contact .contact-pages button {
+  background: #071d36c4; color: #eff7ff; border: 1px solid #c5e4ff61; border-radius: 3px;
+  height: clamp(44px,5.5vh,61px); aspect-ratio: 1; font-size: clamp(14px,1.08vw,20px);
+}
+#haven-contact .contact-pages .base-dialogue-next { aspect-ratio: auto; padding: 0 1em; }
+#haven-contact .contact-pages > span { display: flex; gap: 4px; padding: 0 4px; }
+#haven-contact .contact-pages > span i { width: clamp(15px,1.4vw,35px); height: 4px; background: #9bb8d045; }
+#haven-contact .contact-pages > span .is-lit { background: var(--contact-tint); }
+#haven-contact .dialogue-escape-hint { margin-left: auto; color: #e8f6ff; font-size: clamp(12px,.95vw,16px); text-shadow: 0 2px 3px #000; }
+#haven-contact .base-dialogue-actions {
+  all: unset; display: flex; align-items: center; gap: clamp(14px,2vw,44px); margin-top: 2.5vh;
+}
+#haven-contact .base-dialogue-actions button {
+  display: flex; cursor: pointer; align-items: center; color: #0b182a;
+  background: var(--artcraft-action-rail,none) right center / 100% 100%,linear-gradient(110deg,#ffdd8c,#ffb449) !important;
+  clip-path: polygon(0 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%);
+  border: 0; font-weight: 800; box-shadow: none;
+}
+#haven-contact .base-dialogue-actions button {
+  gap: .8em; padding: 0 1em; min-width: 61%; justify-content: flex-start;
+  font-size: clamp(17px,1.48vw,25px); min-height: clamp(58px,8vh,88px); letter-spacing: -.02em;
+}
+#haven-contact .base-dialogue-actions button svg { font-size: 1.35em; }
+#haven-contact .base-dialogue-actions button svg:last-child { margin-left: auto; font-size: 1.1em; }
+#haven-contact .contact-status {
+  display: grid; gap: .25em; color: #b6cce4;
+  font-size: clamp(13px,1.02vw,18px); font-weight: 530;
+}
+#haven-contact .contact-status b { font-size: 1.25em; white-space: nowrap; font-weight: 730; color: var(--contact-tint); }
+@media (max-width: 1050px) {
+  #haven-contact .dialogue-escape-hint, #haven-contact .contact-origin { display: none; }
+  #haven-contact .base-dialogue-copy { left: var(--side); width: 46vw; }
+  #haven-contact .base-dialogue-actions button { padding: 0 .8em; }
+}
+@media (orientation: portrait), (max-width: 610px) and (min-height: 495px) {
+  #haven-contact { --side: max(5vw,16px,env(safe-area-inset-left)); --top: max(14px,env(safe-area-inset-top)); }
+  #haven-contact .contact-back { padding: 0 .8em; }
+  #haven-contact .contact-back kbd, #haven-contact .contact-switch button b { display: none; }
+  #haven-contact .contact-switch button { height: clamp(44px, min(14.5vw,7vh),65px); }
+  #haven-contact .contact-switch button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--sun); border-color: #1e2b30; }
+  #haven-contact .contact-switch { gap: clamp(3px,1.4vw,7px); }
+  #haven-contact .contact-bar { gap: 6px; }
+  #haven-contact .base-npc-portrait.is-standalone {
+    width: 100%; height: 72%; left: 50%; bottom: auto; top: max(11dvh,74px);
+  }
+  #haven-contact .npc-portrait-crop { top: 0; bottom: auto; }
+  #haven-contact .contact-scene::before { background: radial-gradient(ellipse 100% 68% at 55% 54%,#bddfff35,transparent),linear-gradient(180deg,#061628cb,transparent 32%); }
+  #haven-contact .contact-scene::after { background: linear-gradient(0deg,#061223 17%,#061223f3 30%,#061223d0 41%,#06122300 56%); }
+  #haven-contact .base-dialogue-copy {
+    top: auto; bottom: max(3.5dvh,env(safe-area-inset-bottom),16px); width: auto; right: var(--side);
+    gap: clamp(8px,1.45dvh,15px); transform: none; max-height: 57dvh; overflow-y: auto;
+  }
+  #haven-contact .contact-rank { font-size: clamp(14px,3.5vw,18px); }
+  #haven-contact #base-dialogue-name { font-size: clamp(40px,6dvh,72px); }
+  #haven-contact .contact-speech { margin-top: 0; padding-top: clamp(8px,1.4vh,17px); }
+  #haven-contact .contact-speech p { font-size: clamp(16px,4vw,22px); line-height: 1.5; max-width: none; min-height: 4.5em; }
+  #haven-contact .contact-pages { justify-content: space-between; }
+  #haven-contact .contact-pages > span i { width: clamp(24px,8vw,70px); }
+  #haven-contact .base-dialogue-actions { margin-top: 0; justify-content: space-between; gap: 10px; }
+  #haven-contact .base-dialogue-actions button { min-width: 60%; min-height: clamp(50px,7.2vh,72px); }
+  #haven-contact .contact-status { text-align: right; font-size: clamp(12px,3vw,17px); }
+  #haven .base-lobby-navigation button .contact-badge img { width: min(123%,15dvh); }
+  #haven .base-lobby-navigation button .contact-badge[data-host=ilya] img { width: min(138%,16dvh); }
+}
+@media (orientation: portrait) and (max-height: 670px) {
+  #haven-contact .contact-back { padding: 0 7px; gap: 4px; }
+  #haven-contact .base-dialogue-copy { gap: 6px; bottom: max(10px,env(safe-area-inset-bottom)); }
+  #haven-contact .contact-rank { font-size: 13px; }
+  #haven-contact #base-dialogue-name { font-size: 35px; }
+  #haven-contact .contact-speech p { font-size: 15px; line-height: 1.4; min-height: 4.2em; }
+  #haven-contact .base-dialogue-actions button { min-height: 45px; font-size: 15px; }
+  #haven-contact .contact-status { font-size: 11px; }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  #haven-contact { --top: max(8px,env(safe-area-inset-top)); --side: max(3vw,15px,env(safe-area-inset-left)); }
+  #haven-contact .contact-bar { gap: 8px; }
+  #haven-contact .contact-switch button { height: 44px; font-size: 13px; }
+  #haven-contact .contact-back kbd, #haven-contact .contact-switch b { display: none; }
+  #haven-contact .contact-switch button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--sun); }
+  #haven-contact .base-npc-portrait.is-standalone { height: 86%; left: 76%; }
+  #haven-contact .base-dialogue-copy { gap: 5px; width: 49vw; top: 58%; max-height: calc(100dvh - 70px); overflow-y: auto; }
+  #haven-contact .contact-rank { font-size: 13px; }
+  #haven-contact #base-dialogue-name { font-size: clamp(30px,9.5dvh,45px); }
+  #haven-contact .contact-speech { margin: 0; padding-top: 7px; }
+  #haven-contact .contact-speech p { min-height: 4.2em; line-height: 1.4; font-size: 15px; }
+  #haven-contact .base-dialogue-actions { margin-top: 4px; justify-content: space-between; gap: 7px; }
+  #haven-contact .base-dialogue-actions button { min-height: 46px; font-size: 15px; }
+  #haven-contact .contact-status { font-size: 11px; }
+  #haven .base-lobby-navigation button .contact-badge img { width: min(124%,23dvh); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #haven-contact *, #haven .base-lobby-navigation button .contact-badge img { animation: none !important; transition: none !important; }
+}

@@ -24,6 +24,11 @@
 .terminal-mission-readout { margin-top: 7px; border-top: 1px solid #7fe4dc30; padding-top: 5px; font-size: 13px; color: #cef0ef; }
 .terminal-mission-readout p { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
 .terminal-mission-readout strong { font-size: 13px; font-weight: 600; }
+#root .mission-status strong.ark-reserve { color: #a5ffe5; }
+#root .mission-status strong.ark-reserve[data-route=fast] { color: #ffdb8e; }
+@media (max-width: 420px) {
+  #root .terminal-mission-readout .mission-status time { white-space: normal; word-break: keep-all; }
+}
 .terminal-mission-readout span { margin-left: auto; white-space: nowrap; color: #a9d6da; font-variant-numeric: tabular-nums; }
 .terminal-mission-readout .is-danger strong { color: #ff9caa; }
 .terminal-target i { display: inline-block; width: 18px; font-style: normal; color: #8affdf; font-size: 19px; line-height: 18px; text-align: center; }

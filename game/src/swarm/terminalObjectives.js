@@ -136,5 +136,5 @@ export function getTerminalHud(state) {
     reservedShield: !!m.vanguard?.shield, intercepts: m.vanguard?.intercepts || 0,
     jammers: m.relay?.jammerIds?.length || 0, message: m.message, progress: m.progress, complete: m.complete,
     captured: m.nodes.filter(n => n.complete).length, deposited: m.deposited, carrying: Boolean(m.carrying),
-    channel: m.channel, route: m.route, ark: m.ark ? { hp: m.ark.hp, maxHp: m.ark.maxHp, moving: m.ark.moving } : null, targets };
+    channel: m.channel, route: m.route, ark: m.ark ? { hp: m.ark.hp, maxHp: m.ark.maxHp, moving: m.ark.moving, charges:m.ark.charges||0 } : null, targets };
 }

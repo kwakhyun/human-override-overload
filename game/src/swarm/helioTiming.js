@@ -45,7 +45,8 @@ export function noteHelioDash(state) {
 // cooldown reset or extra invulnerability is granted on the return leg.
 export function beginHelioReturn(state, x, y) {
   const {player:p,boss:b} = state;
-  if (state.regionId!=='eclipse-relay' || state.phase!=='boss' || !(b.weakness>0) ||
+  const docked = state.regionId==='ark-transit' && (b.arkRoute==='fast' || b.arkRoute==='safe');
+  if ((state.regionId!=='eclipse-relay' && !docked) || state.phase!=='boss' || !(b.weakness>0) ||
       p.dashTimer>0 || p.helioReturn || p.stunTimer>0) return false;
   const dx=b.x-x, dy=b.y-y;
   const speed=Math.hypot(p.vx,p.vy);

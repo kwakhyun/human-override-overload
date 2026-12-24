@@ -1,12 +1,13 @@
 export const DEFAULT_DEFENSE_STAGE_ID = "haven-perimeter";
 export const DEFAULT_DEFENSE_DOCTRINE_ID = "rapidDeployment";
+export const BOOST_COST = 120;
 
 export const DEFENSE_DOCTRINES = Object.freeze({
   rapidDeployment: Object.freeze({
     id: "rapidDeployment",
     name: "선제 배치",
     callSign: "FIRST CONTACT",
-    description: "초기 자원과 조기 웨이브 현상금을 확보해 빠르게 전선을 완성합니다.",
+    description: "초기 자원 +65 · 조기 호출 보상 +35%",
     accent: "#c9ff4a",
     startingCredits: 65,
     earlyWaveBonus: 1.35,
@@ -15,7 +16,7 @@ export const DEFENSE_DOCTRINES = Object.freeze({
     id: "fireControl",
     name: "화력 관제",
     callSign: "KILL CHAIN",
-    description: "전 타워의 사거리와 공격력을 끌어올려 정예 표적을 우선 제거합니다.",
+    description: "포대 사거리 +9% · 공격력 +8%",
     accent: "#63efff",
     rangeMultiplier: 1.09,
     damageMultiplier: 1.08,
@@ -24,7 +25,7 @@ export const DEFENSE_DOCTRINES = Object.freeze({
     id: "lastBastion",
     name: "최후 방벽",
     callSign: "HOLD THE LINE",
-    description: "방벽 내구도와 지휘 충전 효율을 높여 장기전에 대비합니다.",
+    description: "방벽 내구도 +6 · 격파 시 지휘 충전 +22%",
     accent: "#ffb45f",
     baseHp: 6,
     commandGainMultiplier: 1.22,
@@ -97,21 +98,21 @@ const REWARDS = Object.freeze({
 export const DEFENSE_STAGES = Object.freeze([
   Object.freeze({
     id: "haven-perimeter", order: 1, name: "헤이븐 외곽선", subtitle: "HAVEN PERIMETER",
-    previewPath: "./assets/overload/defense/battlefields-v2/performance/haven-perimeter/battlefield.webp",
+    previewPath: "./assets/overload/defense/fronts/haven-perimeter.webp",
     description: "세 침투로가 방벽 코어로 합류합니다. 초반 속공과 마지막 공성 워커를 저지하세요.",
     missionTag: "기초 방어전", threat: "기동 군집", mutator: "조기 호출 현상금 +25%",
     waveCounts: Object.freeze([8, 12, 17, 23, 31, 42]), startingCredits: 270, baseHp: 24, difficulty: 1, prerequisite: null, rewards: REWARDS.haven,
   }),
   Object.freeze({
     id: "relay-blackout", order: 2, name: "중계망 정전", subtitle: "RELAY BLACKOUT",
-    previewPath: "./assets/overload/defense/battlefields-v2/performance/relay-blackout/battlefield.webp",
+    previewPath: "./assets/overload/defense/fronts/relay-blackout.webp",
     description: "다중 침투로에서 장갑 소총수와 저격 플랫폼이 교차 진입합니다. 사거리 설계가 핵심입니다.",
     missionTag: "교차 화망", threat: "장갑·저격 혼성", mutator: "정예 유닛 지휘 충전 +40%",
     waveCounts: Object.freeze([10, 15, 22, 30, 40, 52, 66, 82]), startingCredits: 245, baseHp: 22, difficulty: 1.34, prerequisite: "haven-perimeter", rewards: REWARDS.relay,
   }),
   Object.freeze({
     id: "sovereign-night-siege", order: 3, name: "소버린 야간 공성", subtitle: "SOVEREIGN NIGHT SIEGE",
-    previewPath: "./assets/overload/defense/battlefields-v2/performance/sovereign-night-siege/battlefield.webp",
+    previewPath: "./assets/overload/defense/fronts/sovereign-night-siege.webp",
     description: "정예 군단과 거대 공성 워커가 연속 압박합니다. 전술 명령을 아껴 결정적 파동을 끊어내세요.",
     missionTag: "최종 공성전", threat: "정예·중장갑", mutator: "공성 워커 2기 동시 진입",
     waveCounts: Object.freeze([12, 18, 26, 36, 48, 62, 80, 100, 124, 150]), startingCredits: 225, baseHp: 20, difficulty: 1.72, prerequisite: "relay-blackout", rewards: REWARDS.siege,

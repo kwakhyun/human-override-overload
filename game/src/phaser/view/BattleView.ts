@@ -8,6 +8,8 @@ import { fieldAimCue, sniperContinuation } from './animation/fieldCues';
 import { PhaseVisuals } from './PhaseVisuals';
 import { isPhaseWave, waveRadius } from './animation/phaseAnimation';
 import { YunaVisuals } from './YunaVisuals';
+import { ACTION, CREW_ATLAS, CrewMotion, STYLE, type CrewPose, type Kit } from './animation/crewAnimation';
+import { drawCrewAction, drawCrewHit, drawHaloBlade } from './CrewEffects';
 import { BossFeedback } from './BossFeedback';
 import { BossHazards } from './BossHazards';
 import { incomingShot } from '../../swarm/shotThreat.js';
@@ -22,9 +24,6 @@ import {
   getActorAnimationProfile,
   resolveBossClipElapsedSeconds,
   resolveDedicatedAtlasFrame,
-  resolveHeroAimPresentation,
-  resolveHeroClipElapsedSeconds,
-  resolveHeroDirectionalAimFrame,
   resolveHeroMuzzleAnchor,
   sampleActorAnimation,
   selectActorClip,
@@ -104,6 +103,8 @@ type ViewFx = {
   color: number;
   scale: number;
   seed: number;
+  kit?: Kit;
+  contactAngle: number;
 };
 
 type StratosGroupScratch = {
@@ -528,8 +529,9 @@ export class BattleView {
   );
   private currentQualityId = "balanced";
   private lastCosmeticTick = -1;
-  private playerClipId: ActorClipId = "idle";
-  private playerClipStartedAt = 0;
+  private readonly crew = new CrewMotion();
+  private readonly crewInk: Phaser.GameObjects.Graphics;
+  private crewPose?: CrewPose;
   private playerWasHit = false;
   private bossClipId: ActorClipId = "idle";
   private bossClipStartedAt = 0;
@@ -560,10 +562,10 @@ export class BattleView {
     this.playerDirectionalTexture = scene.textures.exists(ASSET_KEYS.playerSwordDirectionalAim)
       ? ASSET_KEYS.playerSwordDirectionalAim
       : ASSET_KEYS.playerDirectionalAim;
-    this.prepareAtlas(this.playerDirectionalTexture, 8, 8);
-    this.prepareAtlas(ASSET_KEYS.playerMikaDirectionalAim, 8, 8);
-    this.prepareAtlas(ASSET_KEYS.playerVesperDirectionalAim, 8, 8);
-    this.prepareAtlas(ASSET_KEYS.playerNoxDirectionalAim, 8, 8);
+    for (const key of [this.playerDirectionalTexture, ASSET_KEYS.playerMikaDirectionalAim,
+      ASSET_KEYS.playerVesperDirectionalAim, ASSET_KEYS.playerNoxDirectionalAim]) {
+      this.prepareAtlas(key, CREW_ATLAS.columns, CREW_ATLAS.rows);
+    }
     this.prepareAtlas(ASSET_KEYS.enemyHunterMotion, 6, 4);
     this.prepareAtlas(ASSET_KEYS.enemyRiflemanMotion, 6, 4);
     this.prepareAtlas(ASSET_KEYS.enemySniperMotion, 6, 4);
@@ -659,7 +661,8 @@ export class BattleView {
       .setVisible(false)
       .setBlendMode(Phaser.BlendModes.SCREEN);
     setAtlasFrame(this.muzzleFlash, 0, 1);
-    this.worldFront.add(this.muzzleFlash);
+    this.crewInk = scene.add.graphics().setBlendMode(Phaser.BlendModes.SCREEN);
+    this.worldFront.add([this.crewInk, this.muzzleFlash]);
 
     this.playerGhosts = Array.from({ length: 3 }, () => {
       const ghost = scene.add.image(0, 0, this.playerDirectionalTexture).setVisible(false).setBlendMode(Phaser.BlendModes.SCREEN);
@@ -803,6 +806,7 @@ export class BattleView {
     this.bossFeedback.impact(event, time, this.player, this.boss);
     this.midBossView.impact(event, time);
     this.yuna?.impact(event, time);
+    this.crew.impact(event, time);
     this.simulationTime = time;
     if (type === "bossIntro") {
       this.bossRevealStartedAt = this.scene.time.now;
@@ -1125,98 +1129,62 @@ export class BattleView {
     const isHit = finite(entity?.hitFlash) > 0.03 || finite(entity?.hitStun) > 0.02 || finite(entity?.stunTimer) > 0.03;
     if (isHit && !this.playerWasHit) this.spawnFx("playerHit", finite(entity?.x), finite(entity?.y), COLORS.red, 1);
     this.playerWasHit = isHit;
+    this.crewInk.clear();
     if (entity.characterId === 'yuna') {
+      this.crewPose = undefined;
       this.syncYuna(state, time, quality);
       return;
     }
-    const selectedClip = selectActorClip(ACTOR_ANIMATION_PROFILES.hero, entity);
-    if (selectedClip.id !== this.playerClipId) {
-      this.playerClipId = selectedClip.id;
-      this.playerClipStartedAt = time;
-    }
-    const clipElapsed = resolveHeroClipElapsedSeconds(selectedClip.id, entity, time - this.playerClipStartedAt);
-    const animation = sampleActorAnimation("hero", entity, clipElapsed);
-    const directionalFrame = resolveHeroDirectionalAimFrame(animation, entity);
-    const directionalTexture = entity?.characterId === "mika"
-      ? ASSET_KEYS.playerMikaDirectionalAim
-      : entity?.characterId === "vesper"
-        ? ASSET_KEYS.playerVesperDirectionalAim
-      : entity?.characterId === "nox"
-        ? ASSET_KEYS.playerNoxDirectionalAim
-      : entity?.mainWeaponId === "beam-sword"
-      ? ASSET_KEYS.playerSwordDirectionalAim
-      : ASSET_KEYS.playerDirectionalAim;
+    const directionalTexture = entity.characterId === "mika" ? ASSET_KEYS.playerMikaDirectionalAim
+      : entity.characterId === "vesper" ? ASSET_KEYS.playerVesperDirectionalAim
+      : entity.characterId === "nox" ? ASSET_KEYS.playerNoxDirectionalAim
+      : entity.mainWeaponId === "beam-sword" ? ASSET_KEYS.playerSwordDirectionalAim : ASSET_KEYS.playerDirectionalAim;
     const playerTexture = this.preparedAtlases.has(directionalTexture) ? directionalTexture : this.playerDirectionalTexture;
     if (this.player.texture.key !== playerTexture) this.player.setTexture(playerTexture);
-    setAtlasFrame(this.player, directionalFrame.column, directionalFrame.row);
-    const size = state?.phase === "boss" ? 64 : 74;
-    const portraitActorScale = this.portraitPresentation
-      ? state.phase === "boss" ? bossSignalRadius(size, this.mainCamera.zoom, 34) / size : 1.34
-      : 1;
-    const displaySize = size * portraitActorScale * (this.portraitPresentation ? 1 : 1.17);
-    const rifleEquipped = entity?.characterId !== "mika" && entity?.mainWeaponId !== "beam-sword";
-    const recoil = rifleEquipped && animation.clipId === "attack" ? clamp(finite(entity?.recoil) * 0.55, 0, 2) : 0;
-    const angle = actorAngle(entity);
-    const presentation = resolveHeroAimPresentation(entity);
-    const muzzle = this.portraitPresentation && state.phase === "boss"
-      ? resolveHeroMuzzleAnchor(entity, displaySize)
-      : resolveHeroMuzzleAnchor(entity, size);
-    const panicActive = !this.reducedMotion && String(state?.expedition?.clearTransition?.phase ?? "") === "panic";
-    const panicClock = this.scene.time.now / 1000;
-    const panicX = panicActive ? Math.sin(panicClock * 57) * 2.1 : 0;
-    const panicY = panicActive ? Math.cos(panicClock * 49) * 1.6 : 0;
+    const low = quality.id === 'performance';
+    const size = state.phase === 'boss' ? bossSignalRadius(76, this.mainCamera.zoom, 35) : this.portraitPresentation ? 116 : 88;
+    const pose = this.crewPose = this.crew.sample(entity, time, size, this.reducedMotion);
+    const {row, column, flipX, dash, angle, muzzle, recoil, kit} = pose;
+    const {light, accent} = STYLE[kit];
+    const panic = !this.reducedMotion && state?.expedition?.clearTransition?.phase === 'panic';
+    const clock = this.scene.time.now/1000;
+    const flash = !this.reducedMotion && entity.hitFlash > .08;
+    setAtlasFrame(this.player, column, row);
     this.player
-      .setPosition(
-        finite(entity?.x) - Math.cos(muzzle.angle) * recoil + panicX,
-        finite(entity?.y) - Math.sin(muzzle.angle) * recoil + panicY,
-      )
-      .setRotation(0)
-      .setFlipX(false)
-      .setDisplaySize(displaySize, displaySize)
-      .setAlpha(entity?.dead ? clamp01(finite(entity?.deathTimer) / 0.9) : 1)
-      .setVisible(true)
-      .setTintMode(!this.reducedMotion && finite(entity?.hitFlash) > .08 ? Phaser.TintModes.SCREEN : Phaser.TintModes.MULTIPLY)
-      .setTint(
-        !this.reducedMotion && finite(entity?.hitFlash) > .08
-          ? 0xa1284a
-          : panicActive && Math.sin(panicClock * 26) > 0
-            ? 0xff8da2
-            : 0xffffff,
-      );
+      .setPosition(entity.x - Math.cos(angle)*recoil + (panic ? Math.sin(clock*57)*2.1 : 0),
+        entity.y - Math.sin(angle)*recoil + (panic ? Math.cos(clock*49)*1.6 : 0))
+      .setRotation(0).setFlipX(flipX)
+      .setDisplaySize(size, size)
+      .setAlpha(entity.dead ? clamp01(entity.deathTimer / .9) : 1).setVisible(true)
+      .setTintMode(flash ? Phaser.TintModes.SCREEN : Phaser.TintModes.MULTIPLY)
+      .setTint(flash ? 0xa1284a : panic && Math.sin(clock*26)>0 ? 0xff8da2 : 0xffffff);
 
-    const muzzleVisible = rifleEquipped && finite(entity?.attackTimer) > 0.055 && !entity?.dead && finite(entity?.stunTimer) <= 0;
-    const muzzlePulse = 0.5 + Math.sin(this.scene.time.now * 0.085) * 0.5;
+    drawCrewAction(this.crewInk, pose, entity.x, entity.y, size, this.reducedMotion, low);
+    const gunFlash = pose.flash && kit !== 'mika' && kit !== 'sword';
+    const power = (pose.strong ? 1.28 : 1) * (this.reducedMotion ? .62 : 1);
     this.muzzleFlash
-      .setVisible(muzzleVisible)
+      .setVisible(gunFlash)
       .setPosition(finite(entity?.x) + muzzle.x, finite(entity?.y) + muzzle.y)
       .setRotation(muzzle.angle)
-      .setDisplaySize((42 + muzzlePulse * 8) * portraitActorScale, (24 + muzzlePulse * 5) * portraitActorScale)
-      .setAlpha(clamp(0.7 + finite(entity?.attackTimer) * 2.8, 0.7, 1))
-      .setTint(muzzlePulse > 0.62 ? COLORS.white : COLORS.cyan);
+      .setDisplaySize(size * (kit === 'vesper' ? .63 : .45) * power, size * .27 * power)
+      .setAlpha(gunFlash ? (1 - pose.shot/.085)*.92 : 0).setTint(light);
 
-    const dash = animation.clipId === "dash";
-    const motionAngle = Math.hypot(finite(entity?.vx), finite(entity?.vy)) > 1
-      ? Math.atan2(finite(entity?.vy), finite(entity?.vx))
-      : angle;
+    const moving = Math.hypot(entity.vx, entity.vy) > 1;
+    const direction = moving ? Math.atan2(entity.vy, entity.vx) : angle;
     const ghostCount = quality.id === "performance" ? 1 : quality.id === "cinematic" ? 3 : 2;
-    for (let index = 0; index < this.playerGhosts.length; index += 1) {
-      const ghost = this.playerGhosts[index];
-      if (!dash || this.reducedMotion || index >= ghostCount) {
+    for (let i = 0; i < this.playerGhosts.length; i++) {
+      const ghost = this.playerGhosts[i];
+      if (!dash || this.reducedMotion || i >= ghostCount) {
         ghost.setVisible(false);
         continue;
       }
       if (ghost.texture.key !== playerTexture) ghost.setTexture(playerTexture);
-      setAtlasFrame(ghost, Math.max(0, directionalFrame.column - index - 1), presentation.row);
-      const distance = 22 + index * 20;
-      ghost
-        .setVisible(true)
-        .setPosition(entity.x - Math.cos(motionAngle) * distance, entity.y - Math.sin(motionAngle) * distance)
-        .setRotation(0)
-        .setFlipX(false)
-        .setDisplaySize(displaySize * (0.94 - index * 0.08), displaySize * (0.94 - index * 0.08))
-        .setAlpha(0.31 - index * 0.064)
-        .setTintMode(Phaser.TintModes.FILL)
-        .setTint(colorNumber(state.resonance?.color, COLORS.cyan));
+      setAtlasFrame(ghost, (column + 3 - i) % 4, ACTION.run);
+      const distance = 20 + 19*i;
+      ghost.setVisible(true).setRotation(0).setFlipX(flipX)
+        .setPosition(entity.x - Math.cos(direction)*distance, entity.y - Math.sin(direction)*distance)
+        .setDisplaySize(size, size).setAlpha(.32 - .08*i)
+        .setTintMode(Phaser.TintModes.FILL).setTint(i%2 ? accent : light);
     }
   }
 
@@ -2023,7 +1991,7 @@ export class BattleView {
   }
 
   private drawTelegraphs(state: any, time: number, quality: QualityPreset) {
-    this.terminalView.update(state, this.terrain3D?.modelsAvailable, this.reducedMotion);
+    this.terminalView.update(state, this.terrain3D?.modelsAvailable, this.reducedMotion, quality.id === 'performance');
     this.terrainInteractionView.update(state, this.reducedMotion);
     const graphics = this.telegraphGraphics;
     graphics.clear();
@@ -2916,13 +2884,15 @@ export class BattleView {
       const swordWave = projectileKind.includes("crescent");
       const vesperNeedle = projectileKind.includes("vesper");
       const vesperLockLance = projectileKind.includes("vesperlocklance");
-      const launchesFromRifle = !projectileKind.includes("overdrive") && !projectileKind.includes("orbit");
+      const halo = projectileKind === 'mikahaloblade';
+      const launchesFromRifle = !projectileKind.includes("overdrive") && !projectileKind.includes("orbit")
+        && !projectileKind.includes('carnival') && !projectileKind.includes('corona');
       const launchAge = finite(projectile?.age, 1);
       let displayX = x;
       let displayY = y;
       if (launchesFromRifle && launchAge < 0.05) {
         const muzzle = projectileKind === 'sonarharpoon' && this.yuna
-          ? this.yuna.muzzle : resolveHeroMuzzleAnchor(state?.player, state?.phase === "boss" ? this.player.displayWidth : 74);
+          ? this.yuna.muzzle : this.crewPose?.muzzle ?? resolveHeroMuzzleAnchor(state.player, this.player.displayWidth);
         const originX = finite(state?.player?.x) + muzzle.x;
         const originY = finite(state?.player?.y) + muzzle.y;
         const launchBlend = clamp01(launchAge / 0.05);
@@ -2949,7 +2919,11 @@ export class BattleView {
         .setDisplaySize(art.width, art.height)
         .setAlpha(0.96)
         .setTint(colorNumber(projectile?.color, 0xffffff));
-      if (!projectileKind.includes("orbit") && launchAge > 0.012) {
+      if (halo) {
+        if (!this.reducedMotion) image.setRotation(angle+launchAge*15);
+        drawHaloBlade(graphics,displayX,displayY,angle,launchAge,!!projectile.prism,
+          quality.id==='performance' || visibleProjectiles>40,this.reducedMotion);
+      } else if (!projectileKind.includes("orbit") && launchAge > 0.012) {
         const trailLength = noxWarrant
           ? 92
           : vesperLockLance
@@ -3080,6 +3054,8 @@ export class BattleView {
       color,
       scale: Math.max(0.25, finite(scale, 1)),
       seed: (this.viewFx.length * 97 + Math.floor(finite(x) * 13 + finite(y) * 7)) & 0xffff,
+      kit: kind === 'bossHit' || kind === 'armorHit' ? this.crewPose?.kit : undefined,
+      contactAngle: Math.atan2(y-this.player.y,x-this.player.x),
     });
     const fxCap = this.currentQualityId === "performance" ? 36 : this.currentQualityId === "cinematic" ? 88 : 60;
     if (this.viewFx.length > fxCap) this.viewFx.splice(0, this.viewFx.length - fxCap);
@@ -3106,6 +3082,9 @@ export class BattleView {
       const radius = (hit ? 6 + progress * 30 : stratosBlast ? 22 + progress * 82 : 12 + progress * 48) * scale * bossScale;
       if (!this.isCircleVisible(fx.x, fx.y, radius * 2.1, 40)) continue;
       const enemyExplosion = fx.kind === "enemyBurst";
+      if (fx.kit && !this.reducedMotion && progress < .78 && index >= this.viewFx.length - (quality.id==='performance' ? 5 : 12)) {
+        drawCrewHit(graphics, fx.kit, fx.x, fx.y, fx.contactAngle, progress/.78, scale, fx.seed);
+      }
 
       let authoredImpact = false;
       const impactSpriteCap = quality.id === "performance" ? 12 : quality.id === "cinematic" ? 48 : 30;
@@ -3264,7 +3243,7 @@ export class BattleView {
       const aimY = finite(aim.y);
       const player = state?.player;
       const muzzle = player?.characterId === 'yuna' && this.yuna
-        ? this.yuna.muzzle : resolveHeroMuzzleAnchor(player, state?.phase === "boss" ? this.player.displayWidth : 74);
+        ? this.yuna.muzzle : this.crewPose?.muzzle ?? resolveHeroMuzzleAnchor(player, this.player.displayWidth);
       const muzzleX = finite(player?.x) + muzzle.x;
       const muzzleY = finite(player?.y) + muzzle.y;
       const dx = aimX - muzzleX;

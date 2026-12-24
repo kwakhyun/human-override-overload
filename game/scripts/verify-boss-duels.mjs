@@ -33,7 +33,7 @@ try {
   for(const name of runs.split(',')){
     assert.ok(/^(?:[1-9]|[NH]{3}[123])-[a-z]+(-\d+)?$/.test(name));
     const [stage,hero,seed='37']=name.split('-');
-    if(relay)assert.equal(stage,'7','Relay runs require a sector 7 launch');
+    if(relay)assert.ok(['7','8'].includes(stage),'Continuous runs require a sector 7 or 8 launch');
     const page=await ctx.newPage();
     page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack?.slice(0,400))});
     page.on('response',r=>{if(r.status()>=400)console.warn(r.status(),r.url())});
@@ -78,10 +78,11 @@ try {
       window.startDuel({...opts,assets:{},region:window.region(opts.regionId),skipOpeningNarrative:true,soundEnabled:false,
         audioSettings:{graphicsQuality:'performance',hapticsEnabled:false,screenShakeEnabled:false},
         sfx:{play:noop},onBase:noop,onFinish:noop,onRuntimeReady:()=>window.booted=true});
-    },{stage:+stage||undefined,branch:stage.slice(0,3),leg:+stage[3]||1,hero,seed:+seed,frames,live,
+    },{stage:+stage||undefined,branch:stage.slice(0,3),leg:+stage[3]||1,hero,seed:+seed,frames,live,touch:layout!=='desktop',
       orbit:playStyle==='counter',reserveBurst:playStyle==='counter',tactics:relay||playStyle.startsWith('mission'),legacyBoss:playStyle==='mission-old',
       noParry:playStyle==='mission-dodge',testEvade:playStyle==='mission-dodge',
-      fast:playStyle==='mission-fast',early:playStyle==='mission-early',freeRend:playStyle==='mission-free'});
+      fast:playStyle.endsWith('-fast'),early:playStyle==='mission-early',freeRend:playStyle==='mission-free',
+      dockBurst:playStyle.startsWith('ark-dock'),arkLegacy:playStyle.startsWith('ark-old'),arkDodge:playStyle.startsWith('ark-dodge')});
     await page.waitForFunction(()=>window.booted&&window.scene?.state&&window.ctrl,null,{timeout:45000});
     if(fields){
       const record=await playField(page,out,name,clockMode);
@@ -97,6 +98,7 @@ try {
         assert.ok(['victory','defeat'].includes(record.status));
         assert.ok(Number.isFinite(record.damage) && record.damage>=0);
         if(record.entry){
+          if(stage==='8')assert.equal(record.mission.route,playStyle.endsWith('-fast')?'fast':'safe');
           assert.ok(record.midCleared && record.mission.complete && record.events.bossAutoTransition===1 && record.events.bossIntro===1);
           assert.ok(record.bossTime>=0 && record.bossDamage>=0 && record.taken>=0);
         }

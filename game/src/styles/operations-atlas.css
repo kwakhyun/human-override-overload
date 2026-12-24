@@ -1,0 +1,307 @@
+/* Nightjar route chart, shared with destination loading. */
+#nightjar-atlas {
+  --chart-ink: #071629;
+  --chart-glass: #06162cf0;
+  --chart-edge: #c9eaff61;
+  --chart-gold: #ffc25a;
+  --chart-light: #b9efff;
+  --chart-inset: clamp(24px,4.4vw,108px);
+  position: fixed; inset: 0; isolation:isolate; display: block; width:auto; height:auto; max-width:none;
+  margin: 0; padding: 0; overflow: hidden; background: var(--chart-ink);
+  color: #f6faff; font-family:var(--font-ui);
+}
+#nightjar-atlas::before, #nightjar-atlas::after { display:none; }
+#nightjar-atlas .campaign-background,
+#nightjar-atlas .region-focus-background {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 46%;
+  opacity:1; transform:none; z-index:0; filter:none; pointer-events:none;
+}
+#nightjar-atlas.is-cluster-map .campaign-background {object-fit:fill;}
+#nightjar-atlas.has-cluster .campaign-background { visibility:hidden; }
+#nightjar-atlas .region-map-shade {
+  position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:linear-gradient(135deg,#020f29e6 0%,#031732a3 12%,transparent 37%),linear-gradient(0deg,#020c20f2,transparent 23%);
+}
+#nightjar-atlas.has-cluster .region-map-shade {
+  background:linear-gradient(142deg,#011329e6,#03143182 18%,transparent 39%), linear-gradient(0deg,#041126ef 0%,transparent 60%);
+}
+#nightjar-atlas .region-focus-background {animation:chart-reveal .32s ease-out both;}
+@keyframes chart-reveal {from{opacity:.72; transform:scale(1.018)} to {opacity:1;transform:none}}
+#nightjar-atlas .region-select-heading {
+  position:absolute; top:max(env(safe-area-inset-top),4.5%); left:var(--chart-inset); z-index:4; right:auto;
+  display:flex; flex-direction:column; align-items:start; width:fit-content; max-width:85%; margin:0; padding:0;
+  text-align:left; color:white; pointer-events:none; background:none; text-shadow:0 3px 14px #00122da1;
+}
+#nightjar-atlas .region-heading-navigation {display:flex;align-items:center;gap:18px; margin:0; padding:0;}
+#nightjar-atlas .region-heading-navigation small {font:700 13px/1.25 var(--font-brand);letter-spacing:.2em;color:var(--chart-gold);}
+#nightjar-atlas .campaign-back {
+  display:flex; align-items:center; gap:8px; width:auto; min-height:42px; height:auto; padding:9px 13px;
+  border:1px solid var(--chart-edge); border-radius:2px; background:#061528a6; pointer-events:auto; color:white; font-size:14px;
+}
+#nightjar-atlas .campaign-back:hover { background:#103458; border-color:var(--chart-light); }
+#nightjar-atlas .campaign-back kbd {font:600 11px var(--font-mono); padding:2px 4px; border:1px solid #ffffff38; color:#d4e4f6;}
+#nightjar-atlas h1 {
+  margin:clamp(16px,3.4vh,48px) 0 0; color:white; font-size:clamp(36px,4.2vw,86px);
+  line-height:1.14; font-weight:900; letter-spacing:-.055em; word-break:keep-all;
+}
+#nightjar-atlas h1 span {display:inline; font-size:.43em; color:#c9f2ff; letter-spacing:-.03em;}
+#nightjar-atlas .region-select-heading p {display:block; font:700 clamp(12px,1.05vw,19px)/1.3 var(--font-brand); letter-spacing:.19em; margin:8px 0 0; color:#cfedff;}
+#nightjar-atlas .region-world-map {
+  display:block; position:absolute; inset:0; width:100%; height:100%; z-index:3;
+  padding:0; border:0; background:none; pointer-events:none;
+}
+#nightjar-atlas .region-world-map::before, #nightjar-atlas .region-world-map::after {display:none;}
+#nightjar-atlas .region-map-hotspot {
+  --tone:var(--chart-light); --pin-x:0%; --pin-y:50%; --dx:2.6vw; --dy:0%;
+  position:absolute; left:var(--map-x); top:var(--map-y);
+  transform: translate(var(--dx),calc(-50% + var(--dy)));
+  width:clamp(202px,18vw,328px); height:auto; min-height:0; max-width:none; margin:0;
+  display:grid; grid-template-columns:1fr auto; align-items:center; row-gap:5px; column-gap:8px;
+  padding:clamp(12px,1.15vw,24px) clamp(15px,1.4vw,26px); text-align:left;
+  background:linear-gradient(108deg,#06192ff7,#061730da); color:white;
+  border:1px solid var(--chart-edge);border-left:3px solid var(--tone);border-radius:1px;
+  box-shadow:0 8px 22px #000a2647; pointer-events:auto; clip-path:none; overflow:visible;
+  opacity:1; filter:none; transition:background .2s,border-color .2s,box-shadow .2s;
+}
+#nightjar-atlas .cluster-inner-network {--dy:15%}
+#nightjar-atlas .cluster-outer-frontier {--dx:calc(-100% - 2.6vw); --pin-x:100%; --dy:-12%}
+#nightjar-atlas .cluster-terminal-orbit {--dx:calc(-100% - 2.6vw); --pin-x:100%;}
+#nightjar-atlas .region-map-hotspot::after,#nightjar-atlas .region-map-hotspot::before {display:none;}
+#nightjar-atlas .region-map-hotspot.is-locked {--tone:#c9d9ec; background:#0a1d35d9; cursor:not-allowed; border-left-color:#9eb3ce;}
+#nightjar-atlas .region-map-hotspot[data-next=true] {--tone:var(--chart-gold);border-color:var(--tone);}
+#nightjar-atlas .region-map-hotspot:is(:hover,:focus-visible):enabled {
+  --tone:var(--chart-gold); background:#071b34fb; border-color:var(--tone); box-shadow:0 0 24px #ffcb6640;
+}
+#nightjar-atlas .region-map-hotspot > i {
+  position:absolute; width:clamp(32px,3.1vw,54px); height:auto; aspect-ratio:1; top:calc(var(--pin-y) - var(--dy));
+  left:calc(var(--pin-x) + var(--side, -1)*2.6vw); transform:translate(-50%,-50%) rotate(45deg);
+  border:1px solid var(--tone);background:#07192eab; border-radius:3px; box-shadow:0 0 0 5px #06122232;
+  display:grid;place-items:center; margin:0; opacity:1; pointer-events:auto; overflow:visible;
+}
+#nightjar-atlas :is(.cluster-outer-frontier,.cluster-terminal-orbit) > i {--side:1;}
+#nightjar-atlas .region-map-hotspot > i > i {position:static; display:block; width:45%; height:45%; margin:0; inset:auto; border:none;
+  border-radius:1px; background:var(--tone); box-shadow:0 0 12px var(--tone);transform:none;animation:none;}
+#nightjar-atlas .region-map-hotspot[data-next=true] > i::after {
+  content:'';position:absolute;inset:-6px; border:1px solid var(--tone);animation:chart-ping 2.5s ease-out infinite;
+}
+@keyframes chart-ping {from{opacity:1;transform:scale(.9)}to{opacity:0;transform:scale(1.6)}}
+#nightjar-atlas .region-map-hotspot > span {font:700 clamp(12px,.9vw,17px)/1.15 var(--font-brand);color:var(--tone); letter-spacing:.11em;}
+#nightjar-atlas .region-map-hotspot > strong {display:block;font-size:clamp(19px,1.55vw,30px); line-height:1.25;letter-spacing:-.04em;color:#fff;}
+#nightjar-atlas .region-map-hotspot > strong em { display:none; }
+#nightjar-atlas .region-map-hotspot > small {display:block;font:600 clamp(12px,.86vw,16px)/1.4 var(--font-ui);color:#d4e6fb;letter-spacing:0;}
+#nightjar-atlas .region-map-hotspot > svg {position:static;grid-area:1/2/4/3; color:var(--tone); width:21px;height:21px; transform:none;}
+#nightjar-atlas .chart-log {
+  display:flex; position:absolute; align-items:center; justify-content:space-between; gap:18px;
+  bottom:max(4.4%,env(safe-area-inset-bottom)); left:var(--chart-inset); right:var(--chart-inset); z-index:4;
+}
+#nightjar-atlas .chart-progress {display:grid; grid-template-columns:auto 1fr; gap:9px 15px; align-items:center; font-size:14px; font-weight:700;}
+#nightjar-atlas .chart-progress strong {text-align:right; font:700 20px/1 var(--font-brand); font-variant-numeric:tabular-nums; letter-spacing:.06em;}
+#nightjar-atlas .chart-progress > span {grid-column:1/-1; display:flex;gap:4px;}
+#nightjar-atlas .chart-progress i {width:clamp(14px,1.55vw,36px);height:5px;transform:skewX(-18deg);background:#d1e3f84d;}
+#nightjar-atlas .chart-progress i:nth-child(3n+1):not(:first-child){margin-left:5px;}
+#nightjar-atlas .chart-progress i[data-done=true] {background:#94ebff;}
+#nightjar-atlas .chart-progress i[data-next=true] {background:var(--chart-gold);}
+#nightjar-atlas .chart-next {display:flex;gap:20px; align-items:center; padding:13px 22px; border:0; background:linear-gradient(112deg,#ffdc91,#ffb642);color:var(--chart-ink);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);text-align:left;}
+#nightjar-atlas .chart-next strong {display:block; font-size:clamp(16px,1.3vw,23px); line-height:1.27; letter-spacing:-.03em;}
+#nightjar-atlas .chart-next small {display:block; margin-bottom:2px; font-size:12px; font-weight:800;}
+#nightjar-atlas .chart-next svg {font-size:22px;}
+#nightjar-atlas .chart-next:is(:hover,:focus-visible){background:#ffe7ac;}
+#nightjar-atlas .region-card-grid {
+  position:absolute;z-index:3;inset:auto var(--chart-inset) max(5vh,env(safe-area-inset-bottom));margin:auto;
+  width:auto; height:clamp(282px,43vh,552px); min-height:0;max-height:63%;max-width:1760px;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:100%;
+  padding:0; gap:clamp(12px,1.6vw,36px);overflow:visible;pointer-events:auto;transform:none;
+}
+#nightjar-atlas .region-card {
+  --tone:var(--chart-light); --pad:clamp(16px,1.55vw,32px);
+  position:relative; isolation:isolate; width:100%; max-width:none;height:100%; min-width:0;min-height:0; max-height:none;
+  padding:var(--pad); margin:0; text-align:left; display:flex; flex-direction:column; justify-content:flex-end;
+  gap:6px; align-items:stretch; color:white; background:var(--chart-ink); border:1px solid var(--chart-edge);
+  border-radius:2px;clip-path:none; box-shadow:0 12px 30px #000e2347; overflow:hidden;
+  opacity:1; filter:none; transform:none; transition:transform .25s ease,border-color .2s;
+}
+#nightjar-atlas .region-card::before {
+  content:""; display:block; position:absolute; inset:0; z-index:-1; width:auto;height:auto;
+  background:linear-gradient(180deg,#020f233d,transparent 24%,#031126dd 61%,#041124 100%);
+  transform:none; opacity:1;
+}
+#nightjar-atlas .region-card::after {display:none;}
+#nightjar-atlas .region-card > .chart-scene {
+  display:block; position:absolute; z-index:-2; inset:0; width:100%; height:84%; object-fit:cover; object-position:50% 35%; transition:transform .5s ease;
+}
+#nightjar-atlas .region-card.is-locked {cursor:not-allowed;}
+#nightjar-atlas .region-card.is-locked > .chart-scene {filter:saturate(.55) brightness(.76);}
+#nightjar-atlas .region-card[data-next=true],
+#nightjar-atlas .region-card:is(:hover,:focus-visible):enabled {--tone:var(--chart-gold); border-color:#ffcb6a;box-shadow:0 0 0 1px #ffcb6a,0 12px 26px #021431ab;}
+#nightjar-atlas .region-card:is(:hover,:focus-visible):enabled {transform:translateY(-7px);}
+#nightjar-atlas .region-card:is(:hover,:focus-visible):enabled > .chart-scene {transform:scale(1.06);}
+#nightjar-atlas .region-card > .chart-index {
+  position:absolute; top:0;left:0; width:auto; display:block; padding:6px 17px 5px 12px; font:700 clamp(22px,2vw,38px)/1 var(--font-brand);
+  letter-spacing:.02em; background:#051930e8; color:#fff; clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%);
+}
+#nightjar-atlas [data-next=true] > .chart-index {color:var(--chart-ink);background:var(--chart-gold);}
+#nightjar-atlas .region-card .region-mixed-name {
+  display:flex; flex-direction:column; align-items:start; margin:0; padding:0; gap:3px; text-shadow:0 2px 10px #040d23;
+}
+#nightjar-atlas .region-card .region-mixed-name span {
+  font:900 clamp(22px,2.05vw,40px)/1.2 var(--font-ui);letter-spacing:-.045em; color:white;
+}
+#nightjar-atlas .region-card .region-mixed-name em {color:var(--tone);font:700 clamp(12px,1vw,18px)/1.25 var(--font-brand);letter-spacing:.12em;}
+#nightjar-atlas .region-card > p {
+  display:block; width:auto; margin:2px 0 0; padding:0; color:#e3eefe; font:500 clamp(13px,1vw,18px)/1.5 var(--font-ui);
+  letter-spacing:-.01em; word-break:keep-all; overflow-wrap:anywhere; min-height:3em;max-height:none;white-space:normal;
+}
+#nightjar-atlas .region-card > small {font:600 clamp(12px,.9vw,16px)/1.3 var(--font-ui);color:#f7cc8e;margin:0;letter-spacing:0;}
+#nightjar-atlas .region-card > .region-card-status {
+  display:flex;align-items:center;gap:8px; font:700 clamp(13px,1vw,18px)/1.3 var(--font-ui);
+  padding:clamp(9px,1.4vh,18px) 0 0; margin:6px 0 0; border:0; border-top:1px solid #afdbff3b;
+  width:100%; color:var(--tone); background:none; letter-spacing:0;
+}
+#nightjar-atlas .region-card-status > svg {width:18px; height:18px;}
+#nightjar-atlas .region-card-status > svg:nth-child(2){margin-left:auto;}
+#nightjar-atlas .region-card > .is-locked {color:#cfdef0;}
+#nightjar-atlas.has-selection :is(.region-card-grid,.region-select-heading) {visibility:hidden;}
+#nightjar-atlas.has-selection .region-map-shade {background:#020e2345;}
+#nightjar-atlas #formation {border-radius:2px;box-shadow:0 26px 94px #020a22a3;}
+#nightjar-atlas #formation .region-sortie-briefing h2 {background:linear-gradient(0deg,#041831fc,#071c32ba 28%,transparent 70%),var(--briefing-art) center 35% / cover;}
+#nightjar-atlas #formation .sortie-character-card:not(.is-selected):disabled {opacity:.72;}
+#nightjar-atlas .region-mobile-swipe-hint, #nightjar-atlas .region-card-position {display:none !important;}
+#nightjar-atlas #formation .sortie-character-card span {display:grid;gap:2px;align-content:center;}
+#nightjar-atlas #formation .sortie-character-card span strong {white-space:nowrap;}
+@media (max-width:755px), (max-height:520px) {
+  #nightjar-atlas #formation .sortie-character-card span strong {font-size:16px;}
+  #nightjar-atlas #formation .sortie-character-card span em {font-size:10px;}
+  #nightjar-atlas #formation .region-sortie-command-footer {justify-content:flex-end;}
+}
+#nightjar-atlas :focus-visible {outline:3px solid #fff; outline-offset:4px;}
+#route-transfer {
+  position:absolute;inset:0;display:grid;align-items:end;justify-items:start;isolation:isolate;z-index:10;
+  background:#061731; color:white; padding:clamp(22px,6vw,108px); overflow:hidden;
+}
+#route-transfer img,#route-transfer::before {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;}
+#route-transfer::before {content:"";z-index:-1;background:linear-gradient(33deg,#021024 3%,#031126bd 25%,transparent 65%);}
+#route-transfer section {width:min(32rem,100%);}
+#route-transfer small,#route-transfer footer,#route-transfer p {display:flex;align-items:center;gap:14px;font-size:14px;font-weight:700;}
+#route-transfer small {color:#ffce78;letter-spacing:.12em;}
+#route-transfer svg {font-size:24px;}
+#route-transfer h1 {margin:12px 0;font-size:clamp(32px,4.25vw,78px);letter-spacing:-.06em;line-height:1.2;}
+#route-transfer p {margin:0 0 28px;color:#a0d5ef;}
+#route-transfer p b {color:white;margin-left:5px;}
+#route-transfer [role=progressbar] {background:#a7ddff47;height:4px;}
+#route-transfer [role=progressbar] i {display:block;height:100%;background:#ffcb70;transition:width .1s linear;}
+#route-transfer footer {justify-content:space-between;margin-top:12px;}
+@media (min-width:761px) and (max-height:670px) {
+  #nightjar-atlas .region-select-heading { top:4%; }
+  #nightjar-atlas h1 {font-size:32px;margin:10px 0 0;}
+  #nightjar-atlas .region-select-heading p {display:none;}
+  #nightjar-atlas .campaign-back {min-height:36px; padding:6px 11px;}
+  #nightjar-atlas .region-map-hotspot {padding:10px 13px;row-gap:3px;width:190px;}
+  #nightjar-atlas .region-map-hotspot > strong {font-size:17px;}
+  #nightjar-atlas .region-map-hotspot > svg {width:17px;height:17px;}
+  #nightjar-atlas .region-map-hotspot > i {width:26px;}
+  #nightjar-atlas .chart-next {padding:9px 16px;}
+  #nightjar-atlas .region-card-grid {height:54vh;bottom:4%;}
+  #nightjar-atlas .region-card {--pad:15px;gap:4px;}
+  #nightjar-atlas .region-card > p {display:none;}
+}
+@media (max-height:480px) and (orientation:landscape) {
+  #nightjar-atlas {--chart-inset:3vw;}
+  #nightjar-atlas .region-select-heading {top:max(10px,3vh);}
+  #nightjar-atlas .region-select-heading p,#nightjar-atlas .region-heading-navigation small,
+  #nightjar-atlas .region-map-hotspot > span,#nightjar-atlas .region-card > p,
+  #nightjar-atlas .region-card .region-mixed-name em, #nightjar-atlas .campaign-back kbd {display:none;}
+  #nightjar-atlas h1 {font-size:24px;margin:10px 0 0;}
+  #nightjar-atlas .region-heading-navigation {gap:8px;}
+  #nightjar-atlas .campaign-back {min-height:34px;padding:6px 10px;font-size:13px;}
+  #nightjar-atlas .region-map-hotspot {width:176px;min-height:58px;padding:8px 10px;row-gap:3px;}
+  #nightjar-atlas .region-map-hotspot > strong {font-size:16px;}
+  #nightjar-atlas .region-map-hotspot > small {font-size:11px;}
+  #nightjar-atlas .region-map-hotspot > i {width:22px;}
+  #nightjar-atlas .region-map-hotspot > svg {grid-row:1/3;}
+  #nightjar-atlas .chart-log {bottom:max(12px,env(safe-area-inset-bottom));}
+  #nightjar-atlas .chart-next {padding:6px 15px;gap:12px;}
+  #nightjar-atlas .chart-next strong {font-size:14px;}
+  #nightjar-atlas .chart-progress {font-size:12px;gap:4px;}
+  #nightjar-atlas .chart-progress i {width:12px;}
+  #nightjar-atlas .region-card-grid {height:57%;bottom:5%;gap:12px;}
+  #nightjar-atlas .region-card {--pad:12px;gap:5px;}
+  #nightjar-atlas .region-card .region-mixed-name span {font-size:clamp(16px,2.25vw,22px);}
+  #nightjar-atlas .region-card > .region-card-status {padding-top:7px;margin-top:2px;font-size:12px;}
+  #nightjar-atlas .region-card > small {font-size:11px;}
+}
+@media (max-aspect-ratio: 11/10), (max-width:760px) and (min-height:481px) {
+  #nightjar-atlas {--chart-inset:5vw;}
+  #nightjar-atlas .region-select-heading {top:max(3.5%,env(safe-area-inset-top));max-width:95%;}
+  #nightjar-atlas .region-heading-navigation {gap:12px;}
+  #nightjar-atlas .campaign-back {min-height:40px; padding:7px 12px;}
+  #nightjar-atlas .campaign-back kbd {display:none;}
+  #nightjar-atlas h1 {font-size:clamp(27px,6vw,50px); margin-top:14px;}
+  #nightjar-atlas h1 span {font-size:.49em;}
+  #nightjar-atlas .region-select-heading h1 {font-size:clamp(24px,6.2vw,50px);}
+  #nightjar-atlas .region-select-heading p {margin-top:4px; font-size:12px;}
+  #nightjar-atlas.is-cluster-map .campaign-background {height:52%;object-fit:cover;object-position:52% 47%;}
+  #nightjar-atlas.is-cluster-map .region-map-shade {
+    background:linear-gradient(147deg,#031531ec,transparent 39%),linear-gradient(to top,#051326 0%,#051326 47%,transparent 66%);
+  }
+  #nightjar-atlas .region-world-map {
+    inset:auto var(--chart-inset) max(14%,calc(env(safe-area-inset-bottom) + 70px)); height:44%;width:auto;
+    display:grid;grid-template-columns:minmax(0,1fr); grid-template-rows:repeat(3,1fr);gap:clamp(6px,1vh,14px);
+    justify-content:stretch; justify-items:stretch; max-width:none;
+  }
+  #nightjar-atlas .region-map-hotspot {
+    position:relative;inset:auto;display:grid; width:100%;min-width:0; min-height:0; height:auto;margin:0;gap:3px 12px; transform:none;
+    padding:6px 14px 6px 18px;grid-template-columns:32px 1fr auto;grid-template-rows:auto auto auto;align-content:center; justify-items:start;
+    background:linear-gradient(93deg,#08192dfd 2%,#081831ed 43%,#091c3687 87%,#091a32cf), var(--chart-region) center 44% / cover;
+  }
+  #nightjar-atlas .region-map-hotspot > i {position:static;width:23px; transform:rotate(45deg); grid-area:1/1/4/2;}
+  #nightjar-atlas .region-map-hotspot > span {font-size:12px;grid-column:2;}
+  #nightjar-atlas .region-map-hotspot > strong {grid-column:2; font-size:clamp(17px,3.5vw,25px);}
+  #nightjar-atlas .region-map-hotspot > small {grid-column:2;font-size:12px;}
+  #nightjar-atlas .region-map-hotspot > svg {grid-area:1/3/4/4;}
+  #nightjar-atlas .chart-log {bottom:max(3%,env(safe-area-inset-bottom));gap:8px;}
+  #nightjar-atlas .chart-progress {font-size:12px;gap:8px;}
+  #nightjar-atlas .chart-progress strong {font-size:16px;}
+  #nightjar-atlas .chart-progress i {width:1.8vw;}
+  #nightjar-atlas .chart-next {gap:10px;padding:10px 13px;}
+  #nightjar-atlas .chart-next small {font-size:11px;}
+  #nightjar-atlas .chart-next strong {font-size:clamp(14px,3.45vw,20px);}
+  #nightjar-atlas .chart-next svg {font-size:18px;}
+  #nightjar-atlas .region-card-grid {
+    display:flex; inset:auto 0 max(12%,78px); width:100%; max-height:56%;height:50%;padding:0 var(--chart-inset);
+    scroll-padding-inline:var(--chart-inset); overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory;
+    gap:14px; touch-action:pan-x; scrollbar-width:none;
+  }
+  #nightjar-atlas .region-card {flex:0 0 86%; width:86%; padding:20px; gap:6px;scroll-snap-align:start;}
+  #nightjar-atlas .region-card:is(:hover,:focus-visible):enabled {transform:none;}
+  #nightjar-atlas .region-card > .chart-scene {height:76%;}
+  #nightjar-atlas .region-card > p {font-size:clamp(14px,2.25vw,17px);}
+  #nightjar-atlas .region-card .region-mixed-name span {font-size:clamp(25px,4vw,34px);}
+  #nightjar-atlas .region-card-position {
+    position:absolute;inset:auto var(--chart-inset) max(2%,env(safe-area-inset-bottom));display:flex !important;align-items:center;justify-content:space-between;
+    z-index:4; width:auto;padding:0; border:none;gap:10px;background:transparent;transform:none;
+  }
+  #nightjar-atlas .region-card-position button {width:44px;height:44px;border:1px solid #9bdcfd77; background:#081b30eb;color:white;display:grid;place-items:center;}
+  #nightjar-atlas .region-card-position button:disabled {opacity:.4;}
+  #nightjar-atlas .region-card-position span {display:flex;gap:6px;margin-left:auto;}
+  #nightjar-atlas .region-card-position i {width:8px;height:8px;display:block;background:#b6d9ed60;transform:skewX(-18deg);}
+  #nightjar-atlas .region-card-position i.is-active {background:var(--chart-gold);width:24px;}
+  #nightjar-atlas .region-card-position b {margin-right:auto;}
+  #nightjar-atlas .region-mobile-swipe-hint {
+    position:absolute;inset:auto var(--chart-inset) calc(max(12%,78px) + 50% + 9px);
+    display:flex !important;align-items:center;justify-content:center;height:36px;min-height:0;width:auto;transform:none;
+    padding:4px 10px;z-index:4;background:#05162dbd;border:0;color:#ecfaff;gap:12px;font-size:13px;
+  }
+}
+@media (max-height:680px) and (orientation:portrait) {
+  #nightjar-atlas .region-select-heading p,#nightjar-atlas .region-map-hotspot > span {display:none;}
+  #nightjar-atlas .region-map-hotspot {grid-template-rows:0 auto auto;}
+  #nightjar-atlas .region-map-hotspot > strong {grid-row:2;}
+  #nightjar-atlas .region-map-hotspot > small {grid-row:3;}
+  #nightjar-atlas .region-card > p {font-size:13px;}
+  #nightjar-atlas .region-card {padding:14px;}
+  #nightjar-atlas .chart-next svg:first-child {display:none;}
+}
+@media (prefers-reduced-motion:reduce) {
+  #nightjar-atlas *, #nightjar-atlas *::after, #route-transfer * {animation:none;transition:none;}
+}

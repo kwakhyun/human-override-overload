@@ -1,0 +1,57 @@
+[
+  {
+    "id": "aegis-operative",
+    "sourcePath": "reference/source-assets/overload/action-crew/aegis.png",
+    "columns": 4,
+    "rows": 6,
+    "cell": 128,
+    "performanceCell": 96,
+    "matte": "alpha",
+    "hero": true,
+    "packer": "pack-crew-art.mjs"
+  },
+  {
+    "id": "aegis-sword-operative",
+    "sourcePath": "reference/source-assets/overload/action-crew/aegis-sword.png",
+    "columns": 4,
+    "rows": 6,
+    "cell": 128,
+    "performanceCell": 96,
+    "matte": "alpha",
+    "hero": true,
+    "packer": "pack-crew-art.mjs"
+  },
+  {
+    "id": "vesper-operative",
+    "sourcePath": "reference/source-assets/overload/action-crew/vesper.png",
+    "columns": 4,
+    "rows": 6,
+    "cell": 128,
+    "performanceCell": 96,
+    "matte": "alpha",
+    "hero": true,
+    "packer": "pack-crew-art.mjs"
+  },
+  {
+    "id": "nox-operative",
+    "sourcePath": "reference/source-assets/overload/action-crew/nox.png",
+    "columns": 4,
+    "rows": 6,
+    "cell": 128,
+    "performanceCell": 96,
+    "matte": "alpha",
+    "hero": true,
+    "packer": "pack-crew-art.mjs"
+  },
+  {
+    "id": "mika-operative",
+    "sourcePath": "reference/source-assets/overload/action-crew/mika.png",
+    "columns": 4,
+    "rows": 6,
+    "cell": 128,
+    "performanceCell": 96,
+    "matte": "alpha",
+    "hero": true,
+    "packer": "pack-crew-art.mjs"
+  }
+]

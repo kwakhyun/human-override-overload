@@ -56,7 +56,7 @@ test("all three region sortie videos are valid six-second MP4 assets", async () 
   }
 });
 
-test("sortie cinematic boots the suspended Phaser runtime while video playback continues", async () => {
+test("the destination poster covers the suspended arena only until combat is ready", async () => {
   const [app, screens, styles, createGame, bootScene, bridge] = await Promise.all([
     readFile(new URL("src/App.jsx", root), "utf8"),
     readFile(new URL("src/ui/campaign/CampaignScreens.jsx", root), "utf8"),
@@ -65,33 +65,23 @@ test("sortie cinematic boots the suspended Phaser runtime while video playback c
     readFile(new URL("src/phaser/scenes/BootScene.ts", root), "utf8"),
     readFile(new URL("src/phaser/adapters/sceneBridge.ts", root), "utf8"),
   ]);
-  for (const id of ["wrong-engine-core", "glass-dune", "abyssal-archive"]) {
-    assert.match(app, new RegExp(`"${id}": assets\\?\\.sortie`));
-  }
   assert.match(app, /setGuideReturnScreen\("sortie"\)/);
-  assert.match(app, /beginSortieCinematic\(regionId\)/);
+  assert.match(app, /beginSortie\(regionId\)/);
   assert.match(app, /screen === "sortie" \|\| screen === "game"/);
   assert.match(app, /className=\{`combat-runtime-shell/);
   assert.match(app, /<div className=\{`combat-runtime-shell[\s\S]*?<PhaserArenaScreen[\s\S]*?preparing=\{screen === "sortie"\}/);
-  assert.doesNotMatch(app, /\{\(screen === "game" \|\| sortieVideoComplete\) && \([\s\S]*?<PhaserArenaScreen/);
-  assert.match(app, /screen === "sortie" && sortieVideoComplete && combatRuntimeReady/);
+  assert.doesNotMatch(app, /sortieVideoComplete|sortieVideos|beginSortieCinematic/);
+  assert.match(app, /screen === "sortie" && combatRuntimeReady\) setScreen\("game"\)/);
   assert.match(app, /<SortieCinematicScreen[\s\S]*?combatLoadProgress=\{combatLoadProgress\}/);
   assert.match(app, /repeatSortie=\{repeatSortie\}/);
   assert.match(app, /activeSlot\?\.completedRegionIds\?\.includes\(regionId\)/);
   assert.match(app, /skipOpeningNarrative=\{repeatSortie\}/);
-  assert.match(app, /onComplete=\{enterCombat\}/);
-  assert.match(screens, /<video[\s\S]*?poster=\{assetSource\(posterSource\)\}[\s\S]*?autoPlay[\s\S]*?playsInline[\s\S]*?preload="metadata"/);
-  assert.match(screens, /전장 불러오는 중/);
-  assert.match(screens, /onEnded=\{complete\}/);
-  assert.match(screens, /video\.duration - video\.currentTime <= 0\.08/);
-  assert.match(screens, /onTimeUpdate=\{handleTimeUpdate\}/);
-  assert.match(screens, /window\.setInterval\(\(\) => \{[\s\S]*?videoRef\.current[\s\S]*?complete\(\);[\s\S]*?\}, 100\)/);
-  assert.match(
-    screens,
-    /if \(repeatSortie \|\| assetSource\(videoSource\)\) return undefined;[\s\S]*?window\.setTimeout\(complete, 2400\)/,
-    "only a first-run no-video poster fallback may use a timeout; supplied or repeat sorties complete directly",
-  );
-  assert.match(screens, /if \(repeatSortie\) \{[\s\S]*complete\(\);/);
+  const transfer = screens.slice(screens.indexOf("export function SortieCinematicScreen"), screens.indexOf("export function ReturnCinematicScreen"));
+  assert.doesNotMatch(transfer, /<video|setTimeout|setInterval|autoPlay|onComplete/);
+  assert.match(transfer, /region\?\.assets\?\.dom\?\.thumbnail\?\.path/);
+  assert.match(transfer, /role="progressbar"[\s\S]*aria-valuenow=\{progress\}/);
+  assert.match(transfer, /전장 불러오는 중/);
+  assert.match(transfer, /party\.map/);
   assert.match(styles, /\.combat-runtime-shell\.is-preparing > \.expedition-game/);
   assert.match(styles, /\.combat-runtime-shell > \.sortie-cinematic/);
   assert.match(createGame, /startSuspended\?: boolean/);

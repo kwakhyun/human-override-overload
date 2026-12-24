@@ -18,8 +18,8 @@ export function TerminalMissionReadout({ mission }) {
   const hull = ark ? Math.ceil(ark.hp / ark.maxHp * 100) : null;
   const pulse = mission.kind==='keys' && channeling;
   const alert = nextImpact != null && !ark;
-  const destination = fork ? '항로 선택' : inRange && ark ? routeLabel : target?.label;
-  const text = !inRange ? target?.distance+'m' : channeling
+  const destination = fork ? '항로 선택' : inRange && ark ? routeLabel : ark ? '방주' : target?.label;
+  const text = fork ? '' : !inRange ? target?.distance+'m' : channeling
     ? Math.max(0,Math.ceil(seconds))+'초 남음'
     : !ark ? Math.floor(target.progress*100)+'%' : '';
   return <section className="terminal-mission-readout" aria-label="작전 목표 안내">
@@ -34,6 +34,8 @@ export function TerminalMissionReadout({ mission }) {
       {alert ? <time>{pulse?'역류':'포격'} {Math.max(.1,Math.ceil(nextImpact*10)/10).toFixed(1)}초</time>
         : mission.sniper ? <time>저격 · 옆으로</time>
         : mission.kind==='relays' ? <strong>충전 {mission.relayCharges}/3</strong>
+        : ark && tactical?.alert ? <time>{tactical.alert}</time>
+        : ark && mission.route ? <strong className="ark-reserve" data-route={mission.route}>충전 {ark.charges ?? 0}/3</strong>
         : <ProgressMarks completed={pulse?mission.counters:count} total={pulse?4:total}/>}
     </div>
     {tactical?.label && <div className="mission-tactic" data-tone={tactical.tone}>

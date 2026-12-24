@@ -45,13 +45,16 @@ export async function playField(page, out, name, mode) {
     };
     window.fieldReport=()=>{
       const m=s.expedition.midBoss, obj=s.expedition.mission;
-      const op=obj?.keyOps, guard=obj?.vanguard, relay=obj?.relay;
+      const op=obj?.keyOps, guard=obj?.vanguard, signal=obj?.relay;
       if(obj?.channel && run.beginChannel===null)run.beginChannel=s.time;
-      const actionShot=op?.flash?.kind==='sync'?'discharge':op?.phase==='sync' && op.socket?.open && !op.socket.done?'opening':
+      const actionShot=guard?.rifleAngle!=null && !run.shots.has('crossfire')?'crossfire':
+        op?.flash?.kind==='sync'?'discharge':op?.phase==='sync' && op.socket?.open && !op.socket.done?'opening':
         op?.phase==='sync' && op.socket?.life>1.1?'align':op?.phase==='carry'?'carry':
         op?.phase==='vault'&&op.socket && Math.hypot(op.socket.x-s.player.x,op.socket.y-s.player.y)<190?'vault':
-        guard?.burst?'intercept':guard?.incoming?'incoming':obj?.checkpoint===1 && !obj.route?'fork':
-        relay?.shield>1.3?'isolate':relay?.inside?(obj.nodes.every(n=>n.complete)?'transmit':relay.blocked?'jam':'capture'):'';
+        guard?.burst?.precise?'precision-intercept':guard?.burst?'intercept':guard?.linkTime>0?'handoff':
+        guard?.incoming?'incoming':guard?.preview?'preview':guard?.choice?'route-choice':
+        obj?.checkpoint===1 && !obj.route?'fork':
+        signal?.shield>1.3?'isolate':signal?.inside?(obj.nodes.every(n=>n.complete)?'transmit':signal.blocked?'jam':'capture'):'';
 
       const g=s.enemies.find(e=>e.isMidBoss&&!e.dead);
       const status=!relay&&(s.expedition.awaitingBossEntry||s.phase==='boss')?'gate':s.status;
@@ -64,7 +67,7 @@ export async function playField(page, out, name, mode) {
       if(shot)run.shots.add(shot);
       run.min=Math.min(run.min,s.player.hp);
       return {status,shot,region:s.regionId,time:s.time,mid:m?.definition.id,midCleared:m?.defeated,
-        mission:obj?{signals:run.signals,checkpoints:run.checkpoints,route:obj.route,ark:obj.ark?.hp,channel:obj.channel,at:run.beginChannel,
+        mission:obj?{signals:run.signals,checkpoints:run.checkpoints,route:obj.route,ark:obj.ark?.hp,charges:obj.ark?.charges,channel:obj.channel,at:run.beginChannel,
         progress:obj.progress,complete:obj.complete,order:op?.order,parries:op?.parries,precise:op?.precise}:undefined,
         at:run.midStart,midTime:run.midTime,hp:s.player.hp,max:s.player.maxHp,low:run.min,damage:s.stats.damageTaken,
         reason:run.reason,abilities:{...s.stats.activeAbilityCasts},level:s.player.level,kills:s.killedEnemies,dodges:s.stats.perfectDodges,
@@ -181,7 +184,12 @@ export async function playField(page, out, name, mode) {
     }else if(mouse&&(!lastMouse||Math.hypot(mouse.x-lastMouse.x,mouse.y-lastMouse.y)>12)){
       await page.mouse.move(mouse.x,mouse.y);lastMouse=mouse;
     }
-    for(const k of tap){await page.keyboard.press(k);keys++;}
+    for(const k of tap){
+      if(k==='Shift'&&relay&&!live&&await page.evaluate(()=>plan.touch)){
+        const prompt=page.locator('.boss-parry-prompt');
+        if(await prompt.isVisible()){await prompt.tap({timeout:2000});keys++;}
+      }else {await page.keyboard.press(k);keys++;}
+    }
     if(relay&&live)await capture(report.shot);
   }
   if(relay)return {name,mode,clockMode:mode,...result,shots:[...shots],keys,clicks,dialogues,

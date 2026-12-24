@@ -104,11 +104,39 @@ function playObjective(s,input,plan) {
     else if(m.vanguard?.active){
       const v=m.vanguard;
       const service=s.terrain.tactics.marker;
-      if (service && m.route==='safe' && !v.shield && (!v.incoming || v.incoming.warning-v.incoming.elapsed>1.5)) goal=service;
+      if(!plan.arkLegacy && m.route==='safe' && v.linkTime>0) goal=v;
+      else if(!plan.arkLegacy && m.route==='safe' && service && (v.shield || !v.incoming || v.incoming.warning-v.incoming.elapsed>1.6)) goal=service;
+      else if(!plan.arkLegacy && m.route==='fast' && v.preview) goal=v.preview;
+      else if (service && m.route==='safe' && !v.shield && (!v.incoming || v.incoming.warning-v.incoming.elapsed>1.5)) goal=service;
       else if (v.shield && m.route==='safe' && v.incoming) goal={x:m.ark.x-152,y:m.ark.y+78};
       else if(v.incoming)goal=v;
       else if (!blast)goal=v;
       if(goal===v && v.incoming && !p.dashCooldown && distance(v,p)>120 && distance(v,p)<255)dash=true;
+      if (!plan.arkLegacy && m.route==='fast' && v.incoming && !p.dashCooldown && m.ark.charges<3) {
+        const left=v.incoming.warning-v.incoming.elapsed;
+        if(left>.52){
+          goal={x:m.ark.x+Math.cos(v.angle)*53,y:m.ark.y+Math.sin(v.angle)*53};
+          dash=false;
+        }else if(distance(v,p)>50 && distance(v,p)<235){goal=v;dash=true;}
+      }
+      // Leave the moving pad instead of tanking a walker. Strafe toward
+      // the hull so returning to the escort is still possible after dodging.
+      const walker=!plan.arkLegacy && s.enemies.find(e=>!e.dead && !(e.spawnDelay>0) &&
+        e.combatRole==='siegeWalker' && (distance(p,e)<202 || e.fieldAim?.life<.58));
+      if(walker){
+        const angle=walker.fieldAim?.angle??Math.atan2(p.y-walker.y,p.x-walker.x);
+        const x=Math.cos(angle),y=Math.sin(angle);
+        const side=-(m.ark.x-p.x)*y+(m.ark.y-p.y)*x>0?1:-1;
+        goal={x:p.x+150*(x*.65-side*y),y:p.y+150*(y*.65+side*x)};
+        dash=!p.dashCooldown && (walker.fieldAim?.life<.32 || distance(p,walker)<126);
+      } else if(!plan.arkLegacy && v.rifleAngle!=null && m.route==='fast' &&
+          (!v.incoming || p.hp<p.maxHp*.65 || m.ark.charges===3)){
+        // Follow the lateral chevrons. Prefer the exit closer to the ship.
+        const x=-Math.sin(v.rifleAngle),y=Math.cos(v.rifleAngle);
+        const sign=(m.ark.x-p.x)*x+(m.ark.y-p.y)*y>=0?1:-1;
+        goal={x:p.x+sign*x*125,y:p.y+sign*y*125};
+        dash=!p.dashCooldown && p.hp<p.maxHp*.45;
+      }
       stop=35;
     }
   } else if(m.keyOps){
@@ -180,6 +208,72 @@ function playHelio(s,plan,memory,input) {
   if (slow && keys.some(k=>input[k+'Pressed'])) memory.nextSkill=s.time+1.25;
 }
 
+// Aim only at the painted marks. The slow keyboard pilot holds one direction
+// for a third of a second and sometimes misses the last input before impact.
+function playChrono(s,plan,input) {
+  const b=s.boss,p=s.player,pat=b.activePattern,h=pat?.chrono,fan=b.rageWarning;
+  const slow=plan.delayed || plan.frames===20;
+  const blade=p.mainWeaponId==='beam-sword';
+  const wait=slow?.48:.22;
+  const near=blade?206:365;
+  let goal={x:b.x-near,y:b.y},dash=false;
+  if(fan){
+    goal={x:b.x+near*Math.cos(fan.gapAngle),y:b.y+near*Math.sin(fan.gapAngle)};
+    input.parryPressed=!plan.arkDodge&&fan.life<=wait;
+  }else if(h){
+    const wave=pat.zones[h.order-1].shape;
+    const canParry=h.phase==='warning' && h.threatened && !h.spent && !h.queued && !plan.arkDodge;
+    input.parryPressed=canParry && h.remaining<=wait;
+    if(pat.railExit){
+      const r=pat.railExit;
+      const side=r.y+145*r.away;
+      const sidestep=plan.arkDodge || input.parryPressed || h.queued || h.spent || pat.zones[0].fired;
+      goal.y=r.returned?r.y:sidestep?side:r.y;
+      if(plan.arkDodge && !r.returned && h.remaining>.49 && !pat.zones[0].fired)goal.y=r.y;
+      dash=!r.returned && Math.abs(goal.y-p.y)>110 && h.remaining<=.52;
+    }else if(pat.type==='wakeMines'){
+      if(h.blocker){
+        const s=pat.zones[h.blocker.order-1].shape;
+        const a=Math.atan2(p.y-s.y,p.x-s.x);
+        const side=(p.y-s.y)*(h.plannedGoal.x-s.x)-(p.x-s.x)*(h.plannedGoal.y-s.y)>0?-1:1;
+        const turn=a+side*.91;
+        goal={x:s.x+211*Math.cos(turn),y:s.y+211*Math.sin(turn)};
+        dash=h.danger;
+      }else if(h.goal && !pat.hit)goal=h.goal;
+      else {
+        const nearest=pat.zones.filter(z=>!z.fired || z.start+z.warning+z.duration>pat.elapsed)
+          .sort((a,b)=>distance(a.shape,p)-distance(b.shape,p))[0]?.shape;
+        if(nearest && distance(p,nearest)<185){
+          goal={x:Math.min(b.x-235,nearest.x-178),y:nearest.y+(nearest.y<540?142:-142)};
+          dash=h.threatened && h.remaining<.46;
+        }else if(h.plannedGoal && !pat.hit){
+          const target=h.plannedGoal;
+          const angle=Math.atan2(p.y-target.y,p.x-target.x);
+          goal={x:target.x+174*Math.cos(angle),y:target.y+174*Math.sin(angle)};
+        }else goal=p;
+      }
+    }else{
+      // Stay on the near side of the hull and cross each expanding ring
+      // through its current gap before turning toward the next one.
+      const current=pat.zones.find(z=>z.inGap&&!z.crossed&&!z.clipped);
+      const ring=current?.shape||wave;
+      const radius=310;
+      goal={x:ring.x+radius*Math.cos(ring.gap),y:ring.y+radius*Math.sin(ring.gap)};
+      if(distance(goal,b)<b.radius+98)goal.x=b.x-b.radius-100;
+    }
+  }
+  const slack=slow?46:22;
+  const x=goal.x-p.x,y=goal.y-p.y,d=Math.max(1,Math.hypot(x,y));
+  input.moveX=Math.abs(x)>slack?x/d:0;
+  input.moveY=Math.abs(y)>slack?y/d:0;
+  input.dashPressed=dash && !p.dashCooldown;
+  if(b.weakness>0 && ((blade && input.aegisWardPressed)||(p.characterId==='mika' && input.stratosRunPressed)
+    ||(p.characterId==='vesper' && input.empPulsePressed))){
+    const range=Math.max(1,distance(p,b));
+    input.moveX=(p.x-b.x)/range;input.moveY=(p.y-b.y)/range;
+  }
+}
+
 export function steer(s,plan,memory){
   const p=s.player, boss=s.phase==='boss'?s.boss:null,mission=s.expedition.mission;
   const input=mission?terminalQaInput(s,plan.fast?'fast':'safe',plan.orbit):createSwarmInput();
@@ -236,17 +330,20 @@ export function steer(s,plan,memory){
     input.tagPressed=true;memory.tagBy=-1;
   }else if(nearest && !boss?.transformTimer && s.time>=memory.nextSkill && !p.stunTimer){
     const counter=plan.reserveBurst && intercept && nearest.isMidBoss && nearest.specialState==='windup';
-    const order=reserveRend?[1,0,2,3]:counter?[3,2,0,1]:p.characterId==='vesper'?[1,2,0,3]:p.characterId==='yuna'?[0,2,1,3]:[0,1,2,3];
+    const saveForDock=plan.dockBurst && !boss && mission?.kind==='escort';
+    const dockBurst=saveForDock && mission.route && mission.checkpoint===mission.waypoints.length-1 &&
+      (nearby>=5 || s.enemies.some(e=>!e.dead && e.spawnDelay<=0 && e.combatRole==='siegeWalker' && distance(p,e)<530));
+    const order=reserveRend?[1,0,2,3]:counter||dockBurst?[3,2,0,1]:p.characterId==='vesper'?[1,2,0,3]:p.characterId==='yuna'?[0,2,1,3]:[0,1,2,3];
     for(const i of order){
       const k=keys[i];
       if(!isManualAbilityUnlocked(s,k)||s.manualAbilities[k].cooldown>0)continue;
-      if (boss && plan.tactics && !plan.legacy && s.regionId==='eclipse-relay') {
+      if (boss && plan.tactics && !plan.legacy && (s.regionId==='eclipse-relay'||(s.regionId==='ark-transit'&&!plan.arkLegacy))) {
         const lunge=(sword&&i===1)||(p.characterId==='vesper'&&i===0)||(p.characterId==='mika'&&i===2);
         if (i===3 && !boss.weakness) continue;
         if (lunge && (boss.weakness<.3 || p.helioReturn || ((plan.delayed||plan.frames===20) && s.time%5<.75))) continue;
       }
       // Optional keyboard comparison: bank the fourth skill for a telegraphed strike.
-      if(!boss && (range>720 || (i===3 && (plan.reserveBurst ? !counter : nearby<5))))continue;
+      if(!boss && (range>720 || (i===3 && (saveForDock ? !dockBurst : plan.reserveBurst ? !counter : nearby<5))))continue;
       if(i===1 && (p.characterId==='yuna'||p.mainWeaponId==='pulse-rifle') && !boss && nearby<3 && p.hp>.85*p.maxHp)continue;
       if(i===1 && reserveRend){
         if(!contact?.open || contact.done || distance(contact,p)>290)continue;
@@ -260,6 +357,7 @@ export function steer(s,plan,memory){
   }
   if(plan.tactics)playObjective(s,input,plan);
   if(boss && plan.tactics && !plan.legacy && s.regionId==='eclipse-relay') playHelio(s,plan,memory,input);
+  if(boss && plan.tactics && !plan.arkLegacy && s.regionId==='ark-transit')playChrono(s,plan,input);
   return input;
 }
 export function newPilot(){return {nextSkill:0,tagBy:-1};}

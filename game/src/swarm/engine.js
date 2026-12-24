@@ -17,6 +17,7 @@ import { createTerminalObjective, stepTerminalObjective, getTerminalHud } from '
 import { counterAtSocket } from './keyMission.js';
 import { beginTerminalBossPattern, stepTerminalBossPattern, recordTerminalBossHistory } from './terminalBossPatterns.js';
 import { beginHelioReturn, stepHelioReturn, noteHelioDash, pressHelioParry } from './helioTiming.js';
+import { noteChronoDash, pressChronoParry } from './chronoTiming.js';
 import { createRegionalPattern, recordArchivePath, isRingGap, positionSpiral } from './bossChoreography.js';
 import { midBossEntrance, midBossEvent, midBossDamage, updateMidBoss } from './midBossCombat.js';
 import { hasRegionalTerrain, terrainContact, constrainTerrainActor, steerTerrainEnemy, createTerrainState, activeTerrainSites, damageTerrainStructure } from '../game/content/regionalTerrain.js';
@@ -1442,6 +1443,7 @@ function updatePlayer(state, input, dt) {
     player.dashTimer = player.dashDuration;
     player.dashCooldown = player.dashMax;
     if (state.boss?.activePattern?.helio) noteHelioDash(state);
+    if (state.boss?.activePattern?.chrono) noteChronoDash(state);
     const phaseWindow = player.dashInvulnerability + state.build.skills.dash * 0.05;
     beginResonanceDash(state, emit, addText);
     player.invulnerability = Math.max(player.invulnerability, phaseWindow);
@@ -2625,6 +2627,7 @@ function triggerBossStage(state, stage) {
   boss.parryWindow = null;
   boss.weakness = 0;
   boss.helioOpening = null;
+  boss.chronoOpening = null;
   boss.breach = false;
   boss.rageBurstCooldown = 2.5;
   boss.activePattern = null;
@@ -2911,6 +2914,7 @@ function damagePlayer(state, amount, source, options = {}) {
     emit(state, "playerStunned", { duration: options.stun, source });
   }
   state.stats.damageTaken += amount;
+  if (state.boss?.activePattern?.chrono) state.boss.activePattern.hit = true;
   state.shake = Math.max(state.shake, options.critical ? 18 : 10);
   burst(state, player.x, player.y, options.critical ? "#ffcf62" : "#ff4968", options.critical ? 22 : 12, options.critical ? 320 : 220, 0.48, options.critical ? 7 : 5);
   addText(state, options.critical ? `CRITICAL -${Math.round(amount)}` : `-${Math.round(amount)}`, player.x, player.y - 34, options.critical ? "#ffe08a" : "#ff647a", options.critical ? 1.1 : 0.9);
@@ -4836,6 +4840,10 @@ function startBossPhase(state) {
   if (state.regionId === 'eclipse-relay') {
     const relay = state.expedition?.mission?.relay;
     state.boss.relayCharges = Math.min(3, Math.floor((relay?.isolatedCount || 0) / 2));
+  } else if (state.regionId === 'ark-transit') {
+    const mission=state.expedition?.mission;
+    state.boss.arkCharges=Math.min(3,mission?.ark?.charges||0);
+    state.boss.arkRoute=mission?.route;
   }
   state.player.hp = Math.min(state.player.maxHp, state.player.hp + state.player.maxHp * 0.4 * state.player.healingMultiplier);
   state.player.shield = state.player.shieldMax;
@@ -5028,6 +5036,12 @@ function updateSwarmSpawning(state, dt) {
         mission.hazards.length = 0;
         mission.nextSpawn = Math.max(1.6, mission.nextSpawn);
         if (mission.ark) mission.ark.moving = false;
+        if (mission.vanguard) {
+          const v=mission.vanguard;
+          v.interrupted=!!v.incoming;
+          v.charge=0;
+          v.incoming=v.preview=null;
+        }
         if (state.terrain?.tactics) {
           state.terrain.tactics.marker = null;
           state.terrain.tactics.returning = false;
@@ -5565,9 +5579,16 @@ function terminalBossEvent(state, type, payload) {
     if (payload.perfect) grantPerfectParry(state);
     addText(state, payload.perfect ? '정밀 반사 · 대시 회복' : payload.order+'차 반사',
       player.x, player.y-81, payload.perfect ? '#ffe277' : '#8ffff3', .82);
-  } else if (type === 'helioEvade') {
+  } else if (type === 'helioEvade' || type === 'chronoEvade') {
     state.stats.perfectDodges++;
     addText(state,'정밀 회피',player.x,player.y-80,'#93fff5',.8);
+  } else if (type === 'chronoRewind') {
+    addText(state,'역전 확보 · 무피격 유지',player.x,player.y-86,'#8effed',.95);
+    state.shockwaves.push({type:'chronoRewind',x:player.x,y:player.y,maxRadius:135,life:.45,maxLife:.45,color:'#8effed',width:5});
+  } else if (type === 'chronoOpening') {
+    boss.animationState='stagger';
+    boss.attackTimer=boss.animationTimer=payload.duration;
+    if(payload.linked)addText(state,payload.route==='fast'?'추진 연동 · 노출 +0.7초':'정비 연동 · 기술 −2초',player.x,player.y-82,'#acffde',1.12);
   } else if (type === 'helioOpening') {
     boss.animationState = 'stagger';
     boss.attackTimer = boss.animationTimer = payload.duration;
@@ -6121,6 +6142,7 @@ function updateBoss(state, dt, input, mechanicDt = dt) {
   if (!boss.weakness) {
     boss.breach = false;
     boss.helioOpening = null;
+    boss.chronoOpening = null;
   }
   boss.groggy = Math.max(0, boss.groggy - dt);
   boss.bombArmorTimer = Math.max(0, boss.bombArmorTimer - dt);
@@ -6214,6 +6236,7 @@ function updateBoss(state, dt, input, mechanicDt = dt) {
   if (boss.transformTimer <= 0) {
     const previous = boss.weakness;
     if (input?.parryPressed && boss.activePattern?.helio) pressHelioParry(state);
+    if (input?.parryPressed && boss.activePattern?.chrono) pressChronoParry(state);
     if (!updateBossRage(state, input, dt)) updateBossPattern(state, dt);
     if (boss.weakness > previous) {
       boss.exposureDuration = boss.weakness;
@@ -6597,6 +6620,8 @@ export function getSwarmHud(state) {
       pattern: state.boss.activePattern?.type ?? null,
       cue: bossCue(state.boss, player),
       relayCharges: state.boss.relayCharges,
+      arkCharges: state.boss.arkCharges,
+      arkRoute: state.boss.arkRoute,
       terminalAdvice: state.boss.activePattern?.terminal ? state.boss.activePattern.advice : null,
       weakness: state.boss.weakness,
       groggy: state.boss.groggy,

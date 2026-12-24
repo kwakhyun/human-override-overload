@@ -1,6 +1,9 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
+// Version the browser URL alongside the worker's R2 namespace.
+const assetMount = "/cdn/crew-v1";
+
 function routeRuntimeAssetsThroughEdge() {
   return {
     name: "human-override-r2-runtime-assets",
@@ -9,13 +12,13 @@ function routeRuntimeAssetsThroughEdge() {
       order: "post",
       handler(html) {
         // The preload URL must match the runtime URL to reuse the download.
-        return html.replace(/(<link rel="preload" as="image" href=")\.?\/assets\/overload\//g, "$1/cdn/assets/overload/");
+        return html.replace(/(<link rel="preload" as="image" href=")\.?\/assets\/overload\//g, `$1${assetMount}/assets/overload/`);
       },
     },
     transform(code, id) {
       const normalized = id.replaceAll("\\", "/");
       if (!normalized.includes("/src/") || !code.includes("assets/overload/")) return null;
-      const routed = code.replace(/(["'`])(?:\.\/|\/)assets\/overload\//g, "$1/cdn/assets/overload/");
+      const routed = code.replace(/(["'`])(?:\.\/|\/)assets\/overload\//g, `$1${assetMount}/assets/overload/`);
       return routed === code ? null : { code: routed, map: null };
     },
   };
@@ -27,7 +30,8 @@ function previewRuntimeAssets() {
     name: "overload-local-preview",
     configurePreviewServer(server) {
       server.middlewares.use((request, _response, next) => {
-        if (request.url?.startsWith("/cdn/assets/overload/")) request.url = request.url.slice(4);
+        if (request.url?.startsWith(`${assetMount}/assets/overload/`)) request.url = request.url.slice(assetMount.length);
+        else if (request.url?.startsWith("/cdn/assets/overload/")) request.url = request.url.slice(4);
         next();
       });
     },

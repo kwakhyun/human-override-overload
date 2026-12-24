@@ -21,8 +21,9 @@ SPECS = {
     "ally-pulse-sentry": ("public/assets/overload/allies/motion-v2/pulse-sentry-motion-atlas.png", 5, 4, 128),
     "ally-suppressor-drone": ("public/assets/overload/allies/motion-v2/suppressor-drone-motion-atlas.png", 5, 4, 128),
 }
-for recipe in json.loads((Path(__file__).parent / "sprite-quality-recipes.json").read_text(encoding="utf-8")):
-    SPECS[recipe["id"]] = (f"public/assets/overload/quality-v3/{recipe['id']}.png", recipe["columns"], recipe["rows"], recipe["cell"])
+for filename in ("sprite-quality-recipes.json", "crew-motion-recipes.json"):
+    for recipe in json.loads((Path(__file__).parent / filename).read_text(encoding="utf-8")):
+        SPECS[recipe["id"]] = (f"public/assets/overload/quality-v3/{recipe['id']}.png", recipe["columns"], recipe["rows"], recipe["cell"])
 
 
 

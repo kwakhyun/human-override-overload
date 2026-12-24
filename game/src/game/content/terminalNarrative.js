@@ -45,7 +45,7 @@ export const TERMINAL_COMBAT_BEATS = Object.freeze({
   'eclipse-relay-encounter': beat(['HELIO JUDGE','중계 권한 탈취를 확인했다. 일식 심판을 개시한다.'],['VESPER','큰 원은 피난처야. 바로 앞의 작은 원을 지키면 코어를 더 오래 열 수 있어.'],['LARK','신호 잡았어! 파란 불이 켜지면 한 발을 골라 반사해. 금색에 맞추면 대시까지 돌아와.']),
   'eclipse-relay-destroyed': beat(['RHEA','중계항 확보. 방주와 통신이 연결됐어. 귀환 후 수신 기록을 확인하자.']),
   'ark-transit-deployment': beat(['ILYA','선두에 요격 좌표 띄웠어. 포격이 오면 방패 표시가 뜬 원을 지켜. 늦었다 싶으면 대시로 뛰어들어!'],['MIKA','위쪽은 요격한 만큼 빨라져. 아래로 가면 후미에서 방호막도 고칠 수 있대. 다들 벨트 꽉 매!']),
-  'ark-transit-encounter': beat(['CHRONO LEVIATHAN','이탈 열차 회수. 접안 허가를 철회한다.'],['AEGIS','방주는 이미 안전해. 이제 널 상대할 차례야.']),
+  'ark-transit-encounter': beat(['CHRONO LEVIATHAN','이탈 열차 회수. 접안 허가를 철회한다.'],['AEGIS','한 발은 반사할 수 있어. 나머진 내가 피할게. 승객부터 내려 줘.'],['ILYA','1번 선로가 식으면 그 자리로 돌아가. 0.4초만 버티면 방주에서 모은 동력을 네 쪽으로 돌릴게.']),
   'ark-transit-destroyed': beat(['LARK','승객 이송 시작했어. 문을 열어 줄게. 다들 정말 오래 기다렸나 봐.']),
   'sovereign-throne-deployment': beat(['NOX','인증 키는 하나씩 중앙으로 가져오십시오. 돌아오는 길에 청록색 고리를 통과하면 키에 남은 힘을 쓸 수 있습니다.'],['HANA','접속에 16초가 걸려요. 역류가 오면 작은 원으로 피하세요. 고리가 다 좁혀진 순간에 들어가면 저격까지 막을 수 있어요.']),
   'sovereign-throne-encounter': beat(['NULL SOVEREIGN','생존 판정은 이미 완료되었다. 너희의 증거는 판결을 바꾸지 못한다.'],['AEGIS','판결을 바꿔 달라고 온 게 아니야. 그 권한을 끝내러 왔어.']),

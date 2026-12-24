@@ -409,9 +409,9 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
     const token = `${Boolean(this.state.levelupPending)}:${this.state.rewardOptions?.map((option: any) => option.id).join("|") || ""}:${this.state.levelFlow?.batchLevels ?? ""}`;
     const rewardChanged = token !== this.lastRewardToken;
     const boss = this.state.boss;
-    const h = boss.activePattern?.helio;
+    const h = boss.activePattern?.helio || boss.activePattern?.chrono;
     const timing = boss.parryWindow || boss.rageWarning ||
-      (h?.phase === 'warning' && !h.spent && !h.queued ? {life:h.remaining,parryStart:h.parryStart,duration:h.duration} : null);
+      (h?.phase === 'warning' && h.threatened!==false && !h.spent && !h.queued ? {life:h.remaining,parryStart:h.parryStart,duration:h.duration} : null);
     const cue = !boss.active ? "" : timing ? (timing.life <= PERFECT_PARRY + 1e-6 ? "perfect" : timing.life <= (timing.parryStart ?? timing.duration) ? "ready" : "windup")
       : boss.bombSequence?.phase || boss.activePattern?.phase || (boss.weakness > 0 ? "open" : boss.transformTimer > 0 ? "shift" : "idle");
     const mid = this.state.expedition?.midBoss;

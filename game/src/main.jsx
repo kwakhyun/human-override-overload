@@ -20,6 +20,8 @@ import "./styles/artcraft-visuals.css";
 import "./styles/horizon.css";
 import "./styles/haven.css";
 import "./styles/deployment.css";
+import "./styles/operations-atlas.css";
+import "./styles/defense-briefing.css";
 import "./styles/field.css";
 import "./styles/boss-duel.css";
 import "./styles/field-encounters.css";

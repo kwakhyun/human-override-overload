@@ -72,7 +72,7 @@ test("P1 defense pads support keyboard and explicit previous-next navigation", a
   assert.match(responsiveStyles, /\.defense-command-dock > header > \.defense-pad-stepper button \{ width: 48px; min-width: 48px; height: 48px; \}/);
 });
 
-test("P2 character details use staged disclosure and sortie videos only preload metadata", async () => {
+test("P2 character details use staged disclosure and sortie loading does not preload movies", async () => {
   const [main, screens, responsiveStyles] = await Promise.all([
     read("src/main.jsx"),
     read("src/ui/campaign/CampaignScreens.jsx"),
@@ -84,7 +84,8 @@ test("P2 character details use staged disclosure and sortie videos only preload 
   assert.match(screens, /className=\{`character-information-panel[\s\S]*\$\{portraitCompact \? " is-portrait-compact" : ""\}`\}/);
   assert.match(screens, /className="character-portrait-toggle"/);
   assert.match(screens, /setPortraitCompact\(\(compact\) => !compact\)/);
-  assert.match(screens, /preload="metadata"/);
+  assert.doesNotMatch(screens, /preload="metadata"/);
+  assert.match(screens, /id="route-transfer"/);
   assert.doesNotMatch(screens, /preload="auto"/);
   assert.match(responsiveStyles, /\.character-information-panel\.is-portrait-compact \.character-art-stage \{[\s\S]*display: none/);
   assert.match(responsiveStyles, /\.character-roster-rail \{[\s\S]*position: sticky/);

@@ -1,0 +1,497 @@
+/* Shared station chrome. All measurements include safe-area padding. */
+#haven-workshop {
+  all: unset; box-sizing: border-box; position: fixed; inset: 0; z-index: 80;
+  isolation: isolate; background: #061223 !important; color: #f7fbff;
+  --edge: max(3.5vw,18px,env(safe-area-inset-left));
+  --gutter: clamp(14px,1.45vw,28px);
+  --accent: #92edff;
+  --glass: linear-gradient(130deg,#102944eb,#08192df2 78%);
+  --line: 1px solid #b7e9ff47;
+  --floor: max(3vh,env(safe-area-inset-bottom),16px);
+  --station-top: max(3.5vh,env(safe-area-inset-top),16px);
+  --h: clamp(64px,9vh,94px);
+  display: grid; overflow: hidden;
+  grid-template: var(--h) minmax(0,1fr) / minmax(0,36fr) minmax(0,64fr);
+  padding: var(--station-top) max(3.5vw,env(safe-area-inset-right),18px) var(--floor) var(--edge);
+  gap: var(--gutter);
+  font: 500 clamp(15px,1.1vw,23px)/1.5 var(--font-ui); word-break: keep-all;
+}
+#haven-workshop.facility-equipment { --accent: #ffc282; }
+#haven-workshop::before { content:none; }
+#haven-workshop::after {
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background: linear-gradient(180deg,#020f24bf,transparent 29%,transparent 72%,#020d21e6),
+      linear-gradient(90deg,#000e1d22 30%,#071223bf 70%);
+}
+#haven-workshop .facility-key-art {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+  z-index:-2; opacity:1; filter:none; pointer-events:none; transform:none;
+}
+#haven-workshop button { cursor:pointer; transition:filter .16s, background-color .16s; }
+#haven-workshop button:disabled { cursor:default; }
+#haven-workshop button:focus-visible { outline:2px solid white; outline-offset:-4px; }
+#haven-workshop button:not(:disabled):hover { filter:brightness(1.22); }
+#haven-workshop :is(button,article,aside,header,section)::before,
+#haven-workshop :is(button,article,aside,header,section)::after { content:none; }
+#haven-workshop > .station-heading {
+  all: unset; grid-row:1; grid-column:1/-1; display:flex;
+  align-items:center; gap: clamp(18px,3vw,56px); border-bottom:1px solid #d8eeff42 !important;
+  padding-bottom: 10px;
+}
+#haven-workshop .station-heading > div { display:grid; gap:2px; }
+#haven-workshop .station-heading h2 {
+  all:unset; font: 820 clamp(28px,2.25vw,48px)/1.1 var(--font-ui) !important;
+  letter-spacing:-.05em; color:#fff !important;
+}
+#haven-workshop .station-heading small {
+  all:unset; font: 670 clamp(12px,.9vw,18px)/1.4 var(--font-ui); color:var(--accent) !important; letter-spacing:.015em !important;
+}
+#haven-workshop .station-heading > button {
+  all:unset; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  height:44px; padding:0 15px; gap:8px; font-size:15px; font-weight:680; white-space:nowrap;
+  border-radius:4px; background:#061626cf; border:1px solid #bddcf269;
+}
+#haven-workshop .station-heading button svg { font-size:20px; display:inline; }
+#haven-workshop .station-heading button kbd {
+  font:600 11px var(--font-mono); padding:1px 4px; border-radius:3px; color:#c2d5e8;
+}
+#haven-workshop .station-heading .facility-resource {
+  all:unset; margin-left:auto; display:flex; gap:10px; align-items:center;
+  background:#041325c9 !important; padding:8px 18px; border:var(--line) !important;
+  border-left:3px solid var(--accent) !important;
+}
+#haven-workshop .facility-resource strong { all:unset; font:700 1.6em/1.1 var(--font-brand); }
+#haven-workshop .facility-resource svg { color:var(--accent); font-size:1.55em; }
+#haven-workshop .facility-resource small { font-size:.92em; }
+#haven-workshop .facility-npc-stage {
+  all:unset; min-width:0; grid-column:1; grid-row:2; position:relative; isolation:isolate;
+  display:flex; flex-direction:column; justify-content:flex-end;
+}
+#haven-workshop .facility-npc-portrait {
+  all:unset; cursor:pointer; position:absolute; inset:0 0 3%;
+}
+#haven-workshop .npc-portrait-camera { inset: 0 0 6%; overflow:visible; }
+#haven-workshop .npc-portrait-crop { overflow:visible; }
+#haven-workshop .facility-npc-dialogue {
+  all:unset; z-index:1; pointer-events:none;
+  display:grid; gap:6px; padding:clamp(15px,1.5vw,28px);
+  background:linear-gradient(112deg,#06182bf7,#06172cce); border-left:3px solid var(--accent);
+}
+#haven-workshop .facility-npc-dialogue strong {
+  all:unset; display:flex; align-items:center; gap:7px; font-size:1.4em; line-height:1.1; font-weight:780;
+}
+#haven-workshop .facility-npc-dialogue svg { color:var(--accent); }
+#haven-workshop .facility-npc-dialogue p {
+  all:unset; color:#f5faff; font-size:1.01em; line-height:1.5; min-height:3em; text-wrap:pretty;
+}
+#haven-workshop .workshop-body {
+  grid-column:2; grid-row:2; display:grid; grid-template-columns:34% minmax(0,1fr);
+  align-items:center; gap:var(--gutter); min-width:0; min-height:0; z-index:2;
+  overflow-y:auto; scrollbar-width:thin; scrollbar-color:#a0d8ed88 transparent;
+}
+#haven-workshop .workshop-lines { display:grid; gap:10px; }
+#haven-workshop .workshop-lines button {
+  all:unset; position:relative; display:flex; align-items:center; box-sizing:border-box;
+  min-height:clamp(57px,8vh,98px); padding: .6em .8em;
+  gap:.55em; border:var(--line); font-size:clamp(14px,1.12vw,23px);
+  font-weight:680; background:#071932e0; cursor:pointer; line-height:1.24; color:#eaf6ff;
+}
+#haven-workshop .workshop-lines button[aria-pressed=true] {
+  background:linear-gradient(115deg,#ffda83,#ffb94f); color:#081827; border-color:#ffe4aa;
+}
+#haven-workshop .workshop-lines button svg:first-child { font-size:1.45em; color:var(--accent); flex:none; }
+#haven-workshop .workshop-lines button[aria-pressed=true] svg { color:currentColor; }
+#haven-workshop .workshop-lines small, #haven-workshop .workshop-alchemy svg:last-child {
+  all:unset; font:700 1em var(--font-brand); margin-left:auto; white-space:nowrap; flex:none;
+}
+#haven-workshop .workshop-alchemy svg:last-child { width:1.1em; height:1.1em; }
+#haven-workshop .workshop-lines button[data-ready=true]:not([aria-pressed=true])::before {
+  content:""; position:absolute; top:6px; right:6px; width:6px; height:6px; border-radius:50%; background:#7ef5db;
+}
+#haven-workshop .facility-upgrade-grid {
+  all:unset; box-sizing:border-box; display:grid; min-width:0;
+  padding:clamp(18px,1.9vw,36px); gap:18px; background:var(--glass); border:var(--line); border-top:3px solid var(--accent);
+}
+#haven-workshop :is(.facility-upgrade,.facility-exchange-panel) {
+  all:unset; background:none !important; border:none !important;
+  display:grid; gap:clamp(13px,2.2vh,30px); transform:none;
+}
+#haven-workshop .facility-upgrade header, #haven-workshop .facility-exchange-panel header {
+  all:unset; display:flex; align-items:center; gap:14px;
+}
+#haven-workshop .facility-upgrade header > svg { font-size:2.5em; color:var(--accent); flex:none; }
+#haven-workshop .facility-upgrade header > div { display:grid; gap:3px; }
+#haven-workshop :is(.facility-upgrade,.facility-exchange-panel) small {
+  all:unset; font-weight:650; font-size:.88em; color:var(--accent);
+}
+#haven-workshop :is(.facility-upgrade,.facility-exchange-panel) h3 {
+  all:unset; font:800 clamp(22px,1.88vw,40px)/1.16 var(--font-ui) !important; letter-spacing:-.035em;
+}
+#haven-workshop .facility-upgrade header b {
+  all:unset; margin-left:auto; color:var(--accent); font:700 1.28em/1 var(--font-brand); white-space:nowrap;
+}
+#haven-workshop .upgrade-ranks { all:unset; display:flex; gap:5px; }
+#haven-workshop .upgrade-ranks i { flex:1; height:5px; background:#87add74f; }
+#haven-workshop .upgrade-ranks i.is-active { background:var(--accent); }
+#haven-workshop .facility-upgrade > p { all:unset; color:#e7f2ff; line-height:1.56; font-size:1.03em; }
+#haven-workshop .facility-upgrade dl { all:unset; display:grid; gap:5px; }
+#haven-workshop .facility-upgrade dl > div {
+  all:unset; display:flex; justify-content:space-between; gap:6px;
+  background:#03142794; padding: .8em 1em;
+}
+#haven-workshop .facility-upgrade :is(dt,dd) { all:unset; color:#d7e3f0; font-size:1.02em; }
+#haven-workshop .facility-upgrade dd { color:#fff; font-weight:680; text-align:right; }
+#haven-workshop .facility-upgrade dd.effect-next { color:var(--accent); }
+#haven-workshop .facility-upgrade-grid button {
+  all:unset; display:flex; justify-content:center; align-items:center; gap:8px; box-sizing:border-box;
+  width:100%; min-height:clamp(50px,7.5vh,84px); padding:8px 12px;
+  font-size:clamp(16px,1.25vw,24px); line-height:1.4; cursor:pointer;
+}
+#haven-workshop .facility-upgrade-grid button:not(:disabled) {
+  color:#11192a !important; font-weight:800; border:none !important;
+  background:var(--artcraft-action-rail,none) right center / 100% 100%,linear-gradient(110deg,#ffdc87,#ffb746) !important;
+}
+#haven-workshop .facility-upgrade-grid button:disabled {
+  cursor:default; background:#11263b !important; color:#c0d2e8 !important; border:var(--line) !important;
+  font-size:.94em; font-weight:620; flex-wrap:wrap;
+}
+#haven-workshop .facility-upgrade-grid button em { font-size:.94em; color:var(--accent); font-style:normal; }
+#haven-workshop .facility-upgrade-grid button svg { font-size:1.2em; }
+#haven-workshop .workshop-receipt { min-height:1.6em; font-size:.91em; color:#c0d0e2; text-align:center; }
+#haven-workshop .workshop-receipt span { display:inline-flex; gap:5px; align-items:center; color:#96ffdd; animation:station-line .25s ease-out; }
+#haven-workshop .facility-exchange-panel header { display:grid; gap:6px; }
+#haven-workshop .facility-exchange-grid { all:unset; display:grid; gap:18px; }
+#haven-workshop .facility-exchange-grid article { all:unset; display:grid; gap:8px; }
+#haven-workshop .facility-exchange-grid strong { all:unset; font-size:1.15em; font-weight:720; }
+#haven-workshop .facility-exchange-grid article > span { color:#c5d9f0; display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:.95em; }
+#haven-workshop .facility-exchange-grid article > span em { color:var(--accent); font-style:normal; font-weight:670; }
+#haven-workshop .facility-exchange-grid article > button { min-height:46px; }
+#haven-workshop .facility-upgrade-grid button:hover:not(:disabled) { transform:none; }
+#haven-workshop button:focus-visible { outline:3px solid white; outline-offset:-4px; }
+
+@media (max-width: 1180px) {
+  #haven-workshop { --edge:max(2vw,14px,env(safe-area-inset-left)); --gutter:12px;
+    grid-template-columns:minmax(0,31fr) minmax(0,69fr); font-size:14px; }
+  #haven-workshop .workshop-lines button { min-height:56px; padding:.55em .65em; font-size:14px; }
+  #haven-workshop .facility-upgrade-grid { padding:16px; gap:10px; }
+}
+@media (max-width: 980px) and (orientation: landscape) {
+  #haven-workshop { grid-template-columns:minmax(0,27fr) minmax(0,73fr); }
+  #haven-workshop .workshop-body { grid-template-columns:32% minmax(0,1fr); }
+  #haven-workshop .workshop-lines button { padding:.6em; gap:.35em; font-size:13px; }
+  #haven-workshop .facility-npc-dialogue { padding:10px; }
+  #haven-workshop .facility-npc-dialogue p { font-size:13px; }
+  #haven-workshop .facility-npc-portrait { bottom:12%; }
+}
+@media (max-height: 640px), (orientation: portrait) {
+  #haven-workshop { --edge:max(2vw,12px,env(safe-area-inset-left)); --station-top:max(9px,env(safe-area-inset-top)); --gutter:10px;
+    --floor:max(10px,env(safe-area-inset-bottom)); --h:52px; font-size:14px; }
+  #haven-workshop .station-heading { gap:14px; padding-bottom:8px; }
+  #haven-workshop .station-heading h2 { font-size:24px !important; }
+  #haven-workshop .station-heading > div:not(.facility-resource) small, #haven-workshop .station-heading button kbd { display:none; }
+  #haven-workshop .station-heading .facility-resource { padding:6px 12px; gap:6px; }
+  #haven-workshop .station-heading > button { padding-inline:10px; font-size:14px; }
+  #haven-workshop .facility-upgrade-grid { padding:12px; gap:7px; }
+  #haven-workshop :is(.facility-upgrade,.facility-exchange-panel) { gap:9px; }
+  #haven-workshop :is(.facility-upgrade,.facility-exchange-panel) h3 { font-size:20px !important; }
+  #haven-workshop .facility-upgrade header small { display:none; }
+  #haven-workshop .facility-upgrade > header { gap:7px; }
+  #haven-workshop .facility-upgrade > header > svg { font-size:1.8em; }
+  #haven-workshop .facility-upgrade > p { font-size:14px; line-height:1.4; }
+  #haven-workshop .facility-upgrade dl > div { padding:5px 10px; }
+  #haven-workshop .facility-upgrade-grid button { min-height:46px; font-size:15px; }
+  #haven-workshop .workshop-receipt { font-size:12px; min-height:18px; }
+  #haven-workshop .facility-exchange-grid { gap:10px; }
+  #haven-workshop .facility-exchange-grid article { gap:4px; }
+  #haven-workshop .facility-exchange-panel header { gap:3px; }
+  #haven-workshop .facility-exchange-grid article > button { min-height:44px; }
+  #haven-workshop .workshop-lines { gap:6px; }
+  #haven-workshop .workshop-lines button { min-height:46px; }
+}
+@media (orientation: portrait), (max-width: 610px) and (min-height: 495px) {
+  #haven-workshop {
+    grid-template-columns:minmax(0,1fr); grid-template-rows:var(--h) clamp(108px,23dvh,320px) minmax(0,1fr);
+    padding-right:max(2vw,12px,env(safe-area-inset-right));
+  }
+  #haven-workshop .facility-npc-stage { grid-row:2; display:grid; grid-template-columns:40% 1fr; align-items:center; }
+  #haven-workshop .facility-npc-portrait { position:relative; grid-column:1; inset:auto; height:100%; }
+  #haven-workshop .npc-portrait-camera { inset:0; overflow:hidden; }
+  #haven-workshop .npc-portrait-crop { top:0; bottom:auto; }
+  #haven-workshop .facility-npc-dialogue { grid-column:2; padding:12px; }
+  #haven-workshop .facility-npc-dialogue p { font-size:clamp(13px,3vw,18px); }
+  #haven-workshop .facility-npc-dialogue strong { font-size:clamp(16px,3.6vw,22px); }
+  #haven-workshop .workshop-body { grid-column:1; grid-row:3; grid-template-columns:minmax(0,1fr); align-content:start; gap:10px; }
+  #haven-workshop .workshop-lines { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #haven-workshop .workshop-lines button { gap:5px; font-size:clamp(13px,3.38vw,18px); min-height:clamp(46px,6.5vh,76px); }
+  #haven-workshop .workshop-lines button > svg:first-child { font-size:1.25em; }
+  #haven-workshop .facility-upgrade-grid { align-self:start; }
+}
+@media (orientation: portrait) and (max-width:370px) {
+  #haven-workshop .station-heading .facility-resource { padding:4px 6px; }
+  #haven-workshop .station-heading .facility-resource > small { font-size:11px; }
+  #haven-workshop .station-heading .facility-resource > strong { font-size:1.25em; }
+  #haven-workshop .station-heading .facility-resource svg, #haven-workshop .workshop-lines button svg { display:none; }
+  #haven-workshop .station-heading h2 { font-size:20px !important; }
+  #haven-workshop .workshop-lines button { padding-inline:8px; }
+}
+@media (orientation: portrait) and (max-height:760px) {
+  #haven-workshop { grid-template-rows:var(--h) clamp(88px,17dvh,135px) minmax(0,1fr); }
+  #haven-workshop .facility-npc-stage { grid-template-columns:30% 1fr; }
+  #haven-workshop .facility-npc-dialogue { padding:6px 9px; gap:3px; }
+  #haven-workshop .facility-npc-dialogue p { font-size:12px; line-height:1.36; }
+}
+@media (orientation: portrait) and (min-width: 680px) {
+  #haven-workshop { --edge:4vw; --h:70px; font-size:17px; }
+  #haven-workshop .facility-upgrade-grid { padding:24px; }
+  #haven-workshop :is(.facility-upgrade,.facility-exchange-panel) { gap:17px; }
+  #haven-workshop .facility-upgrade header small { display:block; }
+  #haven-workshop .facility-upgrade > p { font-size:17px; }
+  #haven-workshop .facility-upgrade dl > div { padding:9px 12px; }
+  #haven-workshop .facility-upgrade-grid button { min-height:60px; font-size:18px; }
+  #haven-workshop .workshop-receipt { font-size:15px; }
+}
+@media (orientation: landscape) and (max-height: 490px) {
+  #haven-workshop { --gutter:7px; font-size:13px; padding-right:max(2vw,12px,env(safe-area-inset-right)); }
+  #haven-workshop .workshop-body { align-items:start; }
+  #haven-workshop .workshop-lines button { min-height:44px; }
+  #haven-workshop .facility-npc-dialogue { padding:6px; gap:3px; }
+  #haven-workshop .facility-npc-dialogue p { font-size:12px; line-height:1.35; }
+  #haven-workshop .facility-npc-portrait { bottom:15%; }
+  #haven-workshop .facility-upgrade-grid { padding:10px 12px; }
+  #haven-workshop .facility-upgrade dl > div { padding-block:4px; }
+  #haven-workshop .facility-upgrade-grid button { min-height:44px; }
+}
+@media (orientation: landscape) and (max-width: 785px) {
+  #haven-workshop .workshop-lines button svg { display:none; }
+  #haven-workshop .facility-npc-dialogue p { font-size:11px; }
+}
+@media (orientation: landscape) and (max-width: 680px) {
+  #haven-workshop .workshop-lines button { padding-inline:5px; }
+  #haven-workshop .workshop-lines button small { font-size:.94em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #haven-workshop *, #haven .base-lobby-navigation button { animation:none !important; transition:none !important; }
+}
+
+#haven-workshop .facility-npc-portrait:hover { filter:brightness(1.04); }
+#haven-workshop .facility-upgrade-grid button:not(:disabled) {
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%);
+}
+#haven-workshop .workshop-lines button:focus-visible { outline:3px solid white; outline-offset:-4px; }
+#haven-workshop .workshop-lines .workshop-alchemy > svg:last-child { color:inherit; }
+@media (max-height:610px) and (orientation:portrait) {
+  #haven-workshop { --gutter:7px; grid-template-rows:var(--h) 15dvh minmax(0,1fr); }
+  #haven-workshop .workshop-body { gap:6px; }
+  #haven-workshop .workshop-lines { gap:4px; }
+  #haven-workshop .workshop-lines button { min-height:44px; }
+  #haven-workshop .facility-upgrade-grid { padding:9px; gap:6px; }
+  #haven-workshop :is(.facility-upgrade,.facility-exchange-panel) { gap:6px; }
+  #haven-workshop .facility-upgrade dl > div { padding-block:4px; }
+  #haven-workshop .facility-upgrade-grid button { min-height:44px; }
+  #haven-workshop .facility-exchange-grid { gap:7px; }
+}
+@media (orientation:portrait) and (min-width: 380px) and (min-height: 725px) {
+  #haven-workshop { grid-template-rows:var(--h) 26dvh minmax(0,1fr); }
+  #haven-workshop .facility-upgrade-grid { padding:clamp(14px,2dvh,24px); gap:12px; }
+  #haven-workshop .facility-upgrade { gap:clamp(10px,1.7dvh,18px); }
+}
+@media (orientation:portrait) and (min-width:375px) {
+  #haven .deck-top .base-currency-rail button { gap:5px; }
+  #haven .deck-top .base-currency-rail button small { display:inline; font-size:clamp(10px,2.6vw,14px); letter-spacing:-.035em; }
+}
+#haven-operatives {
+  --os-acid:var(--sun);
+  --os-cyan:var(--ice);
+  --os-paper:#f6fbff;
+  --os-muted:#b9cfe5;
+}
+#haven-operatives .character-info-topbar {
+  background:linear-gradient(110deg,#102a45f0,#07182de8);
+  border-bottom:1px solid #a6d9ff4a;
+}
+#haven-operatives .character-info-topbar > div:first-child { border-left-color:var(--sun); }
+#haven-operatives .character-info-topbar > div:first-child small { color:var(--sun); letter-spacing:.06em; }
+#haven-operatives .character-art-stage {
+  background:linear-gradient(180deg,transparent 30%,#0412298a), radial-gradient(ellipse at 60% 45%,#5898ce45,transparent 74%);
+}
+#haven-operatives .character-art-stage figcaption {
+  border-left-color:var(--sun); background:linear-gradient(0deg,#051325de,transparent);
+}
+#haven-operatives .character-art-stage figcaption strong { color:var(--sun); letter-spacing:.08em; }
+#haven-operatives .character-data-console {
+  background:linear-gradient(115deg,#122d4bd9,#051629f2);
+}
+#haven-operatives .character-info-tabs {
+  background:#07182d; border-bottom:1px solid #c4e9ff30;
+}
+#haven-operatives .character-info-tabs button {
+  background:#07182d; color:#c6d6eb; min-width:0; font-size:clamp(14px,1.15vw,21px);
+}
+#haven-operatives .character-info-tabs button.is-active {
+  background:linear-gradient(115deg,#163853,#112943);
+  box-shadow:inset 0 -3px 0 var(--sun);
+  color:white;
+}
+#haven-operatives .character-info-tabs b { font:700 1.07em/1 var(--font-brand); color:var(--sun); }
+#haven-operatives .character-roster-rail button {
+  background:radial-gradient(ellipse at center,#163553,#041225);
+}
+#haven-operatives .character-roster-rail button.is-active {
+  outline:2px solid var(--sun); outline-offset:-2px;
+  background:radial-gradient(ellipse at center,#765b40,#152944);
+}
+#haven-operatives .character-active-kit > header > span {
+  margin-left:auto; color:#bcd2eb; font-size:clamp(12px,.95vw,17px); letter-spacing:-.02em;
+}
+#haven-operatives .character-active-kit > div { gap:6px; }
+#haven-operatives .character-active-kit article {
+  position:relative; background:#081c34cc; border:1px solid #bbdefb40;
+}
+#haven-operatives .character-active-kit article.is-locked {
+  opacity:1; filter:none; color:#c8d4e5;
+}
+#haven-operatives .character-active-kit article.is-locked > .ability-icon { opacity:.75; }
+#haven-operatives .character-active-kit article small { color:#bdd4ed; }
+#haven-operatives .character-active-kit article > button.skill-jump {
+  all:unset; position:absolute; inset:0; z-index:3; cursor:pointer;
+}
+#haven-operatives .character-active-kit article > button.skill-jump:is(:hover,:focus-visible) {
+  outline:2px solid var(--sun); outline-offset:-2px; background:#ffdd990f;
+}
+#haven-operatives .character-skill-node.is-next {
+  border-left-color:var(--sun); background:linear-gradient(95deg,#463623ac,#091d36cf);
+}
+#haven-operatives .character-skill-node[data-inspecting=true] {
+  outline:2px solid var(--sun); outline-offset:-2px; opacity:1;
+  box-shadow:inset 0 0 26px #ffc36219;
+}
+#haven-operatives .character-skill-node.is-locked { opacity:.75; }
+#haven-operatives .character-skill-state button.is-ready-cta,
+#haven-operatives .character-open-upgrades {
+  background:var(--artcraft-action-rail,none) right center / 100% 100%,linear-gradient(110deg,#ffdc87,#ffb746) !important;
+  color:#121e30 !important; font-weight:800; border-color:transparent !important;
+}
+#haven-operatives .character-skill-state button.is-ready-cta svg { color:inherit; }
+#haven-operatives .character-portrait-toggle { border-radius:3px; color:#d6eaff; border-color:#b1dcff6b; background:#0a1c35df; }
+#haven-operatives .character-upgrade-content, #haven-operatives .character-profile-content {
+  scrollbar-width:thin; scrollbar-color:#a6d7ff59 transparent;
+}
+#haven-operatives .character-skill-node { scroll-margin-block:92px; }
+@media (max-width: 900px) {
+  #haven-operatives .character-active-kit > header small { display:none; }
+  #haven-operatives .character-info-tabs button { gap:5px; }
+}
+@media (max-width: 680px) and (orientation:portrait) {
+  #haven-operatives .character-info-topbar { display:flex; justify-content:space-between; gap:6px; padding-inline:10px; }
+  #haven-operatives .character-info-topbar .character-core-balance {
+    display:flex; align-items:center; gap:4px; padding:3px 8px; min-height:36px; margin-left:auto; clip-path:none;
+  }
+  #haven-operatives .character-info-topbar .character-core-balance > span { display:none; }
+  #haven-operatives .character-info-topbar .character-core-balance > b { font-size:16px; }
+  #haven-operatives .character-info-topbar .character-core-balance .generated-menu-icon { display:block; width:22px; height:22px; min-width:22px; }
+  #haven-operatives .character-info-topbar > div:first-child small { font-size:10px; }
+  #haven-operatives .character-info-tabs button .generated-menu-icon { width:21px; height:21px; min-width:21px; }
+  #haven-operatives .character-skill-node { scroll-margin-block:175px 0; }
+}
+
+/* The compact landscape client uses an independent scrolling data pane.
+   The host and roster must remain accessible even after a skill deep link. */
+@media (orientation:landscape) and (max-height:560px) and (max-width:960px) {
+  #haven-operatives {
+    position:fixed; inset:0; display:grid; width:100%; height:100dvh;
+    grid-template:52px minmax(0,1fr) / minmax(0,32fr) minmax(0,68fr) clamp(52px,8.3vw,74px);
+    gap:5px; padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+    box-sizing:border-box; overflow:hidden;
+  }
+  #haven-operatives .character-info-topbar {
+    position:relative; inset:auto; display:flex; grid-column:1/-1; grid-row:1;
+    align-items:center; justify-content:space-between; min-height:0; height:100%; gap:10px; padding:4px 10px;
+  }
+  #haven-operatives .character-info-topbar > div:first-child small { display:none; }
+  #haven-operatives .character-info-topbar > div:first-child strong { font-size:20px; }
+  #haven-operatives .character-core-balance {
+    display:flex; align-items:center; gap:8px; margin-left:auto; min-height:36px;
+    padding:4px 8px; clip-path:none;
+  }
+  #haven-operatives .character-core-balance span { font-size:12px; }
+  #haven-operatives .character-core-balance b { font-size:16px; }
+  #haven-operatives .character-core-balance .generated-menu-icon { min-width:22px; width:22px; height:22px; }
+  #haven-operatives .character-portrait-toggle { display:none; }
+  #haven-operatives .character-art-stage {
+    position:relative; display:block; inset:auto; grid-column:1; grid-row:2;
+    width:100%; height:100%; min-width:0; min-height:0; overflow:hidden;
+  }
+  #haven-operatives .character-art-stage figcaption { padding:16px 10px 8px; left:0; bottom:0; }
+  #haven-operatives .character-art-stage figcaption h2 { font-size:24px; }
+  #haven-operatives .character-art-stage figcaption :is(strong,span,small) { display:none; }
+  #haven-operatives .character-data-console {
+    position:relative; inset:auto; display:grid; grid-row:2; grid-column:2; grid-template:44px minmax(0,1fr)/minmax(0,1fr);
+    min-height:0; min-width:0; width:100%; height:100%; overflow:hidden; padding:0;
+  }
+  #haven-operatives .character-info-tabs {
+    position:static; width:auto; height:44px; min-height:0; align-items:stretch;
+  }
+  #haven-operatives .character-info-tabs button {
+    min-height:44px; padding:0 4px; gap:4px; font-size:14px;
+  }
+  #haven-operatives .character-info-tabs .generated-menu-icon { width:20px; height:20px; min-width:20px; }
+  #haven-operatives :is(.character-profile-content,.character-upgrade-content) {
+    height:100%; width:auto; min-height:0; min-width:0; overflow:auto; padding:12px;
+  }
+  #haven-operatives .character-roster-rail {
+    position:static; grid-row:2; grid-column:3; display:grid; grid-template:repeat(5,minmax(44px,1fr))/minmax(0,1fr);
+    width:auto; height:100%; overflow-y:auto; padding:0; gap:4px;
+  }
+  #haven-operatives .character-roster-rail button {
+    display:block; position:relative; padding:0; width:100%; min-width:0; min-height:0; height:100%; overflow:hidden;
+  }
+  #haven-operatives .character-roster-rail button span { display:none; }
+  #haven-operatives .character-roster-rail button img { width:100%; height:100%; object-fit:cover; object-position:center 12%; }
+  #haven-operatives .character-skill-node { scroll-margin-block:5px; }
+  #haven-operatives .character-skill-ladder-summary { grid-template-columns:1fr 1fr; padding:8px; }
+  #haven-operatives .character-skill-ladder-summary p { grid-column:1/-1; }
+}
+@media (max-width:365px) and (orientation:portrait) {
+  #haven-operatives .character-info-topbar > div:first-child small { display:none; }
+  #haven-operatives .character-info-tabs button { white-space:nowrap; padding:0 5px; font-size:13px; }
+  #haven-operatives .character-active-kit > header > span { font-size:11px; }
+  #haven-operatives .character-portrait-toggle { width:calc(100% - 24px); left:12px; right:12px; }
+}
+#haven .deck-top .base-currency-rail .compact-label { display:none; }
+@media (orientation:portrait) and (max-width:500px) {
+  #haven .deck-top .base-currency-rail button small { display:none; }
+  #haven .deck-top .base-currency-rail button .compact-label { display:inline; white-space:nowrap; font-size:11px; }
+  #haven .deck-top .base-currency-rail button { padding:0 3px; gap:4px; }
+}
+
+/* The data column is narrow on tablets in both orientations. Size the
+   readings against it so that Korean labels never turn into vertical text. */
+#haven-operatives .character-profile-content { container: operative / inline-size; }
+#haven-operatives .character-stat-grid > div { display:flex; align-items:center; justify-content:space-between; gap:4px; min-height:50px; }
+#haven-operatives .character-stat-grid dt { font-size:clamp(12px,1vw,16px); white-space:nowrap; color:#bcd3ea; }
+#haven-operatives .character-stat-grid dd { font:700 clamp(17px,1.5vw,24px)/1 var(--font-brand); white-space:nowrap; margin:0; }
+#haven-operatives .character-active-kit article b { font-size:clamp(13px,1vw,17px); }
+#haven-operatives .character-active-kit article small { font-size:clamp(11px,.9vw,15px); }
+#haven-operatives .character-active-kit article .character-skill-lock { position:absolute; top:8px; right:8px; height:15px; width:15px; }
+#haven-operatives .character-skill-state .command-ui-button { font-size:clamp(14px,1.1vw,18px); }
+@container operative (max-width:580px) {
+  #haven-operatives .character-active-kit > div { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #haven-operatives .character-active-kit article { padding:8px; min-height:78px; }
+  #haven-operatives .character-active-kit article kbd { font-size:10px; }
+  #haven-operatives .character-stat-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #haven-operatives .character-stat-grid > div { flex-direction:column; justify-content:center; min-height:54px; padding:6px 3px; }
+  #haven-operatives .character-weapon-options { grid-template-columns:1fr; gap:6px; }
+  #haven-operatives .character-weapon-management > header > span,
+  #haven-operatives .character-active-kit > header small { display:none; }
+  #haven-operatives .character-profile-content > header span { font-size:12px; }
+}
+@media (orientation:portrait) and (min-width:800px) {
+  #haven-operatives .character-art-stage { overflow:hidden; }
+  #haven-operatives .character-art-stage .interactive-portrait { inset-inline:-33%; }
+  #haven-operatives .character-art-stage .portrait-reaction-speech { inset-inline:22%; }
+  #haven-operatives .character-roster-rail button span { font-size:13px; }
+  #haven-operatives .character-art-stage figcaption { left:0; bottom:0; padding:64px 16px 20px; }
+  #haven-operatives .character-art-stage figcaption > small { font-size:13px; }
+  #haven-operatives .character-info-topbar > div:first-child small { display:none; }
+  #haven-operatives .character-profile-content > p { font-size:15px; }
+}

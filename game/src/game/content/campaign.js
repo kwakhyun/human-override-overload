@@ -160,7 +160,7 @@ const authoredRegions = {
       dom: {
         thumbnail: {
           key: "overload-sector-01",
-          path: "./assets/overload/environment/sector-01-shattered-approach.webp",
+          path: "./assets/overload/campaign/routes/wrong-engine-core.webp",
         },
         bossPortrait: {
           key: "overload-wrong-engine-forms",
@@ -307,14 +307,14 @@ const authoredRegions = {
     boss: { id: "forge-colossus", name: "FORGE COLOSSUS", maxHp: 1780000, phaseThresholds: [0.7, 0.38], patterns: REGION_BOSS_PATTERNS["neon-foundry"] },
     assets: {
       dom: {
-        thumbnail: { key: "overload-neon-foundry-route", path: "./assets/overload/regions/neon-foundry/route.webp" },
+        thumbnail: { key: "overload-neon-foundry-route", path: "./assets/overload/campaign/routes/neon-foundry.webp" },
         bossPortrait: { key: "overload-neon-foundry-boss-forms", path: "./assets/overload/regions/neon-foundry/boss-forms-atlas.png" },
       },
       battle: {
         sectors: [
           { key: "overload-neon-foundry-arena-square-v1", path: "./assets/overload/regions/neon-foundry/arena-square-v1.webp" },
         ],
-        bossRoom: { key: "overload-neon-foundry-route", path: "./assets/overload/regions/neon-foundry/route.webp" },
+        bossRoom: { key: "overload-neon-foundry-boss-room", path: "./assets/overload/regions/neon-foundry/route.webp" },
         enemyForms: { key: "overload-neon-foundry-enemy-forms", path: "./assets/overload/regions/neon-foundry/enemy-forms-atlas.png", columns: 4, rows: 1 },
         bossForms: { key: "overload-neon-foundry-boss-forms", path: "./assets/overload/regions/neon-foundry/boss-forms-atlas.png", columns: 3, rows: 1 },
       },
@@ -349,14 +349,14 @@ const authoredRegions = {
     boss: { id: "tempest-wyrm", name: "TEMPEST WYRM", maxHp: 2040000, phaseThresholds: [0.7, 0.38], patterns: REGION_BOSS_PATTERNS["storm-spire"] },
     assets: {
       dom: {
-        thumbnail: { key: "overload-storm-spire-route", path: "./assets/overload/regions/storm-spire/route.webp" },
+        thumbnail: { key: "overload-storm-spire-route", path: "./assets/overload/campaign/routes/storm-spire.webp" },
         bossPortrait: { key: "overload-storm-spire-boss-forms", path: "./assets/overload/regions/storm-spire/boss-forms-atlas.png" },
       },
       battle: {
         sectors: [
           { key: "overload-storm-spire-arena-square-v1", path: "./assets/overload/regions/storm-spire/arena-square-v1.webp" },
         ],
-        bossRoom: { key: "overload-storm-spire-route", path: "./assets/overload/regions/storm-spire/route.webp" },
+        bossRoom: { key: "overload-storm-spire-boss-room", path: "./assets/overload/regions/storm-spire/route.webp" },
         enemyForms: { key: "overload-storm-spire-enemy-forms", path: "./assets/overload/regions/storm-spire/enemy-forms-atlas.png", columns: 4, rows: 1 },
         bossForms: { key: "overload-storm-spire-boss-forms", path: "./assets/overload/regions/storm-spire/boss-forms-atlas.png", columns: 3, rows: 1 },
       },
@@ -391,14 +391,14 @@ const authoredRegions = {
     boss: { id: "pale-archon", name: "PALE ARCHON", maxHp: 2310000, phaseThresholds: [0.7, 0.38], patterns: REGION_BOSS_PATTERNS["gene-vault"] },
     assets: {
       dom: {
-        thumbnail: { key: "overload-gene-vault-route", path: "./assets/overload/regions/gene-vault/route.webp" },
+        thumbnail: { key: "overload-gene-vault-route", path: "./assets/overload/campaign/routes/gene-vault.webp" },
         bossPortrait: { key: "overload-gene-vault-boss-forms", path: "./assets/overload/regions/gene-vault/boss-forms-atlas.png" },
       },
       battle: {
         sectors: [
           { key: "overload-gene-vault-arena-square-v1", path: "./assets/overload/regions/gene-vault/arena-square-v1.webp" },
         ],
-        bossRoom: { key: "overload-gene-vault-route", path: "./assets/overload/regions/gene-vault/route.webp" },
+        bossRoom: { key: "overload-gene-vault-boss-room", path: "./assets/overload/regions/gene-vault/route.webp" },
         enemyForms: { key: "overload-gene-vault-enemy-forms", path: "./assets/overload/regions/gene-vault/enemy-forms-atlas.png", columns: 4, rows: 1 },
         bossForms: { key: "overload-gene-vault-boss-forms", path: "./assets/overload/regions/gene-vault/boss-forms-atlas.png", columns: 3, rows: 1 },
       },
@@ -472,7 +472,7 @@ export const REGION_CLUSTERS = deepFreeze([
     summary: "일식 중계항 · 방주 운송로 · 주권의 왕좌",
     regionIds: ['eclipse-relay', 'ark-transit', 'sovereign-throne'],
     prerequisiteRegionIds: ["neon-foundry", "storm-spire", "gene-vault"],
-    previewPath: "./assets/overload/terminal-orbit/eclipse-relay/scene.webp",
+    previewPath: "./assets/overload/campaign/terminal-orbit-region-map.webp",
     mapPosition: { x: 82, y: 18 },
   },
 ]);

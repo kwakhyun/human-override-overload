@@ -1,0 +1,331 @@
+/* HAVEN defense. The header, simulation, and controls always have separate rows. */
+body .haven-defense.defense-runtime-screen {
+  --hd-sky:#9ceaff;
+  --hd-amber:#ffd890;
+  --hd-muted:#afc8d5;
+  --hd-key:#d8ff7d;
+  --hd-base:#050f19;
+  --hd-edge:#97ddea32;
+  --hd-dock:clamp(126px,17vh,151px);
+  display:grid !important;
+  grid-template-areas:"top" "map" "dock" !important;
+  grid-template-columns:minmax(0,1fr) !important;
+  grid-template-rows:60px minmax(0,1fr) var(--hd-dock) !important;
+  overflow:hidden; position:relative; isolation:isolate;
+  width:100%; height:100dvh !important; min-height:0;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) !important;
+  font-family:"Rajdhani","Pretendard Variable",sans-serif;
+  font-variant-numeric:tabular-nums;
+  color:#f1f9ff; background:#050d16 !important;
+  user-select:none;
+}
+body .haven-defense.defense-runtime-screen::before,
+body .haven-defense.defense-runtime-screen::after {content:none}
+.haven-defense :is(small,em,kbd) {font-style:normal;font-weight:600;letter-spacing:.025em}
+.haven-defense em {color:var(--hd-muted)}
+.haven-defense small {color:var(--hd-muted);font-size:12px}
+.haven-defense kbd {background:transparent;border:0;padding:0;font:600 12px "IBM Plex Mono",monospace;color:#afc8dd}
+body .haven-defense :is(.hd-top,.hd-dock,.hd-modal) button {
+  position:relative;display:flex;gap:5px;align-items:center;justify-content:center;
+  font:inherit;color:inherit;min-width:0;min-height:0;margin:0;
+  border:1px solid var(--hd-edge);background:linear-gradient(160deg,#172c3c,#0b1c2c);
+  border-radius:5px;box-shadow:none;cursor:pointer;padding:4px;touch-action:manipulation;
+}
+body .haven-defense :is(.hd-top,.hd-dock,.hd-modal) button:not(:disabled):is(:hover,:focus-visible) {
+  border-color:var(--accent,var(--hd-sky));background-color:#24455d;filter:brightness(1.24);
+}
+.haven-defense button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+body .haven-defense :is(.hd-top,.hd-dock,.hd-modal) button:disabled {opacity:.62;cursor:default;filter:saturate(.35)}
+.haven-defense .hd-top,.haven-defense .hd-dock {
+  position:relative;z-index:3;display:grid;min-width:0;
+  padding:6px clamp(8px,1.4vw,32px);gap:10px;
+  background:linear-gradient(105deg,#112437 0,#091723 46%,#0c2232 100%);
+}
+.haven-defense .hd-top {
+  grid-area:top; align-items:stretch;
+  grid-template-columns:minmax(128px,.75fr) minmax(170px,1.7fr) minmax(70px,.48fr) minmax(93px,.57fr) auto 44px 44px;
+  border-bottom:1px solid #7feeff47;
+}
+.haven-defense .hd-top :is(.hd-core,.hd-wave,.hd-stock),.haven-defense .hd-commands header {
+  display:flex;align-items:center;gap:11px;position:relative;min-width:0;
+}
+.haven-defense .hd-top b {font-size:clamp(18px,1.7vw,25px);line-height:1.05;display:block}
+.haven-defense .hd-top small {display:block;margin-bottom:1px;line-height:1.18}
+.haven-defense .hd-top em {font-size:.76em}
+.haven-defense .hd-core,.haven-defense .hd-wave {padding:0 5px 5px;}
+.haven-defense .hd-core svg,.haven-defense .hd-stock svg {width:29px;height:29px;color:var(--hd-sky)}
+.haven-defense .hd-credit :is(svg,b){color:var(--hd-amber)}
+.haven-defense .hd-top .hd-stock {justify-content:center;gap:6px}
+.haven-defense .hd-top .hd-wave {justify-content:space-between;gap:4px}
+.haven-defense .hd-wave small {font-size:14px;letter-spacing:.075em;color:var(--hd-sky)}
+.haven-defense .hd-top .hd-wave b {font-size:16px}
+.haven-defense .hd-wave strong {font-size:14px;font-weight:650;white-space:nowrap;}
+.haven-defense :is(.hd-top,.hd-commands,.hd-tally) i {display:block;position:absolute;bottom:0;left:0;right:0;background:#274150;height:4px;border-radius:12px;overflow:hidden}
+.haven-defense i>span,.haven-defense .hd-tally i>em {display:block;height:100%;background:var(--hd-sky)}
+.haven-defense .hd-core i span {background:#71edc9}
+.haven-defense .hd-core[data-low="true"] {color:#ff8992}
+.haven-defense .hd-core[data-low="true"] i span {background:#ff8992}
+.haven-defense .hd-speed {display:flex;gap:2px}
+body .haven-defense .hd-top button {width:46px;font-size:17px;font-weight:700;}
+body .haven-defense .hd-top svg {flex-shrink:0}
+.haven-defense .hd-top button svg {width:19px;height:19px}
+body .haven-defense .hd-speed button {background:#0a1827;border-color:#8ab9df1f;gap:2px}
+body .haven-defense .hd-speed button[aria-pressed="true"] {color:#adf5ff;border-color:#98e3fd80;background:#173b4a}
+body .haven-defense .hd-top .hd-help {font-size:24px}
+.haven-defense .hd-map {grid-area:map;position:relative;min-width:0;min-height:0;isolation:isolate;overflow:hidden;container-type:size}
+.haven-defense .hd-map::before {content:"";position:absolute;inset:-24px;background:linear-gradient(#00101b99,#000c19bb),var(--hd-art) center/cover;filter:blur(18px);z-index:-2}
+.haven-defense .hd-board {position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;touch-action:none;}
+.haven-defense .hd-board canvas {display:block;touch-action:none;outline:none}
+.haven-defense .hd-tally {position:absolute;left:1.25%;top:35%;display:none;width:154px;pointer-events:none;}
+.haven-defense .hd-links {right:1.25%;left:auto}
+@container (aspect-ratio > 2.24) and (min-width:1120px), (aspect-ratio > 2.9) and (min-width:730px) {
+  .haven-defense .hd-tally {display:grid;gap:8px;color:#d5efff;width:min(156px,8cqw);}
+}
+@container (aspect-ratio > 2.9) and (min-width:730px) {
+  .haven-defense .hd-tally {width:min(156px,15cqw);top:18%;gap:5px;}
+}
+.haven-defense .hd-tally small {color:var(--hd-sky);font-size:13px;}
+.haven-defense .hd-tally b {font-size:17px;word-break:keep-all;margin-bottom:10px}
+@container (aspect-ratio > 2.16) and (min-width:1120px), (aspect-ratio > 2.9) and (min-width:730px) {
+  .haven-defense .hd-tally {display:grid;width:min(174px,calc(47cqw - 89cqh))}
+}
+.haven-defense .hd-tally div {display:grid;grid-template-columns:14px 1fr 24px;gap:6px;align-items:center;font-size:18px}
+.haven-defense .hd-tally i {position:relative;inset:auto}
+.haven-defense .hd-tally p {font-size:14px;line-height:1.52;margin:0;color:#b6cddd;word-break:keep-all;}
+.haven-defense .hd-load {position:absolute;bottom:12%;left:50%;transform:translateX(-50%);font-size:16px;}
+.haven-defense .hd-dock {
+  grid-area:dock;grid-template-columns:108px minmax(0,1fr) minmax(280px,.64fr) minmax(130px,.24fr);
+  grid-template-rows:34px minmax(0,1fr);
+  gap:6px 12px;border-top:1px solid #94dcea66;padding-top:3px;padding-bottom:10px;
+}
+.haven-defense .hd-info {grid-column:1/-1;display:flex;align-items:center;gap:20px;min-width:0;overflow:hidden;font-size:14px;}
+.haven-defense .hd-info .hd-message {color:#d0e7f6;font-size:14px;line-height:1.3;word-break:keep-all}
+.haven-defense .hd-intel {display:flex;align-items:center;gap:12px;white-space:nowrap;font-weight:600;}
+.haven-defense .hd-intel b {color:#c0efff;font-size:18px}
+.haven-defense .hd-intel [data-heavy="true"] {color:#ffd380}
+body .haven-defense .hd-info .hd-order {flex-shrink:0;font-size:14px;font-weight:760;color:#ffce95;height:33px;padding-inline:12px;border-color:currentColor;}
+body .haven-defense .hd-info .hd-order[data-highlight="true"] {background:#532433;color:#ffe2df;border-color:#ff8585}
+.haven-defense .hd-select {display:grid;grid-template-columns:minmax(0,1fr);align-content:center;text-align:center;gap:4px}
+.haven-defense .hd-select small {font-size:15px;font-weight:700;color:#b1efff;letter-spacing:.09em;}
+body .haven-defense .hd-select .defense-pad-stepper {position:static;display:flex;grid-area:2/1;gap:4px;align-items:center;justify-content:center;width:100%;min-width:0;}
+body .haven-defense .hd-select .defense-pad-stepper button {width:46px;min-width:0;height:45px;font-size:18px}
+.haven-defense :is(.hd-towers,.hd-management,.hd-commands,.hd-upgrades,.hd-branches) {
+  display:grid;align-items:stretch;min-width:0;min-height:0;gap:5px;
+}
+.haven-defense .hd-towers {grid-template-columns:repeat(4,minmax(0,1fr))}
+.haven-defense .hd-management {grid-template-columns:minmax(140px,1fr) 1.7fr;}
+.haven-defense .hd-stats {display:grid;align-content:center;gap:4px;padding-left:8px}
+.haven-defense .hd-stats b {font-size:15px}
+.haven-defense .hd-stats span,.haven-defense .hd-stats em {font-size:13px;color:#afd0e2}
+.haven-defense .hd-upgrades {grid-template-columns:repeat(3,1fr)}
+.haven-defense .hd-branches {grid-template-columns:repeat(2,1fr)}
+.haven-defense .hd-dock :is(.hd-upgrades,.hd-branches) button {flex-direction:column;gap:3px;font-size:14px;line-height:1.2}
+.haven-defense .hd-branches b {color:var(--accent)}
+.haven-defense .hd-upgrades svg {height:18px;width:18px}
+.haven-defense .hd-dock [data-hd-upgrade] {color:var(--hd-key)}
+.haven-defense .hd-dock [data-hd-sell] {color:#ffb39f}
+body .haven-defense .hd-towers button {border-left:2px solid var(--accent);gap:0;justify-content:space-evenly}
+.haven-defense .hd-miniature {
+  display:block;width:clamp(36px,4.6vw,73px);aspect-ratio:1;flex:0 0 auto;
+
+  background-size:600% 400%;background-repeat:no-repeat;filter:drop-shadow(1px 4px 6px #000b);
+}
+.haven-defense .hd-towers :is(b,em) {display:block}
+.haven-defense .hd-towers b {font-size:clamp(12px,1.04vw,17px);white-space:nowrap}
+.haven-defense .hd-towers em {font-size:20px;margin-top:1px;color:var(--hd-amber)}
+.haven-defense :is(.hd-towers,.hd-commands,.hd-modal) kbd {position:absolute;left:6px;top:4px}
+.haven-defense .hd-commands {grid-template-columns:46px repeat(3,1fr)}
+.haven-defense .hd-commands header {flex-direction:column;justify-content:center;gap:3px;padding-bottom:5px}
+.haven-defense .hd-commands header b {font-size:22px;color:var(--hd-sky);}
+.haven-defense .hd-commands header i {height:6px;}
+body .haven-defense .hd-commands button {display:grid;gap:1px;align-content:center;font-size:14px;justify-items:center;}
+.haven-defense .hd-commands svg {font-size:23px;color:#9eeeff}
+.haven-defense .hd-commands button:nth-child(3) svg {color:#ffbd87}
+.haven-defense .hd-commands em {font-size:14px;line-height:1;color:var(--hd-sky)}
+body .haven-defense .hd-dock .defense-command-actions {display:grid;position:static;grid-area:2/4;grid-template-columns:1fr;grid-template-rows:1fr;min-height:0;padding:0;gap:0;align-self:stretch}
+body .haven-defense .hd-dock [data-defense-wave] {display:flex;flex-direction:column;gap:3px;font-size:16px;width:100%;height:100%}
+body .haven-defense .is-preparation [data-defense-wave] {color:#11230a;background:linear-gradient(135deg,#daffa0,#9edd66);border-color:#d8ffa4;}
+.haven-defense .is-preparation [data-defense-wave] small {color:#375c20}
+.haven-defense .hd-modal {position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:#010711bd;backdrop-filter:blur(5px);padding:14px}
+.haven-defense .hd-modal article {width:min(750px,100%);max-height:100%;overflow:auto;border:1px solid #7398bd80;background:linear-gradient(110deg,#142b40,#09131f);padding:clamp(16px,3vw,32px);border-radius:7px;box-shadow:0 20px 80px #01060e99}
+.haven-defense .hd-modal article>small {color:var(--hd-key);letter-spacing:.13em;font-weight:700}
+.haven-defense .hd-modal h2 {font-size:clamp(21px,2.2vw,32px);font-weight:780;margin:5px 0}
+.haven-defense .hd-modal p {margin:0 0 19px;font-size:14px;color:#bad3e4;line-height:1.45;word-break:keep-all;}
+.haven-defense .hd-modal article>div {display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+body .haven-defense .hd-modal article>div button {
+  display:flex;flex-direction:column;gap:9px;min-height:174px;padding:14px;font-size:17px;
+  background:radial-gradient(ellipse 65% 56% at 50% 29%,color-mix(in srgb,var(--accent) 25%,transparent),transparent),
+             linear-gradient(160deg,#122536,#081726);
+  border-color:color-mix(in srgb,var(--accent) 44%,#102638);border-top:3px solid var(--accent)
+}
+.haven-defense .hd-modal button :is(b,kbd,svg) {color:var(--accent);}
+.haven-defense .hd-modal button span:not(.hd-miniature) {font-size:14px;line-height:1.5;word-break:keep-all;color:#c2dae8}
+.haven-defense .hd-modal button small {font-size:13px;color:#ffd08c}
+.haven-defense .hd-modal button small[data-ready="true"] {color:#a0f4e2}
+.haven-defense .hd-modal button svg {font-size:44px;color:#ffde8c}
+.haven-defense .hd-modal .hd-miniature {width:64px}
+.haven-defense .hd-modal footer {display:flex;gap:8px}
+.haven-defense .hd-modal footer button {width:150px;height:48px;}
+body .haven-defense .defense-guide-overlay .defense-guide-card {left:50%;right:auto;transform:translateX(-50%);width:min(495px,94vw);top:auto;bottom:calc(var(--hd-dock) + 16px);grid-template-columns:1fr;min-height:0;padding:18px 20px;max-height:calc(100dvh - var(--hd-dock) - 38px);overflow:auto;}
+body .haven-defense .defense-guide-copy {grid-column:1/-1;padding:0;}
+body .haven-defense .defense-guide-copy h2 {font-size:20px;line-height:1.3}
+body .haven-defense .defense-guide-copy p {font-size:14px;line-height:1.54;margin:8px 0}
+body .defense-result-screen.hd-debrief {overflow-y:auto;min-height:0;height:100dvh;align-items:safe center;background:linear-gradient(125deg,#030915c9,#01050ce3),var(--hd-art) center/cover;}
+body .hd-debrief .hd-recap {display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;justify-content:center;color:#b0cdde;margin:12px 0}
+body .hd-debrief .hd-recap b {color:#acfee1;margin:0 4px}
+body .hd-debrief.is-defeat .defense-result-rank {color:#ff9a8d;border-color:#ff9a8d;}
+body .hd-debrief .defense-result-stats b {white-space:nowrap;}
+@media(max-height:680px) and (orientation:landscape) {
+  body .defense-result-screen.hd-debrief {display:grid;place-items:safe center;padding:6px;}
+  body .defense-result-screen.hd-debrief>section {position:relative;margin:0;min-height:0;padding:16px 20px;width:min(100%,820px);max-height:none;}
+  body .hd-debrief .defense-result-rank {position:absolute;top:10px;right:16px;float:none;width:55px;height:55px;margin:0;font-size:36px;}
+  body .hd-debrief>section>p {display:none;}
+  body .defense-result-screen.hd-debrief h1 {margin:4px 0 10px;font-size:clamp(24px,4vw,40px);line-height:1.04;}
+  body .hd-debrief .defense-result-stats {display:grid;grid-template-columns:repeat(6,1fr);margin:8px 0;}
+  body .hd-debrief .defense-result-stats span {min-height:0;padding:6px;}
+  body .hd-debrief .defense-result-stats b {font-size:19px;}
+  body .hd-debrief .defense-result-rewards,body .hd-debrief .hd-recap {margin:8px 0;font-size:12px;}
+  body .hd-debrief .defense-result-rewards {padding:6px;}
+  body .hd-debrief>section>footer {display:flex;gap:8px;margin-top:8px;justify-content:center;}
+  body .hd-debrief>section>footer button {min-height:44px;height:44px;font-size:14px;}
+}
+
+@media(max-width:1150px) {
+  .haven-defense .hd-dock {grid-template-columns:88px minmax(0,1fr) 230px 114px;column-gap:6px}
+  .haven-defense .hd-dock kbd {display:none}
+  .haven-defense .hd-towers b {font-size:12px}
+  .haven-defense .hd-miniature {width:42px;}
+  .haven-defense .hd-dock .hd-select .defense-pad-stepper button {width:40px}
+  .haven-defense .hd-info {gap:12px}
+  .haven-defense .hd-intel {gap:8px}
+  .haven-defense .hd-info .hd-message {font-size:12px}
+  .haven-defense .hd-management {grid-template-columns:131px minmax(0,1fr)}
+  .haven-defense .hd-stats b {font-size:13px}
+  .haven-defense .hd-stats :is(span,em) {font-size:12px}
+}
+@media(max-width:960px) and (orientation:landscape) {
+  body .haven-defense.defense-runtime-screen {--hd-dock:108px;grid-template-rows:49px minmax(0,1fr) var(--hd-dock) !important}
+  .haven-defense .hd-top {padding:2px 6px;grid-template-columns:minmax(82px,1fr) minmax(122px,1.8fr) 75px auto 40px 40px;gap:4px}
+  .haven-defense .hd-top .hd-stock:not(.hd-credit), .haven-defense .hd-core svg,.haven-defense .hd-wave strong, .haven-defense .hd-credit small {display:none}
+  .haven-defense .hd-top :is(.hd-wave,.hd-core) {gap:3px;padding-inline:2px}
+  .haven-defense .hd-top .hd-wave b {font-size:13px}
+  .haven-defense .hd-top small {font-size:11px;}
+  body .haven-defense .hd-top button {width:40px}
+  .haven-defense .hd-dock {grid-template-rows:29px 62px;padding:2px 6px 5px;gap:4px;grid-template-columns:78px minmax(0,1fr) 199px 95px}
+  .haven-defense .hd-dock .hd-towers button {flex-direction:column;gap:0;padding:0;}
+  .haven-defense .hd-towers .hd-miniature {width:34px}
+  .haven-defense .hd-towers :is(b,em) {display:inline;font-size:11px;}
+  .haven-defense .hd-towers em {font-size:13px;margin-left:2px;}
+  .haven-defense .hd-commands {grid-template-columns:36px repeat(3,1fr);gap:3px}
+  .haven-defense .hd-info .hd-intel {font-size:12px;}
+  .haven-defense .hd-info .hd-intel small {display:none;}
+  .haven-defense .hd-commands svg {font-size:17px}
+  body .haven-defense .hd-commands button,body .haven-defense .hd-dock [data-defense-wave] {font-size:12px}
+  .haven-defense .hd-upgrades svg {display:none}
+  .haven-defense .hd-stats {gap:1px;padding-left:3px;}
+  .haven-defense .hd-stats b {font-size:12px;white-space:nowrap}
+  .haven-defense .hd-dock .hd-upgrades button, .haven-defense .hd-dock .hd-branches button {font-size:12px}
+  .haven-defense .hd-dock .hd-select .defense-pad-stepper button {width:35px;height:36px}
+  body .haven-defense .hd-info .hd-order {height:28px;font-size:12px}
+  body .haven-defense .defense-guide-overlay .defense-guide-card {padding:12px;bottom:calc(var(--hd-dock) + 6px);max-height:calc(100dvh - var(--hd-dock) - 16px)}
+  .haven-defense .hd-modal article {padding:14px}
+  .haven-defense .hd-modal p {margin-bottom:8px}
+  body .haven-defense .hd-modal article>div button {min-height:130px;font-size:15px;padding:9px;gap:4px}
+  .haven-defense .hd-modal .hd-miniature {width:44px}
+}
+@media (orientation:landscape) and (max-width:720px) {
+  .haven-defense .hd-dock {grid-template-columns:76px minmax(0,1fr) 175px 74px}
+  .haven-defense .hd-towers {gap:2px}
+  .haven-defense .hd-towers :is(b,em) {display:block;line-height:1.05}
+  .haven-defense .hd-towers .hd-miniature {width:27px}
+  .haven-defense .hd-management {grid-template-columns:108px minmax(0,1fr)}
+  .haven-defense .hd-stats :is(span,em) {font-size:11px}
+  .haven-defense .hd-commands {grid-template-columns:32px repeat(3,1fr)}
+  .haven-defense .hd-commands button svg {display:none}
+  .haven-defense .hd-commands button b {font-size:12px}
+  .haven-defense .hd-upgrades {gap:2px}
+  body .haven-defense .hd-dock .hd-upgrades button {padding:1px;font-size:11px;white-space:nowrap}
+  .haven-defense .hd-stats span {font-size:10px}
+  body .haven-defense .hd-dock [data-defense-wave] {padding:2px;font-size:11px}
+}
+@media (orientation:portrait) {
+  body .haven-defense.defense-runtime-screen {--hd-dock:clamp(212px,27dvh,241px);grid-template-rows:92px minmax(0,1fr) var(--hd-dock) !important}
+  .haven-defense .hd-top {padding:2px 7px;grid-template-columns:1fr 1fr 1.25fr 44px 44px;grid-template-rows:repeat(2,42px);gap:3px 4px;}
+  .haven-defense .hd-top .hd-stock:not(.hd-credit),.haven-defense .hd-top .hd-core svg,.haven-defense .hd-top .hd-credit small {display:none}
+  .haven-defense .hd-top .hd-credit {grid-area:2/3/3/6;justify-content:flex-end;gap:6px;padding-right:5px}
+  .haven-defense .hd-top .hd-credit svg {width:22px;height:22px;}
+  .haven-defense .hd-top .hd-core {grid-area:1/1/2/3;}
+  .haven-defense .hd-top :is(.hd-core,.hd-wave) {gap:3px;padding-inline:2px;min-width:0}
+  .haven-defense .hd-top .hd-wave {grid-area:2/1/3/4;}
+  .haven-defense .hd-top .hd-wave b {font-size:14px;}
+  .haven-defense .hd-top .hd-wave small {font-size:12px;}
+  .haven-defense .hd-top .hd-wave strong {font-size:13px;}
+  .haven-defense .hd-speed {grid-area:1/3/2/4;justify-content:flex-end}
+  body .haven-defense .hd-top button {width:44px;height:42px}
+  .haven-defense .hd-speed button svg {width:15px;height:15px}
+  .haven-defense .hd-speed button:not(:first-child) svg {display:none}
+  .haven-defense .hd-dock {grid-template-columns:84px 1fr;grid-template-rows:34px minmax(0,1fr) 51px 45px;gap:4px;padding:3px 6px 4px}
+  .haven-defense .hd-dock .hd-select {grid-area:4/1;display:flex}
+  .haven-defense .hd-select>small {display:none}
+  body .haven-defense .hd-dock .hd-select .defense-pad-stepper button {height:44px;width:40px}
+  body .haven-defense .hd-dock .defense-command-actions {grid-area:4/2;min-height:0;}
+  body .haven-defense .hd-dock [data-defense-wave] {flex-direction:row-reverse;gap:9px;font-size:15px}
+  .haven-defense .hd-towers,.haven-defense .hd-management {grid-area:2/1/3/-1;}
+  .haven-defense .hd-management {grid-template-columns:clamp(101px,34vw,140px) minmax(0,1fr)}
+  .haven-defense .hd-dock .hd-towers button {flex-direction:column;gap:0;justify-content:center;padding:0;}
+  .haven-defense .hd-towers b {font-size:12px;}
+  .haven-defense .hd-towers :is(b,em) {display:inline}
+  .haven-defense .hd-towers em {font-size:14px;margin-left:2px}
+  .haven-defense .hd-towers .hd-miniature {width:clamp(32px,5.6vh,48px)}
+  .haven-defense .hd-upgrades button svg {display:block;}
+  .haven-defense .hd-stats {gap:1px}
+  .haven-defense .hd-stats :is(span,em) {font-size:11px}
+  .haven-defense .hd-stats b {font-size:12px}
+  .haven-defense .hd-dock .hd-branches button {font-size:13px;line-height:1.3}
+  .haven-defense .hd-dock .hd-branches small {font-size:12px;line-height:1.25}
+  .haven-defense .hd-info {gap:6px;justify-content:space-between}
+  .haven-defense .hd-intel {gap:4px;font-size:12px;justify-content:space-evenly;width:100%}
+  .haven-defense .hd-intel b {font-size:14px}
+  .haven-defense .hd-info .hd-message {font-size:12px;line-height:1.28}
+  .haven-defense .hd-info .hd-intel:has(span:nth-child(3))+.hd-message {display:none}
+  .haven-defense .hd-info:has(.hd-message:not(:empty)) .hd-intel:not(:has(span:nth-child(3))) {display:none}
+  body .haven-defense .hd-info .hd-order {font-size:12px;}
+  .haven-defense .hd-order[data-highlight]+.hd-message {display:none}
+  body .haven-defense .hd-info .hd-order[data-highlight] {width:100%}
+  .haven-defense .hd-commands {grid-area:3/1/4/-1;grid-template-columns:48px repeat(3,1fr);gap:3px}
+  .haven-defense .hd-commands header {gap:1px}
+  .haven-defense .hd-commands header b {font-size:18px}
+  .haven-defense .hd-commands svg {font-size:19px}
+  body .haven-defense .hd-commands button {display:flex;gap:4px;font-size:14px;padding:1px}
+  .haven-defense .hd-commands em {font-size:13px}
+  .haven-defense .hd-modal article>div {grid-template-columns:1fr}
+  body .haven-defense .hd-modal article>div button {background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 19%,#0e1b28),#0a1724);}
+  body .haven-defense .hd-modal article>div button {display:grid;grid-template-columns:62px 1fr;grid-template-rows:auto auto;min-height:92px;padding:10px;text-align:left;gap:3px 12px}
+  .haven-defense .hd-modal button :is(.hd-miniature,svg) {grid-row:1/4}
+  .haven-defense .hd-modal button span:not(.hd-miniature) {font-size:13px}
+  .haven-defense .hd-modal article {padding:17px}
+  body .defense-result-screen.hd-debrief>section {padding:18px 14px;}
+  body .hd-debrief .defense-result-stats span {padding:12px 4px;}
+  body .hd-debrief .defense-result-stats b {font-size:21px;}
+  body .hd-debrief>section>footer {margin-top:14px;}
+  body .hd-debrief>section>footer button {min-height:48px;height:auto;}
+  body .haven-defense .defense-guide-overlay .defense-guide-card {padding:14px 16px}
+}
+@media (orientation:portrait) and (max-width:359px) {
+  .haven-defense .hd-top {grid-template-columns:1fr 1fr 1.45fr 39px 39px}
+  body .haven-defense .hd-top button {width:37px}
+  .haven-defense .hd-commands svg {display:none}
+  .haven-defense .hd-towers b {font-size:11px}
+  .haven-defense .hd-towers em {font-size:12px}
+}
+body .haven-defense .defense-guide-overlay.is-field .defense-guide-card,
+body .haven-defense .defense-guide-overlay.is-core .defense-guide-card {
+  bottom:max(6px,env(safe-area-inset-bottom));
+  max-height:calc(100dvh - 98px);
+}
+@media (orientation:landscape) and (max-height:480px) {
+  body .haven-defense .defense-guide-copy h2 {font-size:17px;margin:4px 0}
+  body .haven-defense .defense-guide-copy p {font-size:13px;line-height:1.38;margin:4px 0}
+  body .haven-defense .defense-guide-copy .defense-guide-progress {margin:5px 0}
+  body .haven-defense .defense-guide-overlay .defense-guide-card {padding:8px 14px}
+}

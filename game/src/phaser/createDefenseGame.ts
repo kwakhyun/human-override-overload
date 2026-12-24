@@ -8,10 +8,15 @@ export type DefenseGameController = Readonly<{
   game: Phaser.Game;
   buildTower: (towerType: string) => boolean;
   upgradeTower: () => boolean;
+  boostTower: () => boolean;
   specializeTower: (branchIndex: number) => boolean;
   cycleTargetPriority: () => boolean;
   sellTower: () => boolean;
   activateAbility: (abilityId: string) => boolean;
+  previewTower: (type: string | null) => void;
+  chooseProtocol: (id: string) => boolean;
+  focusEnemy: (id: string) => boolean;
+  cancelAim: () => void;
   startWave: () => boolean;
   selectNode: (nodeId: string) => boolean;
   cycleNode: (direction: number) => boolean;
@@ -60,10 +65,15 @@ export function createDefenseGame(parent: HTMLElement, callbacks: DefenseSceneCa
     game,
     buildTower: (towerType: string) => battle.buildTower(towerType),
     upgradeTower: () => battle.upgradeTower(),
+    boostTower: () => battle.boostTower(),
     specializeTower: (branchIndex: number) => battle.specializeTower(branchIndex),
     cycleTargetPriority: () => battle.cycleTargetPriority(),
     sellTower: () => battle.sellTower(),
     activateAbility: (abilityId: string) => battle.activateAbility(abilityId),
+    previewTower: (type: string | null) => battle.previewTower(type),
+    chooseProtocol: (id: string) => battle.chooseProtocol(id),
+    focusEnemy: (id: string) => battle.focusEnemy(id),
+    cancelAim: () => battle.cancelAim(),
     startWave: () => battle.startWave(),
     selectNode: (nodeId: string) => battle.selectNode(nodeId),
     cycleNode: (direction: number) => battle.cycleNode(direction),

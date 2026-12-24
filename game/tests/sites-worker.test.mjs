@@ -202,6 +202,36 @@ test("uses R2 as a read-through origin cache for overload runtime assets", async
   assert.deepEqual(originPaths, ["/assets/overload/vfx/hit.png"]);
 });
 
+test("the built client's CDN path bypasses the old atlas cache without breaking open tabs", async () => {
+  const html = await readFile(new URL("../dist/client/index.html", import.meta.url), "utf8");
+  const preload = html.match(/<link rel="preload" as="image" href="([^"]+)"/)?.[1];
+  assert.ok(preload?.includes("/assets/overload/"));
+  const mount = preload.slice(0, preload.indexOf("/assets/overload/"));
+  assert.match(mount, /^\/cdn\/[\w.-]+$/);
+  const path = "/assets/overload/quality-v3/aegis-operative.png";
+  const oldKey = "site-assets/2026-08-29.3" + path;
+  const cache = new Map([[oldKey, "previous"]]);
+  const pending = [];
+  const env = {
+    FILES: {
+      get: key => cache.has(key) ? { body: cache.get(key) } : null,
+      put: (key, data) => cache.set(key, data),
+    },
+    ASSETS: { fetch: request => {
+      assert.equal(new URL(request.url).pathname, path);
+      return new Response("updated");
+    } },
+  };
+  const load = prefix => worker.fetch(new Request("https://example.test" + prefix + path), env,
+    { waitUntil: job => pending.push(job) });
+  assert.equal(await (await load(mount)).text(), "updated");
+  await Promise.all(pending);
+  const cached = await load(mount);
+  assert.equal(cached.headers.get("x-human-override-asset-source"), "r2");
+  assert.equal(await cached.text(), "updated");
+  assert.equal(await (await load("/cdn")).text(), "previous");
+});
+
 test("maps ranged CDN requests to the packaged Sites asset", async () => {
   const calls = [];
   const response = await worker.fetch(new Request(

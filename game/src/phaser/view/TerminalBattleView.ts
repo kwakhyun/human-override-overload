@@ -4,6 +4,7 @@ import { drawMissionField, fieldMission } from './MissionField';
 import { drawRelayMission } from './RelayMissionView';
 import { drawArkMission } from './ArkMissionView';
 import { drawSovereignMission } from './SovereignMissionView';
+import { drawChronoBattle } from './ChronoBattleView';
 import { drawHelioBattle } from './HelioBattleView';
 
 // Disposable display adapter: every position, radius and warning phase comes
@@ -18,10 +19,10 @@ export class TerminalBattleView {
   private readonly floor: Phaser.GameObjects.Graphics;
   private readonly tags: Phaser.GameObjects.Text[] = [];
   private readonly overlay: Phaser.GameObjects.Container;
-  private helio?: Phaser.GameObjects.Container;
-  private helioEdge?: Phaser.GameObjects.Graphics;
-  private readonly helioTags: Phaser.GameObjects.Text[] = [];
-  private helioCursor = 0;
+  private duel?: Phaser.GameObjects.Container;
+  private duelEdge?: Phaser.GameObjects.Graphics;
+  private readonly duelTags: Phaser.GameObjects.Text[] = [];
+  private duelCursor = 0;
   private readonly area = { left: 0, top: 0, width: 0, height: 0 };
   private tagCursor = 0;
   constructor(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, warnings: Phaser.GameObjects.Graphics,
@@ -60,9 +61,9 @@ export class TerminalBattleView {
   // Keep floating combo / damage callouts clear of the in-world labels
   // and the hull gauge directly beneath the ship label.
   clearCaption(x: number, y: number, halfWidth: number, height: number) {
-    if (!this.field.visible && !this.helio?.visible) return y;
-    const tags = this.field.visible ? this.tags : this.helioTags;
-    const count = this.field.visible ? this.tagCursor : this.helioCursor;
+    if (!this.field.visible && !this.duel?.visible) return y;
+    const tags = this.field.visible ? this.tags : this.duelTags;
+    const count = this.field.visible ? this.tagCursor : this.duelCursor;
     for (let i = 0; i < count; i++) {
       const tag = tags[i], k = tag.scaleX;
       const clearance = height * .5 + 19 * k;
@@ -97,37 +98,68 @@ export class TerminalBattleView {
     g.lineBetween(x - dx + dy * .65, y - dy - dx * .65, x, y);
     g.lineBetween(x - dx - dy * .65, y - dy + dx * .65, x, y);
   }
-  private drawHelio(pattern: any, player: any, reduced: boolean) {
-    if (!this.helio) {
-      this.helio = this.scene.add.container();
-      this.helioEdge = this.scene.add.graphics();
-      this.helio.add(this.helioEdge);
-      this.overlay.add(this.helio);
+  private drawDuel(pattern: any, player: any, reduced: boolean, low: boolean) {
+    if (!this.duel) {
+      this.duel = this.scene.add.container();
+      this.duelEdge = this.scene.add.graphics();
+      this.duel.add(this.duelEdge);
+      this.overlay.add(this.duel);
     }
-    this.helio.setVisible(true);
-    this.helioCursor = 0;
-    const front = this.helioEdge!.clear();
+    this.duel.setVisible(true);
+    this.duelCursor = 0;
+    const front = this.duelEdge!.clear();
     const k = Math.max(1, .66 / Math.max(.24, this.scene.cameras.main.zoom));
-    drawHelioBattle(this.graphics, front, pattern, player, this.area, k, reduced, (x, y, text, tint, scale) => {
-      let tag = this.helioTags[this.helioCursor++];
+    const draw = pattern.chrono ? drawChronoBattle : drawHelioBattle;
+    draw(this.graphics, front, pattern, player, this.area, k, reduced || (low && !!pattern.chrono), (x, y, text, tint, scale) => {
+      let tag = this.duelTags[this.duelCursor++];
       if (!tag) {
         tag = this.scene.add.text(0, 0, '', { fontFamily: 'Pretendard, "Malgun Gothic", sans-serif',
           fontSize: '20px', fontStyle: 'bold', stroke: '#071224', strokeThickness: 3, align: 'center',
         }).setOrigin(.5);
-        this.helioTags.push(tag); this.helio!.add(tag);
+        this.duelTags.push(tag); this.duel!.add(tag);
       }
       const color = '#' + tint.toString(16).padStart(6, '0');
       if (tag.text !== text) tag.setText(text);
       if (tag.style.color !== color) tag.setColor(color);
       const w = (tag.width + 17) * scale, h = 30 * scale;
       const tx = Math.max(this.area.left + w / 2 + 3, Math.min(this.area.left + this.area.width - w / 2 - 3, x));
-      const ty = Math.abs(tx - player.x) < w / 2 + 24 * scale && Math.abs(y - player.y) < 42 * scale
+      let ty = Math.abs(tx - player.x) < w / 2 + 24 * scale && Math.abs(y - player.y) < 42 * scale
         ? player.y - 48 * scale : y;
+      if (pattern.chrono) {
+        const { left, top, width, height } = this.area;
+        // Do not pin distant off-screen hazards to the closest visible lane.
+        if (x < left - w/2 || x > left + width + w/2 || y < top - h/2 || y > top + height + h/2) {
+          this.duelCursor--;
+          return;
+        }
+        const min = top + h * .66, max = top + height - h * .66;
+        // Several mines may be armed on the same trail. Nudge colliding
+        // number plates clear of the pilot and connect them to their dial.
+        const cy = Math.max(min, Math.min(max, ty)), limit = h * 1.14;
+        for (let j = 0; j < this.duelCursor * 2 + 8; j++) {
+          const candidate = cy + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * limit;
+          if (candidate < min || candidate > max) continue;
+          ty = candidate;
+          if (Math.abs(tx - player.x) < w / 2 + 31 * scale && Math.abs(ty - player.y) < 65 * scale) continue;
+          let free = true;
+          for (let i = 0; i < this.duelCursor - 1; i++) {
+            const other = this.duelTags[i];
+            if (Math.abs(tx - other.x) < (w + other.displayWidth) / 2 + 12 * scale && Math.abs(ty - other.y) < limit) {
+              free = false;
+              break;
+            }
+          }
+          if (free) break;
+        }
+        if (Math.abs(ty - y) > 28 * scale && Math.hypot(x - player.x, y - player.y) > 34 * scale) {
+          front.lineStyle(1.5 * scale, tint, .75).lineBetween(tx, y, tx, ty);
+        }
+      }
       tag.setPosition(tx, ty).setScale(scale).setVisible(true);
       front.fillStyle(0x041323, .88).fillRoundedRect(tx - w / 2, ty - h / 2, w, h, 7 * scale);
       front.lineStyle(1.3 * scale, tint, .66).strokeRoundedRect(tx - w / 2, ty - h / 2, w, h, 7 * scale);
     });
-    for (let i = this.helioCursor; i < this.helioTags.length; i++) this.helioTags[i].setVisible(false);
+    for (let i = this.duelCursor; i < this.duelTags.length; i++) this.duelTags[i].setVisible(false);
   }
   private shape(s: any, charge: number, active: boolean, order = 0, progress = 0) {
     const g = this.graphics, color = active ? 0xffd7a4 : 0xff677c;
@@ -186,46 +218,18 @@ export class TerminalBattleView {
         g.lineStyle(3, 0xffe5c6, .76);
         for (const side of [-offset, offset]) g.lineBetween(s.x + dx * side, s.y + dy * side, s.x2 + dx * side, s.y2 + dy * side);
       }
-      if (s.rail) {
-        // Readable on either side of the boss. The paired numbers are the
-        // firing order, not a countdown tied to the rendering frame rate.
-        for (const x of [485, 1010]) this.label(x, s.y, String(order), '#ffefca');
-        for (let x = 165; x < 1790; x += 125) {
-          if (Math.abs(x - 485) < 56 || Math.abs(x - 1010) < 56) continue;
-          this.arrow(x, s.y, angle, 20, 0xffebd2, active ? 1 : .35 + charge * .45);
-        }
-      } else if (s.sweep) {
-        const from = s.angle + s.sweep * progress, to = s.angle + s.sweep;
-        const r = s.inner + 84;
-        this.arc(s.ox, s.oy, r, from, to, 4, 0xffb35e, .82);
-        for (let i = 1; i <= 5; i++) {
-          const a = from + (to - from) * i / 5;
-          this.arrow(s.ox + Math.cos(a) * r, s.oy + Math.sin(a) * r, a + Math.sign(s.sweep) * Math.PI / 2, 20, 0xffcb70, .94);
-        }
-      }
-    } else if (s.kind === 'ring') {
-      const first = s.gap + s.gapWidth, last = s.gap + tau - s.gapWidth;
-      this.arc(s.x, s.y, s.radius, first, last, s.width, color, alpha + .08);
-      for (const a of [first, last]) {
-        const near = s.radius - s.width / 2, far = s.radius + s.width / 2;
-        g.lineStyle(5, 0x8effd9, .96);
-        g.lineBetween(s.x + Math.cos(a) * near, s.y + Math.sin(a) * near, s.x + Math.cos(a) * far, s.y + Math.sin(a) * far);
-      }
-      for (const r of [s.radius - s.width / 2, s.radius + s.width / 2]) this.arc(s.x, s.y, r, first, last, 3, color, .96);
-      const x = s.x + Math.cos(s.gap) * s.radius, y = s.y + Math.sin(s.gap) * s.radius;
-      this.label(x, y, '통과', '#b5ffe1');
     }
   }
-  update(state: any, modelsAvailable = false, reduced = false) {
+  update(state: any, modelsAvailable = false, reduced = false, low = false) {
     const g = this.graphics;
     g.clear();
     this.labelCursor = 0;
     const m = fieldMission(state);
     const p = state.phase === 'boss' ? state.boss?.activePattern : null;
-    const helio = p?.terminal && p.counter;
-    this.helio?.setVisible(Boolean(helio));
+    const duel = p?.terminal && (p.helio || p.chrono);
+    this.duel?.setVisible(Boolean(duel));
     this.field.setVisible(Boolean(m));
-    if (m || helio) {
+    if (m || duel) {
       const camera = this.scene.cameras.main;
       // worldView is committed in Phaser's pre-render pass, which runs
       // after this update. Project from current scroll during rapid dashes.
@@ -250,7 +254,7 @@ export class TerminalBattleView {
         this.shape(h.shape, charge, h.fired, 0, blast);
       }
     }
-    if (helio) this.drawHelio(p, state.player, reduced);
+    if (duel) this.drawDuel(p, state.player, reduced, low);
     else if (p?.terminal) {
       for (const z of p.zones) {
         const timing = terminalZoneTime(z, p.elapsed);
@@ -265,22 +269,6 @@ export class TerminalBattleView {
               this.arrow(z.shape.x + Math.cos(angle) * r, z.shape.y + Math.sin(angle) * r, angle, 18, 0x95ddff, .94);
             }
           }
-        }
-      }
-      if (p.railExit) {
-        const { y, away, returned } = p.railExit;
-        const sign = returned ? -away : away;
-        if (returned) {
-          g.fillStyle(0x22c5ac, .17); g.fillRect(220, y - 53, 1480, 106);
-          g.lineStyle(3, 0x66ffe5, .85);
-          for (const edge of [-53, 53]) for (let x = 240; x < 1680; x += 75) {
-            g.lineBetween(x, y + edge, x + 44, y + edge);
-          }
-          this.label(890, y, '1번 통과 가능', '#8dffe7');
-        }
-        for (const x of [650, 1170]) for (const d of [0, 27]) {
-          this.arrow(x, y + away * (returned ? 28 + d : 87 + d), sign * Math.PI / 2,
-            20, returned ? 0x83ffe1 : 0xffe296, 1);
         }
       }
     }

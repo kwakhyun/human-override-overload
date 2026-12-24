@@ -25,13 +25,13 @@ test("beam sword loadout selects only its authored directional and unified skill
   const specs = [
     [
         "../public/assets/overload/quality-v3/aegis-sword-operative.png",
-        1024,
-        1024
+        512,
+        768
     ],
     [
         "../public/assets/overload/quality-v3/performance/aegis-sword-operative.png",
-        768,
-        768
+        384,
+        576
     ],
     [
         "../public/assets/overload/artcraft/combat/sword-fx.png",
@@ -44,16 +44,17 @@ test("beam sword loadout selects only its authored directional and unified skill
     assert.deepEqual(pngDimensions(bytes), [width, height], path);
     assert.equal(bytes[25], 6, `${path} must retain RGBA transparency`);
   }
-  assert.equal(sword.find((asset) => asset.key === manifest.ASSET_KEYS.playerSwordDirectionalAim).rows, 8);
+  const poses = sword.find((asset) => asset.key === manifest.ASSET_KEYS.playerSwordDirectionalAim);
+  assert.deepEqual([poses.columns,poses.rows],[4,6]);
 });
 
 test("BattleView uses weapon-specific hero poses and pooled quality-capped sword effects", async () => {
   const view = await readFile(new URL("../src/phaser/view/BattleView.ts", import.meta.url), "utf8");
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
-  assert.match(view, /entity\?\.mainWeaponId === "beam-sword"/);
+  assert.match(view, /entity\.mainWeaponId === "beam-sword"/);
   assert.match(view, /ASSET_KEYS\.playerSwordDirectionalAim/);
-  assert.match(view, /const rifleEquipped = entity\?\.characterId !== "mika" && entity\?\.mainWeaponId !== "beam-sword"/);
-  assert.match(view, /const muzzleVisible = rifleEquipped &&/);
+  assert.match(view, /const gunFlash = pose\.flash && kit !== 'mika' && kit !== 'sword'/);
+  assert.match(view, /\.setVisible\(gunFlash\)/);
   assert.match(view, /syncSwordEffectFx\(state, quality\)/);
   assert.match(view, /quality\.id === "performance" \? 6 : quality\.id === "cinematic" \? 16 : 10/);
   assert.match(view, /this\.swordEffectSprites\[visible\]/);

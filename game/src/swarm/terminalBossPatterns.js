@@ -1,5 +1,6 @@
 import { terminalShapeHits } from './terminalObjectives.js';
 import { beginHelio, advanceHelio, onHelioFire, finishHelio } from './helioTiming.js';
+import { beginChrono, advanceChrono, chronoContact, finishChrono } from './chronoTiming.js';
 
 export const TERMINAL_PATTERN_LABELS = Object.freeze({
   eclipseShelter: ['일식 심판', '피난 원으로 이동 · 근접 돌파 시 노출 연장'],
@@ -125,12 +126,20 @@ function arkPattern(type, boss, player, stage, cast, wave, pattern) {
       const sign = player.x < 960 ? 1 : -1;
       history.push({ x: player.x + sign * 245, y: player.y });
     }
+    // The return run detonates the newest position first. Numbers and
+    // recovery sites are both assigned after choosing the direction.
+    if (stage>=2 && boss.patternIndex%6===0) {
+      history.reverse();
+      pattern.reversed=true;
+      pattern.advice='역순 기폭 · 1번부터 이탈';
+    }
     history.forEach((p, i) => wave([circle(p.x, p.y, 115)], i * .55, 2.25, .62, 86));
   } else {
     const angle = Math.atan2(player.y - 540, player.x - 1050);
     for (let i = 0; i <= stage; i++) {
       const origin = 145 + i * 34;
-      const offset = [0, .55, -.12, .6][i] * (cast % 2 ? 1 : -1);
+      const turn=stage===1?[0,.55]:stage===2?[0,.72,-.18]:[0,.82,-.23,.85];
+      const offset = turn[i] * (cast % 2 ? 1 : -1) * (boss.patternIndex%6===5?-1:1);
       wave([{ kind: 'ring', x: 1050, y: 540, radius: origin, origin, width: 62,
         gap: angle + offset, gapWidth: .71 - .055 * stage, expand: 1100 }], i * 1.55, 2.05, 3.55, 80);
     }
@@ -204,6 +213,7 @@ export function beginTerminalBossPattern(state, emit) {
     beginHelio(pattern);
   } else if (['railBarrage', 'wakeMines', 'gravityWake'].includes(type)) {
     arkPattern(type, boss, player, stage, variant, wave, pattern);
+    beginChrono(pattern,boss,player);
   } else thronePattern(type, boss, player, stage, variant, wave, pattern);
   pattern.life = pattern.maxLife = pattern.duration;
   pattern.nextFireIn = pattern.zones[0].warning;
@@ -261,12 +271,14 @@ export function stepTerminalBossPattern(state, dt, damage, emit) {
       z.fired = true;
       if (z.order !== firedOrder) {
         onHelioFire(state,p,z,emit);
-        emit('bossPatternFire', { pattern: p.type, order: z.order, reflected:p.helio?.guardOrder === z.order });
+        emit('bossPatternFire', { pattern: p.type, order: z.order, reflected:p.helio?.guardOrder === z.order ||
+          (p.chrono?.target===z.order && z.shape.kind!=='ring') });
       }
       firedOrder = z.order;
     }
     moveZone(z.shape, timing.progress);
-    const guarded = p.helio?.guardOrder === z.order && p.elapsed < p.helio.guardUntil;
+    if(p.chrono)chronoContact(state,p,z,emit);
+    const guarded = (p.helio?.guardOrder === z.order && p.elapsed < p.helio.guardUntil) || p.chrono?.guardOrder===z.order;
     if (!guarded && !z.hit && terminalShapeHits(z.shape, state.player) && damage(z.damage, 'boss:' + p.type)) {
       // Multiple tiles or segments on the same beat count as one attack.
       for (const peer of p.zones) if (peer.order === z.order) peer.hit = true;
@@ -283,6 +295,7 @@ export function stepTerminalBossPattern(state, dt, damage, emit) {
     }
   }
   const c = p.counter;
+  if(p.chrono)advanceChrono(state,p,dt,emit);
   if (c) {
     if (p.hit) c.secured = false;
     if (!c.secured) {
@@ -299,12 +312,14 @@ export function stepTerminalBossPattern(state, dt, damage, emit) {
     boss.activePattern = null;
     // Count the reward only at resolution. A later hit on this cast or a
     // phase change can still interrupt a captured pocket.
-    boss.breach = !p.hit && !!c?.secured;
+    boss.breach = !p.hit && !!(c?.secured || p.chrono?.secured);
     if (boss.breach) state.stats.bossBreaches = (state.stats.bossBreaches || 0) + 1;
     boss.weakness = p.hit ? 1.8 : boss.breach ? 4.6 : 3.2;
     if (p.helio) finishHelio(state,p,emit);
+    if (p.chrono) finishChrono(state,p,emit);
     boss.patternCooldown = boss.weakness + .7;
     emit('objectiveCheckpoint', { text: p.hit ? '코어 노출 · 반격 기회'
+      : p.chrono?.secured ? '시간 역전 · 코어 노출 ' + boss.weakness.toFixed(1) + '초'
       : c?.secured ? '근접 돌파 성공 · 코어 노출 ' + boss.weakness.toFixed(1) + '초' : '완전 회피 · 코어 장시간 노출' });
   }
 }

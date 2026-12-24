@@ -40,7 +40,7 @@ function play(plan){
       stepSwarm(s,input,1/60); clearPressedInput(input);frames++;
       minHp=Math.min(minHp,s.player.hp/s.player.maxHp);
       for(const ev of drainSwarmEvents(s)){
-        if(plan.helio && bossAt!=null && ['bossPatternTelegraph','bossPatternFire','bossParrySuccess','bossRageWarning','bossRageBurst','bossRageCounter','playerHit','objectiveCheckpoint','bossStage','loss','win','helioOpening','helioEvade','helioReturn'].includes(ev.type)){
+        if((plan.helio||plan.chrono) && bossAt!=null && ['bossPatternTelegraph','bossPatternFire','bossParrySuccess','bossRageWarning','bossRageBurst','bossRageCounter','playerHit','objectiveCheckpoint','bossStage','loss','win','helioOpening','helioEvade','helioReturn','chronoOpening','chronoEvade','chronoRewind'].includes(ev.type)){
           beats.push({at:round(s.time-bossAt),event:ev.type,stage:s.boss.stage,pattern:ev.pattern||ev.source||ev.text,
             order:ev.order,perfect:ev.perfect,linked:ev.linked,hp:round(s.player.hp),remaining:round(s.boss.hp/s.boss.maxHp*100),
             x:round(s.player.x),y:round(s.player.y),dash:round(s.player.dashCooldown)});
@@ -71,7 +71,7 @@ function play(plan){
       field:round(bossAt??s.time),boss:bossAt===null?null:round(s.time-bossAt),remainingBoss:round(s.boss.hp/s.boss.maxHp*100),
       rank:launch.characterSkillRanks[launch.characterId],hp:round(100*s.player.hp/s.player.maxHp),low:round(minHp*100),
       damage:Math.round(s.stats.damageTaken),bossTaken:bossAt===null?null:Math.round(s.stats.damageTaken-bossDamage),kills:hud.kills,
-      duel:plan.helio?{beats,breaches:s.stats.bossBreaches,perfect:s.stats.perfectParries,rage:s.stats.rageCounters,
+      duel:plan.helio||plan.chrono?{beats,breaches:s.stats.bossBreaches,perfect:s.stats.perfectParries,rage:s.stats.rageCounters,charges:s.expedition.mission?.ark?.charges,
         hits:s.stats.bossPatternsHit,dodged:s.stats.bossPatternsDodged}:undefined,
       level:s.player.level,skills:s.stats.activeAbilityCasts,parries:s.stats.bossParries,bombs:s.stats.bossBombsDefused,rewards,relays,tags,combos};
     rows.push(record);
@@ -91,6 +91,11 @@ if(!isMainThread){
   const plans=[],records=[];
   const heroes=roster.split(',');
   for(const seed of seeds.split(',').map(Number)){
+    if(/^ark(-old|-dodge)?(-slow)?$/.test(mode)){
+      for(const hero of heroes)for(const fast of [false,true])plans.push({stage:8,hero,seed,fast,chrono:true,tactics:true,
+        arkLegacy:mode.includes('old'),arkDodge:mode.includes('dodge'),delayed:mode.endsWith('slow')});
+      continue;
+    }
     if(['helio','helio-slow','helio-legacy','helio-legacy-slow','helio-move','helio-move-slow'].includes(mode)){
       for(const hero of heroes)plans.push({stage:7,hero,seed,helio:true,tactics:true,legacy:mode.includes('legacy'),
         noParry:mode.includes('move'),delayed:mode.endsWith('slow')});

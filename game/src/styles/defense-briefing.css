@@ -1,0 +1,148 @@
+/* Match the campaign chart but retain doctrine colours and the three distinct fronts. */
+#fronts {
+  --air:#a9ebff; --rule:#cee8ff40; --honey:#ffca69;
+  --g:clamp(12px,1.9vh,34px);
+  position:fixed; inset:0; isolation:isolate; height:auto; width:auto; max-width:none; padding:6vh 5vw;
+  background:#041327; color:#fff; overflow-y:auto; display:grid;
+  grid-template-columns:minmax(300px,.92fr) minmax(0,1.88fr);
+  grid-template-rows:auto minmax(min-content,1fr); gap:var(--g) 5vw; align-items:center;
+}
+#fronts::before,#fronts::after {display:none;}
+#fronts .front-sky {
+  position:fixed; inset:0; width:100%;height:100%;object-fit:cover;opacity:.24;z-index:-1;
+  mask-image:linear-gradient(168deg,#000c,transparent 87%);
+}
+#fronts .fronts-heading {text-align:left;}
+#fronts .campaign-back {position:static;background:#061832d9; border:1px solid var(--rule); min-height:42px; padding:10px 12px;display:inline-flex; gap:8px;align-items:center; color:white;font-size:14px;}
+#fronts .campaign-back kbd {font-size:11px; opacity:.75;}
+#fronts .fronts-heading small {font:700 13px/1.2 var(--font-brand); color:var(--honey);letter-spacing:.17em;margin-left:14px;}
+#fronts .fronts-heading h1 {font:900 clamp(34px,3.45vw,86px)/1.15 var(--font-ui);letter-spacing:-.055em; margin:clamp(16px,4vh,62px) 0 12px;}
+#fronts .fronts-heading p {color:#dbebff;font:500 clamp(14px,1vw,20px)/1.65 var(--font-ui);word-break:keep-all;margin:0;}
+#fronts .fronts-doctrine {align-self:end;}
+#fronts .fronts-doctrine header {display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+#fronts .fronts-doctrine header strong {font-size:clamp(18px,1.42vw,31px);}
+#fronts .fronts-doctrine header span {color:#c6d9ee;font-size:13px;}
+#fronts .fronts-doctrine > div {display:grid; gap:calc(.62 * var(--g));}
+#fronts .fronts-doctrine button {
+  position:relative; display:flex; align-items:center; min-height:clamp(84px,12.6vh,182px); gap:16px; padding:12px 22px;
+  text-align:left; background:#051426bd; border:1px solid var(--rule); color:white;
+}
+#fronts .fronts-doctrine button:is(:hover,:focus-visible,.is-selected) {
+  border-color:var(--doctrine-accent); box-shadow:inset 4px 0 var(--doctrine-accent);
+  background:linear-gradient(110deg,color-mix(in srgb,var(--doctrine-accent) 19%,#051428),#0a1a2e);
+}
+#fronts .fronts-doctrine kbd {position:absolute;top:9px;right:10px;font:700 13px var(--font-brand); color:#cfe1f6;}
+#fronts .fronts-doctrine svg {flex:none;font-size:clamp(23px,2.15vw,54px);color:var(--doctrine-accent);}
+#fronts .fronts-doctrine button span {display:grid;gap:4px;}
+#fronts .fronts-doctrine button small {color:var(--doctrine-accent);font:700 clamp(11px,.85vw,17px)/1.1 var(--font-brand);letter-spacing:.11em;}
+#fronts .fronts-doctrine button b {font-size:clamp(17px,1.31vw,29px);line-height:1.24;}
+#fronts .fronts-doctrine button em {font:500 clamp(12px,.93vw,18px)/1.35 var(--font-ui);word-break:keep-all;color:#deebfa;}
+#fronts .fronts-list {display:grid; grid-column:2;grid-row:1/-1; height:100%; grid-template-rows:repeat(3,minmax(160px,1fr)); gap:var(--g);}
+#fronts .defense-stage-card {
+  --key:#72e0ff; --panel: #06192f;
+  position:relative; isolation:isolate; display:grid; grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto auto auto auto; gap:8px; align-items:center;align-content:center;
+  margin:0; padding:12px min(2vw,38px) 12px 43%; width:100%; min-height:0; height:100%;max-height:none;
+  background:var(--panel); color:white; border:1px solid #a4dbff55; border-radius:2px;
+  opacity:1; clip-path:none; overflow:hidden; filter:none; text-align:left;transform:none;transition:border-color .15s;
+}
+#fronts .defense-stage-card:nth-child(2){--key:#d5afff;--panel:#161734;}
+#fronts .defense-stage-card:nth-child(3){--key:#ffa797;--panel:#241421;}
+#fronts .defense-stage-card::before,#fronts .defense-stage-card::after {display:none;}
+#fronts .front-art {
+  position:absolute; inset:0 43% 0 0; z-index:-1; background:var(--defense-stage-art) 13% 50% / cover;
+  mask-image:linear-gradient(90deg,black 36%,transparent 98%);transition:transform .36s;
+}
+#fronts .defense-stage-card:is(:hover,:focus-visible):enabled {transform:none;border-color:var(--honey);}
+#fronts .defense-stage-card:is(:hover,:focus-visible):enabled .front-art {transform:scale(1.045);}
+#fronts .defense-stage-card.is-locked .front-art {filter:saturate(.58) brightness(.76);}
+#fronts .defense-stage-card-top {
+  position:absolute;grid-area:auto;top:12px;left:13px;display:flex;align-items:center;gap:8px;background:#041022df;border-left:3px solid var(--key);
+  padding:4px 11px; color:var(--key);font:700 clamp(16px,1.26vw,24px)/1.15 var(--font-brand);letter-spacing:.02em;
+}
+#fronts .defense-stage-card-top span {font:700 12px var(--font-ui);color:#fff;}
+#fronts .front-title {grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;}
+#fronts .front-title b {font-size:clamp(20px,1.85vw,40px);letter-spacing:-.05em;line-height:1.15;}
+#fronts .front-title span {font:700 12px var(--font-brand);color:var(--key);letter-spacing:.06em;}
+#fronts .front-stats {display:flex;gap:clamp(10px,1.1vw,22px);grid-column:1/-1;color:#d3e7ff;font-size:clamp(12px,.95vw,18px);}
+#fronts .front-stats b {margin-left:3px;color:white;font:700 clamp(19px,1.45vw,30px)/1 var(--font-brand);}
+#fronts .front-stats b[data-boost=true] {color:var(--honey);}
+#fronts .front-risk {grid-column:1/-1;color:var(--key);font-size:clamp(12px,.95vw,18px);line-height:1.35;word-break:keep-all;}
+#fronts .front-prizes {font-size:clamp(12px,.85vw,16px);color:#cbdcef;word-break:keep-all;}
+#fronts .front-status {display:inline-flex;gap:8px;align-items:center;padding:9px 13px;background:var(--honey); color:#061326;font-size:clamp(13px,.96vw,20px);font-weight:800;}
+#fronts .is-locked .front-status {color:#dce8fa;background:#c4d8ff14;}
+#fronts .front-status svg {font-size:1.15em;flex-shrink:0;}
+@media (max-width:1250px) {
+  #fronts {padding:4vh 3vw; column-gap:3vw;grid-template-columns:minmax(263px,.86fr) 1.9fr;}
+  #fronts .fronts-doctrine button {gap:10px;padding:12px;}
+  #fronts .defense-stage-card {padding-left:39%;gap:7px;}
+  #fronts .front-title span {display:none;}
+  #fronts .front-status {padding:8px;}
+}
+@media (max-width:1030px), (max-height:615px) {
+  #fronts {--g:10px;}
+  #fronts .fronts-heading h1 {margin-top:18px;font-size:30px;}
+  #fronts .fronts-doctrine button {min-height:76px;}
+  #fronts .fronts-doctrine button small, #fronts .fronts-doctrine kbd, #fronts .fronts-heading small,
+  #fronts .front-prizes,#fronts .front-risk span {display:none;}
+  #fronts .front-status {grid-column:1/-1;justify-self:start; padding:6px 9px;}
+  #fronts .fronts-list {grid-template-rows:repeat(3,minmax(140px,1fr));}
+}
+@media (max-aspect-ratio:11/10), (max-width:760px) and (min-height:481px) {
+  #fronts {display:flex; flex-direction:column; align-items:stretch; gap:2vh; padding:max(16px,env(safe-area-inset-top)) 4vw max(16px,env(safe-area-inset-bottom));}
+  #fronts .fronts-heading {display:flex;justify-content:space-between;align-items:center;}
+  #fronts .fronts-heading h1 {font-size:clamp(22px,4vw,36px); margin:0;}
+  #fronts .fronts-heading p, #fronts .campaign-back kbd,#fronts .fronts-heading small {display:none;}
+  #fronts .fronts-doctrine {align-self:stretch;}
+  #fronts .fronts-doctrine header {margin:0 0 9px;}
+  #fronts .fronts-doctrine > div {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
+  #fronts .fronts-doctrine button {flex-direction:column;justify-content:center; gap:6px; padding:10px 5px;text-align:center;}
+  #fronts .fronts-doctrine button b {font-size:clamp(14px,2.4vw,22px);}
+  #fronts .fronts-doctrine button em {font-size:clamp(11px,1.85vw,14px);}
+  #fronts .fronts-list {flex:1; min-height:390px;grid-template-rows:repeat(3,minmax(124px,1fr));}
+  #fronts .defense-stage-card {padding:8px 9px 8px 40%;gap:6px;}
+  #fronts .front-title b {font-size:clamp(17px,3vw,28px);}
+  #fronts .defense-stage-card-top {left:7px;top:7px;gap:4px;padding:4px 8px;}
+  #fronts .defense-stage-card-top span {font-size:10px;}
+  #fronts .front-stats {gap:9px;font-size:12px;}
+  #fronts .front-stats b {margin-left:0;font-size:16px;}
+  #fronts .front-status {font-size:12px;}
+}
+@media (max-height:530px) and (orientation:landscape) {
+  #fronts {grid-template-columns:minmax(210px,31%) 1fr;grid-template-rows:auto 1fr;gap:10px 2.4vw;padding:3vh 2.5vw;}
+  #fronts .fronts-heading {display:flex;align-items:center;gap:12px;}
+  #fronts .campaign-back {font-size:12px;padding:6px 8px;min-height:34px;}
+  #fronts .campaign-back kbd,#fronts .fronts-doctrine header span,#fronts .fronts-heading p,#fronts .front-title span {display:none;}
+  #fronts .fronts-heading h1 {font-size:clamp(17px,2.3vw,28px);margin:0;}
+  #fronts .fronts-doctrine {align-self:stretch;display:flex;flex-direction:column;justify-content:center;}
+  #fronts .fronts-doctrine header {margin-bottom:7px;}
+  #fronts .fronts-doctrine header strong {font-size:14px;}
+  #fronts .fronts-doctrine button {min-height:clamp(60px,21vh,112px);padding:5px 10px;}
+  #fronts .fronts-doctrine button b {font-size:14px;}
+  #fronts .fronts-doctrine button em {font-size:11px;}
+  #fronts .fronts-list {grid-template-rows:repeat(3,minmax(88px,1fr));gap:7px;}
+  #fronts .defense-stage-card {padding:4px 10px 4px 36%;grid-template-rows:auto auto auto; gap:4px;}
+  #fronts .defense-stage-card-top {top:6px;left:6px;font-size:13px;padding:4px 8px;}
+  #fronts .front-title b {font-size:17px;}
+  #fronts .front-risk {font-size:11px;}
+  #fronts .front-status {grid-column:2;grid-row:1/4;font-size:12px;max-width:116px;word-break:keep-all;line-height:1.45;}
+  #fronts .front-stats,#fronts .front-risk,#fronts .front-title {grid-column:1;}
+  #fronts .front-stats {font-size:11px;gap:6px;}
+  #fronts .front-stats b {font-size:15px;margin-left:0;}
+}
+@media (max-height:690px) and (orientation:portrait) {
+  #fronts {gap:10px;}
+  #fronts .fronts-doctrine button {padding:6px 3px;}
+  #fronts .fronts-doctrine svg {font-size:18px;}
+  #fronts .fronts-list {min-height:364px;grid-template-rows:repeat(3,minmax(115px,1fr));gap:8px;}
+  #fronts .defense-stage-card {padding:6px 7px 6px 37%;gap:4px;}
+}
+@media (max-width:740px) and (orientation:landscape) {
+  #fronts .front-status {position:absolute;grid-area:auto;left:6px;bottom:6px;font-size:0;gap:0;padding:4px;}
+  #fronts .front-status svg {font-size:14px;}
+  #fronts .is-locked .front-status {background:#061730d9;}
+  #fronts .front-title, #fronts .front-stats, #fronts .front-risk {grid-column:1/-1;}
+  #fronts .is-locked .front-art {filter:saturate(.45) brightness(.58);}
+  #fronts .defense-stage-card:not(.is-locked) {border-color:var(--honey);}
+}
+@media (prefers-reduced-motion:reduce) {#fronts .front-art {transition:none;}}

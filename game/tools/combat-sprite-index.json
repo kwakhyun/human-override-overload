@@ -133,33 +133,33 @@
   },
   {
     "id": "aegis-operative",
-    "columns": 8,
-    "rows": 8,
-    "version": "354fd16943e629e7"
+    "columns": 4,
+    "rows": 6,
+    "version": "a8e0e7ab9647c27e"
   },
   {
     "id": "aegis-sword-operative",
-    "columns": 8,
-    "rows": 8,
-    "version": "e982b4e9cddf2afa"
+    "columns": 4,
+    "rows": 6,
+    "version": "ca199987c81b5e88"
   },
   {
     "id": "vesper-operative",
-    "columns": 8,
-    "rows": 8,
-    "version": "821bae9219911551"
+    "columns": 4,
+    "rows": 6,
+    "version": "a2480b2224b2c832"
   },
   {
     "id": "nox-operative",
-    "columns": 8,
-    "rows": 8,
-    "version": "c8726f662988b667"
+    "columns": 4,
+    "rows": 6,
+    "version": "b48dd3fffeb7bc6e"
   },
   {
     "id": "mika-operative",
-    "columns": 8,
-    "rows": 8,
-    "version": "86354ea241dac015"
+    "columns": 4,
+    "rows": 6,
+    "version": "fce20901435c756d"
   },
   {
     "id": "regional-patterns",

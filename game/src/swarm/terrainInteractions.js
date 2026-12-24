@@ -204,10 +204,14 @@ function updateMissionTerrain(state, dt, damageEnemy, emit) {
     t.marker = target;
   } else if (m.kind === 'escort') {
     const ark = m.ark;
-    const canShield = m.route === 'safe' && !m.vanguard?.shield;
-    if ((!m.route && m.checkpoint === 1) || t.repairedAt === m.checkpoint || (ark.hp >= ark.maxHp && !canShield)) {
+    const maintenance = m.route === 'safe';
+    const canShield = maintenance && !m.vanguard?.shield;
+    const canLink = maintenance && (ark.charges || 0) < 3;
+    if ((!m.route && m.checkpoint === 1) || t.repairedAt === m.checkpoint || m.vanguard?.linkTime > 0 ||
+      (ark.hp >= ark.maxHp && !canShield && !canLink)) {
       t.marker = null;
       t.repairTime = 0;
+      t.rejoinTime = 0;
       return;
     }
     // The support position moves with the stern and stays inside escort range.
@@ -215,13 +219,19 @@ function updateMissionTerrain(state, dt, damageEnemy, emit) {
     pad.x = ark.x - 156;
     pad.y = ark.y + 105;
     t.marker = pad;
-    t.repairTime = inRange(p, pad, pad.radius) ? t.repairTime + dt : 0;
-    if (t.repairTime >= 1.2) {
+    const inside = inRange(p, pad, pad.radius);
+    if (!inside && t.rejoinTime > 0) {
+      if (!m.vanguard?.regroup) t.rejoinTime = Math.max(0, t.rejoinTime - dt);
+      return;
+    }
+    t.rejoinTime = 0;
+    t.repairTime = inside ? t.repairTime + dt : 0;
+    if (t.repairTime >= 1.2 - 1e-8) {
       t.repairedAt = m.checkpoint;
       const hp = Math.min(32, ark.maxHp - ark.hp);
       ark.hp += hp;
       trail(state, ark, t.color, 165);
-      notice(state, emit, 'repair', canShield ? '후미 정비 · 방호막 충전' : '후미 정비 · 방주 내구도 +' + Math.ceil(hp), ark);
+      notice(state, emit, 'repair', canLink ? '후미 정비 · 선두로 이동' : canShield ? '후미 정비 · 방호막 충전' : '후미 정비 · 방주 내구도 +' + Math.ceil(hp), ark);
       t.marker = null;
       t.repairTime = 0;
     }

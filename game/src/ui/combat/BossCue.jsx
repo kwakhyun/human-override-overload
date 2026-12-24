@@ -23,6 +23,12 @@ export function BossCue({ boss }) {
       '--beat': percent(ratio), '--reflect': percent((cue.parryStart || 0) / duration),
       '--perfect': percent((cue.perfectStart || 0) / duration),
     }}><i /></footer>}
+    {boss.arkCharges!=null && <div className="helio-status">
+      <b aria-label={`호송 충전 ${boss.arkCharges}개`}>{boss.arkRoute==='fast'?'추진':'정비'} {Array.from({length:3},(_,i)=>
+        <i data-lit={i<boss.arkCharges} key={i}/>)}</b>
+      <span>{cue.status || (cue.optional ? '분노 탄막 · 이동 또는 패링' :
+        phase==='shift' ? '다음 공격 준비' : cue.returnHint || (duration>0?'코어 집중 공격':'1번 선로 이탈 후 복귀'))}</span>
+    </div>}
     {boss.relayCharges!=null && <div className="helio-status">
       <b aria-label={`중계 충전 ${boss.relayCharges}개`}>중계 {Array.from({length:3},(_,i)=>
         <i data-lit={i<boss.relayCharges} key={i}/>)}</b>

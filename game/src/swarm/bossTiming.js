@@ -73,6 +73,41 @@ function helioCue(p, player) {
   };
 }
 
+function chronoCue(p) {
+  const h=p.chrono;
+  const open=h.threatened && h.phase==='warning' && !h.spent && !h.queued;
+  const ready=open && h.remaining<=h.parryStart+1e-6;
+  const perfect=ready && h.remaining<=h.perfectStart+1e-6;
+  const crossing=p.zones.some(z=>z.inGap&&!z.crossed&&!z.clipped);
+  const rail=p.railExit;
+  let advice=rail
+    ? rail.returned ? !p.hit && !h.secured && h.departed ? '1번 선로 복귀 · 0.4초' : '청록 선로에서 대기'
+      : (rail.away>0?'아래':'위')+'로 이탈 · 청록색에 복귀'
+    : p.type==='wakeMines'
+      ? h.goal && !p.hit && !h.secured ? '잔향 회수 · 0.4초 유지' : p.reversed?'역순 기폭 · 1번부터 이탈':'번호 순서대로 폭발 · 원 밖으로'
+      : crossing?'파문 통과 중 · 틈 유지':h.phase==='active'?'지나간 파문 안쪽 유지':'밝은 틈으로 이동';
+  if(h.queued)advice=h.perfect?'정밀 반사 준비':'이번 차수 반사 준비';
+  else if(perfect)advice='지금 패링 · 대시 회복';
+  else if(ready)advice='패링 또는 대시로 회피';
+  else if(open && h.earlyUntil>p.elapsed)advice='아직 일러요 · 파란 신호에 재입력';
+  else if(h.danger)advice='피격 범위 이탈';
+  else if(h.blocker)advice=h.blocker.order+'번 우회 · 폭발 후 회수';
+  else if(p.type==='wakeMines' && !h.active && h.phase==='active' && (p.hit || h.secured))advice='폭발 종료 · 반격 준비';
+  let status=p.hit?'역전 실패 · 후속타 회피':h.secured?'역전 확보 · 무피격 유지':
+    h.hold>0?'역전 '+Math.floor(h.hold/h.required*100)+'%':
+    p.type==='gravityWake'?'틈 통과 '+h.passes+'/2 · 도달 기준':
+    rail?.returned && !h.departed?'이탈 실패 · 다음 기회':
+    h.spent?'반사 사용 · 후속타 회피':h.queued?'반사 예약':h.active?'앞 공격 지속 중':'위험할 때 패링 1회';
+  if(h.active && h.phase==='warning' && h.danger)status='앞 공격 지속 · 다음 '+h.order+'번';
+  if(h.goal && !h.secured && !p.hit && h.hold===0){
+    const left=p.duration-p.elapsed;
+    status=left<h.required?'회수 종료 · 반격 준비':'회수 시간 '+(Math.ceil(left*10)/10).toFixed(1)+'초';
+  }
+  return {chrono:true,name:p.label,advice,status,phase:perfect?'perfect':ready?'parry':h.queued?'reflected':h.phase,
+    step:[h.order,p.steps],life:h.remaining,duration:Math.max(h.duration,h.remaining),
+    parryStart:open?h.parryStart:0,perfectStart:open?h.perfectStart:0,optional:open};
+}
+
 export function bossCue(boss, player) {
   if (!boss.active || boss.dead || boss.bombSequence) return null;
   const p = boss.activePattern;
@@ -93,7 +128,12 @@ export function bossCue(boss, player) {
     const life = Math.max(boss.weakness, boss.groggy);
     const returnSkill = player.mainWeaponId==='beam-sword' ? '유령 참격' :
       player.characterId==='mika' ? '쌍성 질주' : player.characterId==='vesper' ? '벡터 스텝' : '';
-    const returnHint = boss.relayCharges!=null && returnSkill ? '후퇴 + '+returnSkill+' · 반격 복귀' : '';
+    const returnHint = (boss.relayCharges!=null || boss.arkRoute) && returnSkill ? '후퇴 + '+returnSkill+' · 반격 복귀' : '';
+    if (boss.chronoOpening && !boss.groggy) {
+      const {linked,precise,rewind,route}=boss.chronoOpening;
+      return {name:rewind?'시간 역전':precise?'정밀 반격':'코어 노출',phase:'open',life,duration:boss.exposureDuration,returnHint,
+        advice:linked?(route==='fast'?'피해 ×2 · 노출 +0.7초':'피해 ×2 · 기술 −2초'):'집중 공격 · 피해 ×2'};
+    }
     if (boss.helioOpening && !boss.groggy) {
       const {precise,linked}=boss.helioOpening;
       return {name:boss.breach?'근접 돌파':precise?'정밀 반격':'코어 노출', phase:'open',
@@ -106,6 +146,10 @@ export function bossCue(boss, player) {
     };
   }
   if (p?.helio) return helioCue(p,player);
+  if (p?.chrono) return chronoCue(p);
+  if (!p && boss.arkCharges!=null && boss.patternIndex===0) {
+    return {name:'방주 도킹',advice:boss.arkRoute==='fast'?'역전 시 코어 노출 연장':'역전 시 기술 재사용 단축',life:0,duration:0,phase:'open'};
+  }
   if (!p && boss.relayCharges!=null && boss.patternIndex===0) {
     return {name:'중계 동기화',advice:'조율 방전 2회당 반격 충전 1개',phase:'open',life:0,duration:0};
   }

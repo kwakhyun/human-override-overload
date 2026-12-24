@@ -68,7 +68,7 @@ try {
         await click('.ability-guide-next');
         await shot('guide');
         await click('.ability-guide-next');
-        await click('.departure-skip');
+        assert.equal(await page.locator('.sortie-cinematic video').count(), 0);
         await page.locator('.combat-runtime-shell.is-live').waitFor({timeout:60000});
         await wait('.narrative-panel');
         for (let line = 0; line < 12 && await page.locator('.narrative-panel').count(); line++) {

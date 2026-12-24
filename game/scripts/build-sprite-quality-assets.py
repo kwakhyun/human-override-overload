@@ -214,6 +214,9 @@ def main():
     (qa/'packing-report.json').write_text(json.dumps(reports, indent=2), encoding='utf-8')
     review = ROOT/'tools/combat-sprite-index.json'
     review.parent.mkdir(parents=True,exist_ok=True)
+    # Crew profiles are packed together by pack-crew-art.mjs. They share
+    # the review gallery, but never enter the legacy resize jobs.
+    jobs += json.loads((ROOT / 'scripts/crew-motion-recipes.json').read_text(encoding='utf-8'))
     review.write_text(json.dumps([dict(id=j['id'],columns=j['columns'],rows=j['rows'],
         version=hashlib.sha256((OUT/(j['id']+'.png')).read_bytes()).hexdigest()[:16])
         for j in jobs],indent=2),encoding='utf-8')

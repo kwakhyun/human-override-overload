@@ -19,9 +19,10 @@ export function installRelayReader() {
       if(e.type==='bossPatternTelegraph')casts.add(e.pattern);
       if(e.type==='bossParrySuccess')pending=e.perfect?'perfect-parry':'parry';
       if(e.type==='bossRageCounter')pending=e.perfect?'perfect-rage':'rage-counter';
-      if(e.type==='helioEvade')pending='precision-evade';
+      if(e.type==='helioEvade'||e.type==='chronoEvade')pending='precision-evade';
+      if(e.type==='chronoRewind')pending='rewind-'+e.pattern;
       if(e.type==='playerHit'&&entry&&!firstHit)firstHit=profile();
-      if(/^(boss|helio|scenario|midBoss|missionSignal|objectiveCheckpoint|rewardChosen|manualAbilityActivated|playerHit|perfectDodge|loss|win)/.test(e.type)){
+      if(/^(boss|helio|chrono|scenario|midBoss|missionSignal|objectiveCheckpoint|rewardChosen|manualAbilityActivated|playerHit|perfectDodge|loss|win)/.test(e.type)){
         const data=Object.fromEntries(Object.entries(e).filter(([,v])=>['number','string','boolean'].includes(typeof v)));
         log.push({...profile(),...data,playerHp:s.player.hp});
       }
@@ -35,7 +36,9 @@ export function installRelayReader() {
       if(initial.narrativePaused)return 'boss-dialogue';
       if(p?.counter?.secured)secured.add(b.patternIndex);
       if(pending){const shot=pending; pending=''; return shot;}
-      const h=p?.helio;
+      const h=p?.chrono||p?.helio;
+      if(h?.blocker && h.goal)return 'mine-detour';
+      if(h?.blocker)return 'mine-forecast';
       const timer=b.parryWindow||b.rageWarning;
       const left=h?.phase==='warning'?h.remaining:timer?.life;
       if(h?.spent && h.order>1 && h.phase==='warning')return 'followup-'+p.type;
@@ -51,7 +54,7 @@ export function installRelayReader() {
     },
     capture(shot) {
       const b=s.boss;
-      screenshots.push({...profile(),shot,remaining:b.activePattern?.helio?.remaining??b.parryWindow?.life??b.rageWarning?.life});
+      screenshots.push({...profile(),shot,remaining:b.activePattern?.chrono?.remaining??b.activePattern?.helio?.remaining??b.parryWindow?.life??b.rageWarning?.life});
     },
     result() {
       const b=s.boss, stats=s.stats;

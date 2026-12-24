@@ -1,0 +1,61 @@
+{
+  "tool": "OpenAI built-in image_gen",
+  "transparent_background": true,
+  "layout": {
+    "columns": 4,
+    "rows": [
+      "idle",
+      "run",
+      "attack",
+      "cast",
+      "up",
+      "down"
+    ],
+    "cellPixels": {
+      "full": 128,
+      "performance": 96
+    }
+  },
+  "referenceA": "public/assets/overload/quality-v3/yuna-operative.png",
+  "referenceB": "reference/source-assets/overload/action-crew/legacy/performance/{id}-operative.png",
+  "source": "reference/source-assets/overload/action-crew/{id}.png",
+  "runtime": [
+    "public/assets/overload/quality-v3/{id}-operative.png",
+    "public/assets/overload/quality-v3/performance/{id}-operative.png"
+  ],
+  "regenerate": "node scripts/pack-crew-art.mjs",
+  "verify": [
+    "node scripts/pack-crew-art.mjs --check",
+    "node --test tests/crew-animation.test.mjs",
+    "node scripts/verify-crew-motion.mjs"
+  ],
+  "referenceNote": "Private source sheets and runtime images are preserved locally. To run the offline packer install sharp locally or set SHARP_PATH. The browser check expects a running dev server at BALANCE_URL, default http://127.0.0.1:4181/.",
+  "promptPrefix": "Role: production 2D GAME ACTION SPRITE SHEET. Reference A (first image of a white-jacket teal haired riflewoman) is strictly the layout, camera, scale and hand-pixelled style to match. Reference B (second image) is strictly the character, outfit and weapon design to keep. Repaint all poses for reference B in the polished expressive pixel art of A. Absolutely NO copying of the teal hair or orange outfit from A. Exact TALL 2:3 portrait layout, 4 columns by 6 rows, twenty-four isolated, evenly spaced cells, true alpha transparent canvas. One complete, same-size adult anime action chibi character per slot including feet and weapon, centered with quiet 9 percent gutters at every edge, fixed feet baseline. No borders, lines, particles, text or ground shadows. High contrast, rim lighting, large lively eyes, deliberate black pixel clusters and sharp highlights. All face toward screen RIGHT, no left-facing sprites.\nDesign of reference B: ",
+  "suffixes": [
+    {
+      "id": "aegis",
+      "generated": "exec-31746094-22af-40f9-aaee-03ae9ef0e94b.png",
+      "prompt": "AEGIS. Silver-white long flowing hair, side bangs, black star visor hair ornament, icy blue eyes, black tactical armored bodysuit and split white coat tails, indigo armor accents, black and azure short pulse rifle with bright cyan muzzle. \nActions tightly following layout A, 4 frames each. Row one stand alert and blink with rifle horizontal. Row two run cycle moving right with clearly opposing leg poses, airborne mid-strides, long silver hair flying behind. Row three fire at shoulder height right, aim then kick up barrel then recover. Row four cast EMP with raised glowing blue left palm while rifle lowered in right hand, hand opening out. Row five fire diagonally up-right with back three quarters showing and raised rifle. Row six fire diagonally down-right with face visible and rifle descending. Keep the poses dynamic but sizes consistent. Draw only the sprites without any environment or glow outside weapon tips."
+    },
+    {
+      "id": "aegis-sword",
+      "generated": "exec-ef32c580-5e20-436e-a5cc-064129343589.png",
+      "prompt": "AEGIS. Silver-white long flowing hair, black star visor hair clip, ice-blue eyes, black tactical armored bodysuit with split white coat tails, indigo armor accents. ONE straight blue-white luminous longsword with black metal hilt, NO guns. \nActions with four poses per row. Row one stand holding sword at downward slant. Row two sprint with legs alternating, sword back, flying coat. Row three 4-frame powerful slash sequence on same horizontal plane, prep overhead, lunge and slash to right, follow through blade low to right and return to guard. Row four channel a special skill, sword raised up with free hand pointing forward, end in right-pointing stab deep lunge. Row five back three-quarter view uppercut sword swing toward top right. Row six facing viewer three quarters to right, downward cleave ending sword diagonal down-right. Keep blade readable, cyan energy only along sword blade. No effect trails, no flash beyond blade."
+    },
+    {
+      "id": "mika",
+      "generated": "exec-60d7da79-b3bf-46d2-a6b6-c34499099829.png",
+      "prompt": "MIKA. Rose-pink long hair gathered in high flowing twin tails, jet-black star hair clips above ears, warm rose eyes, black tactical short jacket and black leggings with coral and gold details. Weapon is a PAIR OF CHAKRAM THROWING RINGS, one small pink-gold glowing metal circle in one hand, one turquoise in the other, no guns, no sword. \nAction strips, four frames per row. Row one idle slight bobs, facing right with one circular weapon each side. Row two sprint to the right with flowing hair trails and clearly alternating legs, brings rings behind her. Row three throw pink ring forward in 4 stages, draw arm back, wind up, swing, release. Row four cast dual spinning ring skill, both arms high then wide, extend both forward. Row five seen from behind aims chakrams up-right. Row six front three quarters throwing down-right. Pose silhouettes clear at tiny scale. No floating effects outside each weapon."
+    },
+    {
+      "id": "vesper",
+      "generated": "exec-22b55f21-90ad-444e-887d-1f859a115eaf.png",
+      "prompt": "VESPER. Short, neat champagne-blond bob, jet-black star hair pin at temple, golden eyes, navy-black futuristic military armor, majestic flowing black cloak with yellow outline and wine-red lining, gold-trimmed long black sniper railgun with gold barrel and scope. \nAll face right. Four frames per row. Row one breathe while standing with rifle forward. Row two running cycle, widely alternating feet, cloak trailing behind. Row three high power rifle recoil, brace, kick barrel up, eject, restore. Row four special skill sniper kneels on one knee in 4 stages, levelling the railgun forwards while coat fans out behind. Row five back three quarter view aiming up-right. Row six seen from front three quarters aiming down-right. Isolate sprites completely. No large muzzle flashes."
+    },
+    {
+      "id": "nox",
+      "generated": "exec-658082f2-8a5c-438b-822b-927603418f08.png",
+      "prompt": "NOX. Long flowing midnight blue-black hair, black star hair ornament with tiny silver metal pins, bright crimson-red eyes, dark graphite power armor with scarlet inset lights and a split navy-black cape, compact black assault cannon with scarlet core and scarlet barrel rails, bright cold rim shine for readability against dark ground.\nAll face right. Each row four action poses. Row one idle breath with alert gun, blinking. Row two sprint with flying cape, wide alternating legs. Row three burst fire on horizontal axis right, tight brace then strong kickback, barrel up, return. Row four special skill casting red-black gravity orb by outstretching left arm, gun lowered in right, pull fingers into fist. Row five aiming up-right, visible back to viewer. Row six front three quarters, aiming down-right. No large muzzle flashes or effects outside sprites."
+    }
+  ]
+}

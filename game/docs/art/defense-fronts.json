@@ -1,0 +1,27 @@
+{
+  "provider": "OpenAI built-in image generation",
+  "modelVersion": "Unreported by tool",
+  "format": "WebP",
+  "quality": 86,
+  "sharedPrompt": "A single stunning cinematic 16:9 wide landscape, premium hand-painted sci-fi anime environment key visual for an original Korean action RPG. Sophisticated theatrical anime background art with carefully designed silhouettes, incredibly precise hard-surface shapes, confident brush edges, warm highlights against cold shadows, subtle atmospheric depth, layered clouds, tiny glimmers, and a very strong readable focal point. Genuinely expansive sense of scale. Crisp, colorful and art-directed, no photographic textures, no plastic 3D render, no grunge or exaggerated lens flares. Full-bleed illustration ONLY. Absolutely NO UI, numbers, map symbols, text, labels, typography, watermarks, framing, graphics, signatures, portraits or humans. ",
+  "images": [
+    {
+      "id": "haven-perimeter",
+      "path": "public/assets/overload/defense/fronts/haven-perimeter.webp",
+      "source": "reference/nightjar-operations/haven-perimeter.png",
+      "prompt": "The HAVEN perimeter under siege. Dramatic elevated side view from the city ramparts at blue hour over a winding highway. Foreground left big chunky white high-tech twin-barrel automated cannon turret on a dark armored rotating base carrying illuminated cyan stripes, in action, bright yellow-white muzzle flash firing tracer rounds to the right over a low skyline, squadrons of tiny black winged drones racing inbound. Towering cyan energy shield and city of angular steel and glass behind. Cool sky-blue and orange. Put the turret entirely within the LEFT third of canvas with its barrel at half height. Cinematically sharp, readable even when cropped to an extremely wide low banner across the middle. No humans or cockpit."
+    },
+    {
+      "id": "relay-blackout",
+      "path": "public/assets/overload/defense/fronts/relay-blackout.webp",
+      "source": "reference/nightjar-operations/relay-blackout.png",
+      "prompt": "Blackout at the covert relay base, just after dusk. In the LEFT THIRD of the scene a huge triangular array of angular dark metallic conductors with luminous violet magnetic rings fires a crackling forked violet electric arc at a wave of tiny mechanical flying enemies in the distance on the right. Enormous crooked relay dishes in the distance emerging from storm clouds and layers of jagged misty hills. Subdued purple fog over dark valleys, bright amethyst and blue rim lighting on the weapon, moody and dramatic. Readable in an extremely wide banner cropped through middle of landscape, main gun on left third at mid height."
+    },
+    {
+      "id": "sovereign-night-siege",
+      "path": "public/assets/overload/defense/fronts/sovereign-night-siege.webp",
+      "source": "reference/nightjar-operations/sovereign-night-siege.png",
+      "prompt": "Burning crimson night siege. Low-angle dynamic close-up of a truly colossal unmanned six-legged armored siege walker approaching the viewer from LEFT, dark gunmetal plating, broad red horizontal visor, hexagonal shoulder mounted incandescent artillery battery and two long heavy rail guns. Its huge torso entirely in the LEFT third at mid height in a powerful three-quarter view. Tiny machinery and ground defenses in foreground give scale. Rockets arc right to left over a distant burning city, red sparks rain from a dark crimson sky, far structures catching fire. Sombre vermilion and amber illumination. Readable even when cropped to an extremely wide low banner through the middle. No people."
+    }
+  ]
+}

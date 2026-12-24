@@ -8,33 +8,24 @@ import {
   Crosshair,
   FastForward,
   HouseLine,
-  Lightning,
   Pause,
   Play,
   Pulse,
-  Robot,
-  ShieldChevron,
   ShieldStar,
   Sparkle,
   Target,
   Trash,
-  Warning,
 } from "@phosphor-icons/react";
-import { DEFENSE_TOWER_DEFINITIONS, getDefenseStage } from "../../defense/content.js";
+import { BOOST_COST, DEFENSE_TOWER_DEFINITIONS, getDefenseStage } from "../../defense/content.js";
+import { protocolOptions } from "../../defense/operations.js";
+import "./garrison.css";
 import { useDialogFocusTrap } from "../useDialogFocusTrap.js";
-
-const DEFENSE_TOWER_ICONS = Object.freeze({
-  pulseSentry: Target,
-  arcRelay: Lightning,
-  skyfireBattery: Robot,
-  aegisBastion: ShieldChevron,
-});
 
 const DEFENSE_GUIDE_STEPS = Object.freeze([
   Object.freeze({ target: "core", kicker: "01 · 방어 목표", title: "헤이븐 방벽을 지키세요", description: "세 침투로의 적이 중앙 추론핵에 도달하면 방벽이 손상됩니다. 상단 내구도가 0이 되면 작전 실패입니다." }),
-  Object.freeze({ target: "field", kicker: "02 · 화망 설계", title: "패드를 선택해 사거리와 축선을 확인하세요", description: "선택한 포대의 사거리와 현재 표적이 전장에 표시됩니다. 선두·강적·밀집 우선순위를 바꿔 같은 배치에서도 전술을 조정할 수 있습니다." }),
-  Object.freeze({ target: "palette", kicker: "03 · 체계 조합", title: "네 체계의 역할을 조합하세요", description: "센트리 단일 화력, 릴레이 연쇄 제압, 스카이파이어 범위 폭격, 바스티온 감속을 조합하고 2단계부터 전문화를 선택하세요." }),
-  Object.freeze({ target: "wave", kicker: "04 · 지휘 개입", title: "웨이브 정보와 전술 명령을 활용하세요", description: "조기 호출 현상금과 다음 적 구성을 확인하세요. Q·W·E 전술 명령, T 표적 우선순위, S 판매, F 2배속으로 전황에 직접 개입합니다." }),
+  Object.freeze({ target: "field", kicker: "02 · 화망 설계", title: "04번과 06번에서 세 길을 잇습니다", description: "첫 방어선은 04번 패드가 선택돼 있습니다. 펄스 포탑을 지은 뒤 06번을 눌러 반대쪽도 지키세요. 첫 공세 전에는 철거해도 비용이 모두 돌아옵니다." }),
+  Object.freeze({ target: "palette", kicker: "03 · 체계 조합", title: "강화하고, 전문화를 고르세요", description: "선두는 펄스, 밀집한 적은 전격과 포격으로 막으세요. 포탑을 눌러 2단계로 올리면 전문화를 고를 수 있습니다. 두 공세마다 지휘 기술도 얻습니다." }),
+  Object.freeze({ target: "wave", kicker: "04 · 지휘 개입", title: "적을 눌러 집중 사격하세요", description: "사선이 보일 때 적을 집중 공격해 충전을 끊으세요. EMP로 저격을 취소할 수 있습니다. 포격 명령 후 전장의 목표 지점을 직접 누르세요." }),
 ]);
 
 function DefenseSpotlightGuide({ stepIndex, onNext, onBack, onSkip }) {
@@ -43,7 +34,7 @@ function DefenseSpotlightGuide({ stepIndex, onNext, onBack, onSkip }) {
   const [targetBounds, setTargetBounds] = useState(null);
   useLayoutEffect(() => {
     const root = modalRef.current?.closest('.defense-runtime-screen');
-    const selectors = { core: '.defense-core-status', field: '.defense-phaser-host', palette: '[data-defense-tower-palette]', wave: '.defense-command-actions' };
+    const selectors = { core: '.hd-core', field: '.hd-board', palette: '[data-defense-tower-palette],.hd-management', wave: '.defense-command-actions' };
     const target = root?.querySelector(selectors[step?.target]);
     if (!target) return;
     const measure = () => {
@@ -84,24 +75,34 @@ function DefenseSpotlightGuide({ stepIndex, onNext, onBack, onSkip }) {
 export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutorial = false, onTutorialComplete, onFinish, onBase }) {
   const hostRef = useRef(null);
   const controllerRef = useRef(null);
+  const finishRef = useRef(onFinish);
+  finishRef.current=onFinish;
   const [hud, setHud] = useState(null);
-  const [dockTab, setDockTab] = useState("build");
   const [loadProgress, setLoadProgress] = useState(0);
   const [tutorialStep, setTutorialStep] = useState(showTutorial ? 0 : -1);
+  const [leaving,setLeaving]=useState(false);
+  const [flash,setFlash]=useState("");
+  const timer=useRef(0);
+  const ready=useRef(false);
   const stage = getDefenseStage(stageId);
-  const tutorialActive = showTutorial && tutorialStep >= 0;
-  const activeDockTab = tutorialActive ? 'build' : dockTab;
-  useEffect(() => {
-    if (hud?.selectedNodeId) setDockTab(hud?.selectedTower ? 'manage' : 'build');
-  }, [hud?.selectedNodeId, hud?.selectedTower?.id]);
+  const tutorialActive = tutorialStep>=0;
+  const choosing=Boolean(hud?.choices?.length);
+  const modal=tutorialActive||leaving||choosing;
+  const modalRef=useRef(modal);
+  modalRef.current=modal;
 
   useEffect(() => setTutorialStep(showTutorial ? 0 : -1), [showTutorial, stageId]);
+  const notice=useCallback((text)=>{
+    window.clearTimeout(timer.current);
+    setFlash(text);
+    timer.current=window.setTimeout(()=>setFlash(""),1900);
+  },[]);
 
   const finishTutorial = useCallback(() => {
     controllerRef.current?.setSuspended(false);
     setTutorialStep(-1);
-    onTutorialComplete?.();
-  }, [onTutorialComplete]);
+    if(showTutorial)onTutorialComplete?.();
+  }, [onTutorialComplete,showTutorial]);
 
   const advanceTutorial = useCallback(() => {
     if (tutorialStep >= DEFENSE_GUIDE_STEPS.length - 1) finishTutorial();
@@ -119,9 +120,15 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
         onHud: (nextHud) => !cancelled && setHud(nextHud),
         onEvent: (event) => {
           if (cancelled) return;
-          if (event.type === "defenseNodeSelected" || event.type === "defenseTargetPriorityChanged") sfx.play("defenseSelect");
+          if(event.type==="defenseEmptyStrike")notice("범위 안에 적이 없습니다.");
+          if(event.type==="defenseWaveCleared")notice(event.wave+"차 방어 성공 · 다음 공세를 준비하세요.");
+          if(event.type==="defenseCastBroken")notice("충전 차단 · 지휘 +4");
+          if(event.type==="defenseProtocolInstalled")notice(event.name+" 적용");
+          if(event.type==="defenseTowerJammed")notice("포대 교란 · 3초간 사격 정지");
+          if(event.type==="defenseTowerBoosted")notice("과급 · 8초 동안 공격 속도 +75%");
+          if (event.type === "defenseNodeSelected" || event.type==="defenseFocusChanged" || event.type === "defenseTargetPriorityChanged") sfx.play("defenseSelect");
           else if (event.type === "defenseTowerBuilt") sfx.play("defenseBuild");
-          else if (event.type === "defenseTowerUpgraded" || event.type === "defenseTowerSpecialized") sfx.play("defenseUpgrade");
+          else if (event.type === "defenseTowerUpgraded" || event.type === "defenseTowerSpecialized" || event.type==="defenseTowerBoosted" || event.type==="defenseProtocolInstalled") sfx.play("defenseUpgrade");
           else if (event.type === "defenseTowerSold") sfx.play("defenseSell");
           else if (event.type === "defenseEarlyWaveCalled" || event.type === "defenseWaveStarted") sfx.play("defenseWave");
           else if (event.type === "defenseWaveCleared") sfx.play("defenseClear");
@@ -134,27 +141,31 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
           else if (event.type === "defenseVictory") sfx.play("victory");
           else if (event.type === "defenseDefeat") sfx.play("defenseDefeat");
         },
-        onFinish: (result) => !cancelled && onFinish(result),
+        onFinish: (result) => !cancelled && finishRef.current(result),
         onLoadProgress: (progress) => !cancelled && setLoadProgress(progress),
-        onReady: () => !cancelled && setLoadProgress(1),
+        onReady: () => {if (!cancelled){ready.current=true;controller?.setSuspended(modalRef.current);setLoadProgress(1);}},
       }, stageId, doctrineId);
       controllerRef.current = controller;
     });
     return () => {
       cancelled = true;
+      ready.current=false;
+      window.clearTimeout(timer.current);
       controllerRef.current = null;
       controller?.destroy();
     };
-  }, [doctrineId, onFinish, sfx, stageId]);
+  }, [doctrineId, notice, sfx, stageId]);
 
   useEffect(() => {
-    if (loadProgress < 1) return;
-    controllerRef.current?.setSuspended(tutorialActive);
-  }, [loadProgress, tutorialActive]);
+    if(!ready.current)return;
+    if(leaving||choosing)controllerRef.current?.setSuspended(true);
+    else controllerRef.current?.setSuspended(tutorialActive);
+  }, [loadProgress, tutorialActive,leaving,choosing]);
 
+  const pick = useCallback(id=>controllerRef.current?.chooseProtocol(id),[]);
   useEffect(() => {
     const escape = (event) => {
-      if (event.repeat) return;
+      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
       if (tutorialActive && ["Escape", "Enter", " ", "ArrowRight", "ArrowLeft"].includes(event.key)) {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -163,114 +174,203 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
         else advanceTutorial();
         return;
       }
+      if(choosing && ["1","2","3"].includes(event.key)){
+        event.preventDefault();event.stopImmediatePropagation();
+        pick(hud.choices[Number(event.key)-1].id);
+        return;
+      }
+      // Phaser buffers keydown until its next frame. Never queue a build
+      // or wave launch while a dialog is open, even if it closes this frame.
+      if(modal && event.key!=="Escape" && event.key!=="Tab"){
+        event.stopImmediatePropagation();
+        return;
+      }
       if (event.key === "Escape") {
         event.preventDefault();
-        controllerRef.current?.setSpeed(hud?.simulationSpeed === 0 ? 1 : 0);
+        if(leaving)setLeaving(false);
+        else if(hud?.aiming||hud?.selling)controllerRef.current?.cancelAim();
+        else if(!choosing)controllerRef.current?.setSpeed(hud?.simulationSpeed === 0 ? 1 : 0);
       }
+      if(event.key===" " && !modal)event.preventDefault();
     };
     window.addEventListener("keydown", escape, true);
     return () => window.removeEventListener("keydown", escape, true);
-  }, [advanceTutorial, finishTutorial, hud?.simulationSpeed, tutorialActive]);
+  }, [advanceTutorial, finishTutorial, hud?.simulationSpeed, hud?.aiming,hud?.selling,hud?.choices,tutorialActive,leaving,modal,pick,choosing]);
 
-  const selectedTowerDefinition = hud?.selectedTower ? DEFENSE_TOWER_DEFINITIONS[hud.selectedTower.type] : null;
-  const selectedTowerUpgradeCost = selectedTowerDefinition && hud?.selectedTower?.rank < 3
-    ? Math.round(selectedTowerDefinition.cost * (0.7 + hud.selectedTower.rank * 0.45))
-    : null;
-  const selectedNodeLabel = hud?.selectedNodeId ? `방어 패드 ${String(hud.selectedNodeId).split("-").at(-1)}` : "원형 패드를 선택하세요";
-  const guideTarget = tutorialActive ? DEFENSE_GUIDE_STEPS[tutorialStep]?.target : null;
-  const priorityLabels = { first: "선두 우선", strong: "강적 우선", cluster: "밀집 우선" };
+  const tower=hud?.selectedTower;
+  const def=tower && DEFENSE_TOWER_DEFINITIONS[tower.type];
+  const cost=tower && tower.rank<3 ? Math.round(def.cost*(.7+tower.rank*.45)) : 0;
+  const pad=hud?.selectedNodeId?.slice(-2)||"—";
+  const priorityLabels = { first: "선두", strong: "강적", cluster: "밀집" };
   const enemyLabels = { hunter: "드론", rifleman: "장갑", sniper: "저격", siegeWalker: "공성", elite: "정예" };
   const abilityIcons = { empSweep: Pulse, orbitalStrike: Crosshair, emergencyRepair: ShieldStar };
-  const nextWaveEntries = Object.entries(hud?.nextWave || {}).filter(([, count]) => count > 0);
+  const combat=hud?.phase==="wave";
+  const firstWave=hud?.wave===1&&!combat;
+  const finalWave=combat&&hud.wave===hud.totalWaves;
+  const threat=hud?.threat;
+  const canCall=hud?.towerCount && hud?.readyToStart;
+  const title=threat?.role==="siegeWalker"?"주포 충전":"포대 교란";
+  const slots=hud?.protocols||[];
+  const message=hud?.aiming?"전장에 포격할 지점을 누르세요. 빈 곳은 발사되지 않습니다."
+    :hud?.selling?"한 번 더 누르면 철거합니다."
+    :flash || (hud?.simulationSpeed===0 ? "작전 정지 · 배치와 강화는 계속할 수 있습니다."
+    :firstWave && !hud?.towerCount ? (stage.order===1?"04·06번에 펄스 포탑을 배치하면 세 길을 지킬 수 있어요.":stage.order===2?"09·12번에서 포격을 교차해 세 길을 막으세요.":"09·10번 합류로를 지키고 06번을 강화하세요.")
+    : firstWave?"첫 공세 전에는 철거 비용을 모두 돌려받습니다."
+    :hud?.focusName?"집중 사격 · "+hud.focusName+"  /  다시 누르면 해제"
+    :hud?.tip);
+  const core=hud?.baseHp??stage.baseHp;
+  const max=hud?.maxBaseHp??stage.baseHp;
   return (
-    <main
-      className="defense-runtime-screen defense-ui-v4"
-      style={assets?.defenseBattlefield ? {
-        "--defense-battlefield": `url("${assets.defenseBattlefield?.src || assets.defenseBattlefield}")`,
-        "--defense-battlefield-portrait": `url("${assets.defenseBattlefieldPortrait?.src || assets.defenseBattlefieldPortrait || assets.defenseBattlefield?.src || assets.defenseBattlefield}")`,
-      } : undefined}
-    >
-      <div className="defense-phaser-host" ref={hostRef} inert={tutorialActive} />
-      {loadProgress < 1 && <div className="defense-load-chip">방어 체계 동기화 {Math.round(loadProgress * 100)}%</div>}
-      <header inert={tutorialActive} className="defense-combat-hud" data-defense-phase={hud?.phase || "intermission"}>
-        <div className={`defense-core-status${guideTarget === "core" ? " is-guide-target" : ""}`}><span><small>방벽 내구도</small><b>{hud?.baseHp ?? stage?.baseHp} / {hud?.maxBaseHp ?? stage?.baseHp}</b></span><i><em style={{ width: `${Math.max(0, (hud?.baseHp ?? stage?.baseHp ?? 1) / (hud?.maxBaseHp ?? stage?.baseHp ?? 1) * 100)}%` }} /></i></div>
-        <div className="defense-wave-command" aria-live="polite">
-          <span><small>WAVE {String(hud?.wave || 1).padStart(2, "0")} / {String(hud?.totalWaves || stage?.waveCounts.length).padStart(2, "0")}</small><b>{hud?.phase === "wave" ? `교전 중 · 잔존 ${hud?.liveEnemies || 0}` : "다음 공세 분석 완료"}</b></span>
-          <i><em style={{ width: `${Math.round((hud?.waveProgress || 0) * 100)}%` }} /></i>
+    <main className="defense-runtime-screen haven-defense" style={{"--hd-art":'url("'+stage.previewPath+'")'}}>
+      <header className="hd-top" inert={modal}>
+        <div className="hd-core" data-low={core/max<.35}>
+          <ShieldStar weight="duotone"/><div><small>방벽 내구도</small><b>{core} <em>/ {max}</em></b></div>
+          <i><span style={{width:Math.max(0,core/max*100)+"%"}}/></i>
         </div>
-        <div className="defense-wave-status"><span><small>격파</small><b>{hud?.kills || 0}</b></span><span><small>전술 자원</small><b><Coins weight="fill" /> {hud?.credits || 0}</b></span><span><small>정예</small><b>{hud?.eliteEnemies || 0}</b></span></div>
-        <div className="defense-speed-controls" aria-label="전투 속도"><button type="button" className={hud?.simulationSpeed === 0 ? "is-active" : ""} onClick={() => controllerRef.current?.setSpeed(0)} aria-label="일시정지" title="일시정지 · ESC"><Pause weight="fill" /></button><button type="button" className={hud?.simulationSpeed === 1 ? "is-active" : ""} onClick={() => controllerRef.current?.setSpeed(1)}><Play weight="fill" />1×</button><button type="button" className={hud?.simulationSpeed === 2 ? "is-active" : ""} onClick={() => controllerRef.current?.setSpeed(2)}><FastForward weight="fill" />2×</button></div>
-        <button type="button" className="defense-exit" data-ui-sound="uiClose" onClick={onBase}><HouseLine weight="bold" /> 기지로</button>
+        <div className="hd-wave">
+          <div><small>WAVE {String(hud?.wave || 1).padStart(2,"0")} / {stage.waveCounts.length}</small><b>{hud?.currentName || stage.name}</b></div>
+          <strong>{combat?`잔존 ${hud?.liveEnemies}`:"배치 중"}</strong>
+          <i><span style={{width:(hud?.waveProgress||0)*100+"%"}}/></i>
+        </div>
+        <div className="hd-stock"><Target weight="duotone"/><span><small>격파</small><b>{hud?.kills||0}</b></span></div>
+        <div className="hd-stock hd-credit"><Coins weight="duotone"/><span><small>전술 자원</small><b>{hud?.credits||0}</b></span></div>
+        <div className="hd-speed" aria-label="전투 속도">
+          <button aria-pressed={hud?.simulationSpeed===0} onClick={()=>controllerRef.current?.setSpeed(0)} aria-label="일시정지" title="일시정지 · ESC"><Pause weight="fill" /></button>
+          <button aria-pressed={hud?.simulationSpeed===1} onClick={()=>controllerRef.current?.setSpeed(1)} aria-label="기본 속도"><Play weight="fill" />1×</button>
+          <button aria-pressed={hud?.simulationSpeed===2} onClick={()=>controllerRef.current?.setSpeed(2)} aria-label="2배속" title="2배속 · F"><FastForward weight="fill" />2×</button>
+        </div>
+        <button className="hd-help" aria-label="방어전 도움말" onClick={()=>setTutorialStep(0)}>?</button>
+        <button className="hd-back" aria-label="기지로" onClick={()=>firstWave?onBase():setLeaving(true)}><HouseLine weight="bold"/></button>
       </header>
-
-      <div className={`defense-guide-world-target${guideTarget === "field" ? " is-guide-target" : ""}`} aria-hidden="true" />
-      <aside
-        className={`defense-command-dock${hud?.selectedNodeId ? " has-selected-pad" : " needs-pad"}${hud?.selectedTower ? " has-selected-tower" : " is-deployment"}${hud?.phase === "wave" ? " is-combat" : " is-preparation"}`}
-        data-defense-phase={hud?.phase || "intermission"}
-        data-dock-tab={activeDockTab}
-        inert={tutorialActive}
-        aria-label={hud?.phase === "wave" ? "방어전 전술 명령" : "방어전 출격 준비"}
-      >
-        <nav className="defense-dock-tabs" aria-label="방어전 명령 패널">
-          {[['build', '포탑 건설'], ['manage', '포대 관리'], ['abilities', '전술 명령']].map(([id, label]) =>
-            <button type="button" key={id} aria-pressed={activeDockTab === id} onClick={() => setDockTab(id)}>{label}</button>)}
-        </nav>
-        <header>
-          <div><small>{hud?.selectedTower ? "FIRE CONTROL" : "DEPLOYMENT PAD"}</small><strong>{hud?.selectedTower ? selectedTowerDefinition?.name : selectedNodeLabel}</strong></div>
-          <div className="defense-pad-stepper" aria-label="건설 패드 순환 선택">
-            <button type="button" onClick={() => controllerRef.current?.cycleNode(-1)} aria-label="이전 건설 패드"><ArrowLeft weight="bold" /></button>
-            <span><kbd>←</kbd><kbd>→</kbd><b>패드 선택</b></span>
-            <button type="button" onClick={() => controllerRef.current?.cycleNode(1)} aria-label="다음 건설 패드"><ArrowRight weight="bold" /></button>
-          </div>
-          {hud?.selectedTower ? <span>RANK {hud.selectedTower.rank} / 3 · {priorityLabels[hud.selectedTower.targetPriority]}</span> : <span>{hud?.selectedNodeId ? "배치 체계를 선택하세요" : "빛나는 패드를 먼저 선택하세요"}</span>}
-        </header>
-        <div className={`defense-tower-palette${guideTarget === "palette" ? " is-guide-target" : ""}`} data-defense-tower-palette>
-          {Object.values(DEFENSE_TOWER_DEFINITIONS).map((tower, index) => {
-            const Icon = DEFENSE_TOWER_ICONS[tower.id] || Crosshair;
-            const disabled = !hud?.selectedNodeId || Boolean(hud?.selectedTower) || (hud?.credits || 0) < tower.cost;
-            const compactName = { pulseSentry: "펄스 포탑", arcRelay: "연쇄 전격", skyfireBattery: "광역 포격", aegisBastion: "감속 방벽" }[tower.id];
-            return <button type="button" data-defense-tower={tower.id} aria-label={`${tower.name}, ${tower.role}, 자원 ${tower.cost}`} title={hud?.selectedTower ? "빈 패드로 이동하면 바로 설치할 수 있습니다." : tower.description} disabled={disabled} onClick={() => controllerRef.current?.buildTower(tower.id)} key={tower.id}><kbd>{index + 1}</kbd><Icon weight="duotone" /><span className="defense-tower-copy"><b>{compactName}</b><small>{tower.role}</small></span><em>{tower.cost}</em></button>;
-          })}
+      <div className="hd-map">
+        <div className="hd-board" ref={hostRef} inert={modal}/>
+        {loadProgress<1 && <span className="hd-load">방어 체계 동기화 {Math.round(loadProgress*100)}%</span>}
+        <aside className="hd-tally" aria-label="전선 정보">
+          <small>{combat?"LIVE / 방어 중":"RECON / 침투 예상"}</small>
+          <b>{stage.name}</b>
+          {hud?.lanes?.map((n,i)=><div key={i}><span>{"ABC"[i]}</span><i><em style={{width:(n/Math.max(1,...hud.lanes)*100)+"%"}}/></i><strong>{n}</strong></div>)}
+        </aside>
+        <aside className="hd-tally hd-links" aria-label="지휘 체계">
+          <small>RHEA / 지휘 교리</small><b>{hud?.doctrineName}</b>
+          {slots.length===0?<p>두 공세마다 지휘 기술을 하나 얻습니다.</p>:slots.map((id,index)=><p key={id}>{protocolOptions((index+1)*2).find(item=>item.id===id)?.name}</p>)}
+        </aside>
+      </div>
+      <aside className={`hd-dock ${tower?"has-selected-tower":"is-deployment"} ${combat?"is-combat":"is-preparation"}`} inert={modal}
+        aria-label={hud?.phase === "wave" ? "방어전 전술 명령" : "방어전 출격 준비"}>
+        <div className="hd-info">
+          {hud?.aiming?<button className="hd-order" onClick={()=>controllerRef.current?.cancelAim()}>포격 취소 <kbd>ESC</kbd></button>
+          :threat?<button className="hd-order" data-highlight={!threat.focused} onClick={()=>controllerRef.current?.focusEnemy(threat.id)}><Crosshair weight="bold"/>{title} {threat.remaining.toFixed(1)}초 · {threat.focused?"지정 해제":"집중 사격"}</button>
+          :<div className="hd-intel"><small>{combat&&!finalWave?"다음 공세":"적 구성"}</small>
+            {Object.entries(hud?.nextWave||{}).filter(([,n])=>n>0).map(([id,n])=><span key={id} data-heavy={id==="siegeWalker"||id==="elite"}>{enemyLabels[id]} <b>{n}</b></span>)}
+          </div>}
+          <span className="hd-message" role="status">{message}</span>
         </div>
-        <section className="defense-tower-console">
-          {hud?.selectedTower ? (
-            <>
-              <div className="defense-tower-metrics"><span><small>공격력</small><b>{hud.selectedTower.damage}</b></span><span><small>사거리</small><b>{hud.selectedTower.range}</b></span><span><small>공격 간격</small><b>{hud.selectedTower.cooldown}s</b></span></div>
-              <div className="defense-tower-quick-actions">
-                <button type="button" onClick={() => controllerRef.current?.cycleTargetPriority()}><ArrowsClockwise weight="bold" /><span><small>표적 규칙 <kbd>T</kbd></small><b>{priorityLabels[hud.selectedTower.targetPriority]}</b></span></button>
-                <button type="button" className="defense-upgrade-button" disabled={hud.selectedTower.rank >= 3 || (hud?.credits || 0) < (selectedTowerUpgradeCost || 0)} onClick={() => controllerRef.current?.upgradeTower()}><Sparkle weight="duotone" /><span><small>{hud.selectedTower.rank >= 3 ? "강화 완료" : `비용 ${selectedTowerUpgradeCost}`} <kbd>U</kbd></small><b>{hud.selectedTower.rank >= 3 ? "최대 단계" : "즉시 강화"}</b></span></button>
-                <button type="button" className="defense-sell-button" onClick={() => controllerRef.current?.sellTower()}><Trash weight="bold" /><span><small>철거 <kbd>S</kbd></small><b>+{hud.selectedTower.sellRefund}</b></span></button>
-              </div>
-              {hud.selectedTower.rank >= 2 && !hud.selectedTower.specialization && <div className="defense-specialization"><small>전문화 선택 · 변경 불가</small><span>{hud.selectedTower.branches.map((branch, index) => <button type="button" style={{ "--branch-accent": branch.accent }} onClick={() => controllerRef.current?.specializeTower(index)} key={branch.id}><kbd>{index ? "X" : "Z"}</kbd><b>{branch.name}</b><em>{branch.detail}</em></button>)}</span></div>}
-              {hud.selectedTower.specialization && <div className="defense-specialization is-locked"><small>전문화 적용</small><b>{hud.selectedTower.branches.find((branch) => branch.id === hud.selectedTower.specialization)?.name}</b></div>}
-            </>
-          ) : (
-            <div className="defense-next-wave-intel"><small>NEXT WAVE INTEL</small><strong>적 구성 사전 분석</strong><span>{nextWaveEntries.map(([role, count]) => <b className={role === "elite" || role === "siegeWalker" ? "is-danger" : ""} key={role}><em>{enemyLabels[role]}</em>{count}</b>)}</span></div>
-          )}
-        </section>
-        <section className="defense-command-abilities">
-          <header><span><small>TACTICAL COMMAND LINK</small><b>전술 명령</b></span><i><em style={{ width: `${Math.round((hud?.commandPoints || 0) / Math.max(1, hud?.maxCommandPoints || 100) * 100)}%` }} /></i><strong>{Math.floor(hud?.commandPoints || 0)}</strong></header>
-          <div>{(hud?.abilities || []).map((ability, index) => { const Icon = abilityIcons[ability.id] || Crosshair; const repairAtFull = ability.id === "emergencyRepair" && hud?.baseHp >= hud?.maxBaseHp; return <button type="button" disabled={!ability.ready || repairAtFull} onClick={() => controllerRef.current?.activateAbility(ability.id)} key={ability.id}><kbd>{["Q", "W", "E"][index]}</kbd><Icon weight="duotone" /><span><b>{ability.name}</b><small>{ability.cooldownRemaining > 0 ? `${ability.cooldownRemaining.toFixed(1)}초` : ability.detail}</small></span><em>{ability.cost}</em></button>; })}</div>
+        <div className="hd-select">
+          <small>PAD {pad}</small>
+          <div className="defense-pad-stepper">
+            <button onClick={() => controllerRef.current?.cycleNode(-1)} aria-label="이전 건설 패드"><ArrowLeft weight="bold"/></button>
+            <button onClick={()=>controllerRef.current?.cycleNode(1)} aria-label="다음 건설 패드"><ArrowRight weight="bold"/></button>
+          </div>
+        </div>
+        {!tower?<div className="hd-towers" data-defense-tower-palette>
+          {Object.values(DEFENSE_TOWER_DEFINITIONS).map((tower, index)=>{
+            const disabled=!hud?.selectedNodeId||Boolean(hud?.selectedTower)||hud.credits<tower.cost||hud?.aiming;
+            const preview=()=>controllerRef.current?.previewTower(tower.id);
+            const clear=()=>controllerRef.current?.previewTower(null);
+            return <button key={tower.id} data-defense-tower={tower.id} aria-label={tower.name+" "+tower.cost} disabled={disabled}
+                style={{"--accent":tower.color}} title={tower.description} onFocus={preview} onBlur={clear} onPointerEnter={preview} onPointerLeave={clear}
+                onClick={()=>controllerRef.current?.buildTower(tower.id)}>
+              <kbd>{index+1}</kbd><TowerArt type={tower.id}/><span><b>{["펄스 포탑","연쇄 전격","광역 포격","감속 방벽"][index]}</b><em>{tower.cost}</em></span>
+            </button>
+          })}
+        </div>:<div className="hd-management">
+          <div className="hd-stats"><b>{def.name} Lv.{tower.rank}</b>
+            <span>{tower.jammed>0?"교란 "+tower.jammed.toFixed(1)+"초":tower.specialization?def.branches[tower.specialization].name:"공격 "+tower.damage+" · 사거리 "+tower.range}</span>
+            <em>{tower.kills} 격파 · 피해 {tower.totalDamage.toLocaleString()}</em>
+          </div>
+          {tower.rank>=2&&!tower.specialization?
+            <div className="hd-branches">{tower.branches.map((branch,index)=>
+              <button key={branch.id} onClick={()=>controllerRef.current?.specializeTower(index)} style={{"--accent":branch.accent}}><b>{branch.name} <kbd>{index?"X":"Z"}</kbd></b><small>{branch.detail}</small></button>)}</div>
+            :<div className="hd-upgrades">
+              <button onClick={()=>controllerRef.current?.cycleTargetPriority()}><ArrowsClockwise/><b>{priorityLabels[tower.targetPriority]}</b><small>표적 <kbd>T</kbd></small></button>
+              {tower.rank===3?
+                <button data-hd-upgrade disabled={!tower.canBoost} onClick={()=>controllerRef.current?.boostTower()} title="8초 동안 공격 속도 +75%"><Sparkle/><b>{tower.boost>0?"과급 "+Math.ceil(tower.boost)+"초":tower.boostDelay>0?Math.ceil(tower.boostDelay)+"초":"과급 "+BOOST_COST}</b><small>속도 +75% <kbd>B</kbd></small></button>
+                :<button data-hd-upgrade disabled={cost>hud.credits} onClick={()=>controllerRef.current?.upgradeTower()}><Sparkle/><b>강화 {cost}</b><small>강화 <kbd>U</kbd></small></button>}
+              <button data-hd-sell onClick={()=>controllerRef.current?.sellTower()}><Trash/><b>{hud.selling?"확인":"+"+tower.sellRefund}</b><small>철거 <kbd>S</kbd></small></button>
+            </div>}
+        </div>}
+        <section className="hd-commands">
+          <header><small>지휘</small><b>{Math.floor(hud?.commandPoints??0)}</b><i><span style={{width:(hud?.commandPoints||0)+"%"}}/></i></header>
+          {(hud?.abilities||[]).map((ability,index)=>{
+            const Icon=abilityIcons[ability.id];
+            return <button key={ability.id} data-order={ability.id} disabled={!ability.ready || (hud.aiming&&index!==1)} aria-label={ability.name} title={ability.detail}
+              onClick={()=>controllerRef.current?.activateAbility(ability.id)}><kbd>{"QWE"[index]}</kbd><Icon weight="duotone"/>
+              <b>{hud.aiming&&index===1?"취소":["EMP","포격","수리"][index]}</b><em>{ability.cooldownRemaining>0?Math.ceil(ability.cooldownRemaining)+"초":ability.cost}</em>
+            </button>
+          })}
         </section>
         <div className="defense-command-actions">
-          <button type="button" className={`defense-wave-button${guideTarget === "wave" ? " is-guide-target" : ""}`} data-defense-wave aria-label="웨이브 시작" disabled={!hud?.readyToStart} onClick={() => controllerRef.current?.startWave()}><Warning weight="duotone" /><span><small>{hud?.earlyCallBonus > 0 ? `조기 호출 현상금 +${hud.earlyCallBonus}` : hud?.wave === 1 ? "첫 웨이브" : `${Math.ceil(hud?.intermission || 0)}초`}</small><b>{hud?.readyToStart ? "공세 즉시 호출" : "방어 진행 중"}</b></span><Play weight="fill" /></button>
+          <button data-defense-wave disabled={combat?false:!canCall} aria-label={combat?"작전 정지 또는 재개":"웨이브 시작"}
+            onClick={()=>combat?controllerRef.current?.setSpeed(hud.simulationSpeed===0?1:0):controllerRef.current?.startWave()}>
+            <small>{combat?"ESC":hud?.intermission>0?Math.ceil(hud.intermission)+"초 · +"+hud.earlyCallBonus:"SPACE"}</small>
+            <b>{combat?(hud?.simulationSpeed===0?"계속 진행":"작전 정지"):hud?.earlyCallBonus>0?"공세 즉시 호출":canCall?"웨이브 시작":"포탑 배치"}</b>
+          </button>
         </div>
       </aside>
       {tutorialActive && <DefenseSpotlightGuide stepIndex={tutorialStep} onNext={advanceTutorial} onBack={() => setTutorialStep((step) => Math.max(0, step - 1))} onSkip={finishTutorial} />}
+      {choosing && <OrderDialog options={hud.choices} systems={hud.systems} wave={hud.wave-1} onPick={pick}/>}
+      {leaving && <OrderDialog onClose={()=>setLeaving(false)} onExit={onBase}/>}
     </main>
   );
+}
+
+function TowerArt({type}){
+  const row=DEFENSE_TOWER_DEFINITIONS[type]?.atlasRow;
+  if (row==null)return type==="supply"?<Coins weight="duotone"/>:<Crosshair weight="duotone"/>;
+  return <span aria-hidden="true" className="hd-miniature" style={{backgroundImage:'url("./assets/overload/quality-v3/performance/defense-towers.png")',backgroundPosition:"0 "+(row/3*100)+"%"}}/>;
+}
+
+function OrderDialog({options,systems,wave,onPick,onClose,onExit}){
+  const ref=useRef(null);
+  useDialogFocusTrap(ref,true);
+  return <div className="hd-modal">
+    <article role="dialog" aria-modal="true" aria-labelledby="hd-dialog-title" ref={ref} tabIndex={-1}>
+      <small>{options?"WAVE "+wave+" CLEAR   /   전술 보급":"RETURN TO HAVEN"}</small>
+      <h2 id="hd-dialog-title">{options?"지휘 기술을 선택하세요":"기지로 돌아갈까요?"}</h2>
+      <p>{options?"작전이 멈춰 있습니다. 선택한 기술은 이번 방어전 끝까지 유지됩니다.":"이번 방어전의 배치와 진행 상황은 사라집니다."}</p>
+      {options?<div>{options.map((item,index)=>{
+        const needs={ricochet:"pulseSentry",conduction:"arcRelay",aftershock:"skyfireBattery"}[item.id];
+        const count=needs ? systems[DEFENSE_TOWER_DEFINITIONS[needs].atlasRow] : 0;
+        return (
+        <button key={item.id} data-protocol={item.id} style={{"--accent":DEFENSE_TOWER_DEFINITIONS[item.art]?.color || (item.art==="supply"?"#ffcf75":"#82f1bd")}} onClick={()=>onPick(item.id)}>
+          <kbd>{index+1}</kbd><TowerArt type={item.art}/><b>{item.name}</b><span>{item.detail}</span>
+          <small data-ready={!needs||count>0}>{!needs?"즉시 적용":count?count+"기 배치 중":"해당 포탑 미배치"}</small>
+        </button>);})}</div>:<footer><button onClick={onClose}>방어 계속</button><button onClick={onExit}>기지로</button></footer>}
+    </article>
+  </div>;
 }
 
 export function DefenseResultScreen({ result, stage, rewards, onRetry, onBase }) {
   const victory = result?.status === "victory";
   return (
-    <main className={`defense-result-screen${victory ? " is-victory" : " is-defeat"}`}>
+    <main style={{"--hd-art":'url("'+stage?.previewPath+'")'}} className={`defense-result-screen hd-debrief${victory ? " is-victory" : " is-defeat"}`}>
       <section>
         <small>RHEA DEFENSE CONTROL · {stage?.subtitle}</small>
         <div className="defense-result-rank" aria-label={`작전 평가 ${result?.rank || "D"}`}>{result?.rank || "D"}</div>
         <h1>{victory ? "방어 작전 성공" : "추론핵 방어 실패"}</h1>
         <p>{victory ? "방어 작전 기록을 저장했습니다. 회수한 자원은 기지 저장고에 보관됩니다." : "포대 배치와 사격 범위를 조정한 뒤 다시 도전하세요."}</p>
-        <div className="defense-result-stats"><span><small>작전 점수</small><b>{(result?.score || 0).toLocaleString()}</b></span><span><small>도달 웨이브</small><b>{result?.waves || 0} / {result?.totalWaves || stage?.waveCounts.length}</b></span><span><small>격파</small><b>{result?.kills || 0}</b></span><span><small>방벽 잔존</small><b>{result?.coreHp ?? 0} / {result?.maxCoreHp ?? stage?.baseHp}</b></span><span><small>조기 호출 수익</small><b>+{result?.earlyCallCredits || 0}</b></span></div>
+        <div className="defense-result-stats">
+          <span><small>작전 점수</small><b>{(result?.score || 0).toLocaleString()}</b></span>
+          <span><small>방어 성공</small><b>{result?.waves || 0} / {result?.totalWaves || stage?.waveCounts.length}</b></span>
+          <span><small>격파</small><b>{result?.kills || 0}</b></span>
+          <span><small>방벽 잔존</small><b>{result?.coreHp ?? 0} / {result?.maxCoreHp ?? stage?.baseHp}</b></span>
+          <span><small>조기 호출 수익</small><b>+{result?.earlyCallCredits || 0}</b></span>
+          <span><small>사격 차단</small><b>{result?.interrupts||0}</b></span>
+        </div>
+        <div className="hd-recap">
+          {result?.ace && <span>최우수 포대 <b>{result.ace.pad} · {result.ace.name}</b> {result.ace.kills} 격파</span>}
+          <span>침투 <b>{result?.laneLeaks?.map((n,i)=>"ABC"[i]+" "+n).join(" · ")}</b></span>
+        </div>
         {victory && rewards && <div className="defense-result-rewards"><span>회수 보상</span><b>연구 자료 +{rewards.researchData}</b><b>장비 부품 +{rewards.equipmentParts}</b><b>동기화 코어 +{rewards.augmentationCores}</b></div>}
         <footer><button type="button" className="primary-cta" onClick={onRetry}><ArrowCounterClockwise weight="bold" /> 같은 방어선 재도전</button><button type="button" className="result-base-return" onClick={onBase}><HouseLine weight="bold" /> 헤이븐-09로 복귀</button></footer>
       </section>

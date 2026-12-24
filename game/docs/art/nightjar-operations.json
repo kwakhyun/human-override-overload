@@ -1,0 +1,87 @@
+{
+  "provider": "OpenAI built-in image generation",
+  "modelVersion": "Unreported by tool",
+  "format": "WebP",
+  "quality": 89,
+  "sharedPrompt": "A single stunning cinematic 16:9 wide landscape, premium hand-painted sci-fi anime environment key visual for an original Korean action RPG. Sophisticated theatrical anime background art with carefully designed silhouettes, incredibly precise hard-surface shapes, confident brush edges, warm highlights against cold shadows, subtle atmospheric depth, layered clouds, tiny glimmers, and a very strong readable focal point. Genuinely expansive sense of scale. Crisp, colorful and art-directed, no photographic textures, no plastic 3D render, no grunge or exaggerated lens flares. Full-bleed illustration ONLY. Absolutely NO UI, numbers, map symbols, text, labels, typography, watermarks, framing, graphics, signatures, portraits or humans. ",
+  "images": [
+    {
+      "id": "nightjar-chart",
+      "path": "public/assets/overload/campaign/strategic-world-map.webp",
+      "source": "reference/nightjar-operations/nightjar-chart.png",
+      "prompt": "The world of Nightjar, a view from a tiny fighter high in the stratosphere at sunrise overlooking humanity's last connected archipelago of technology. Oblique elevated aerial view across clouds all the way to a high horizon. Three unmistakable distant landmarks recede in a diagonal rising to the right without any dividing lines. The largest is an immense gleaming silver tiered circular city with a brilliant azure energy heart in a deep blue bay in the lower left quadrant at 30% across 65% down. Sparkling bridges connect across misty turquoise water to a smaller dense industrial island with warm tangerine smokestacks and brilliant copper steel spires on the middle right at 64% across, 48% down. In the sky upper right at 81% across 18% down an enormous ivory orbital lift punctures the clouds and connects to a luminous tilted orbital arc against deep indigo space and peach sunlight. Keep upper left quiet with blue sky. Thin natural glowing transport trails linking the three. Clear sunlight makes detailed structures easy to see. A few very small arrowhead airships leaving white contrails. Evocative, hopeful, epic world building."
+    },
+    {
+      "id": "wrong-engine-core",
+      "path": "public/assets/overload/campaign/routes/wrong-engine-core.webp",
+      "source": "reference/nightjar-operations/wrong-engine-core.png",
+      "prompt": "The Wrong Engine. Cinematic perspective from the cracked causeway of a deserted cyberpunk megacity after a machine war. Broken elevated highways and rails converge on a colossal black and white angular automaton inferencing core, like an inverted mechanical cathedral with an ominous burning vermilion circular eye suspended in a hexagonal steel ring between the towers in the center. Windblown embers, birds and a few small patrol drones give scale. Blue morning mist, desaturated turquoise concrete towers, peach backlight, sharp ribbons of red. Symmetrical graphic landmark clearly visible in the middle 40 percent of the frame, around 40 percent down the image, main subject must also read as a narrow portrait crop. Darker empty foreground in lower quarter."
+    },
+    {
+      "id": "glass-dune",
+      "path": "public/assets/overload/regions/glass-dune/route.webp",
+      "source": "reference/nightjar-operations/glass-dune.png",
+      "prompt": "A solar desert of molten mirrored glass dunes, stacked crescents of translucent cyan obsidian, pale apricot white sand streams whispering in the wind. Quivering heat. Towering at center is a thin delicate white solar concentrator spire wrapped by a gold petal-like array of enormous tilting glass mirrors focusing narrow white rays into its dazzling heart. Deep saturated ultramarine sky at the zenith streaked by jet trails. Some dull wreckage buried low in front gives scale. Strong central silhouette; spire and halo in the central third at 38 percent down, must read in a narrow portrait crop. Very graphic beautiful sunlight with rich indigo hard shadows."
+    },
+    {
+      "id": "abyssal-archive",
+      "path": "public/assets/overload/regions/abyssal-archive/route.webp",
+      "source": "reference/nightjar-operations/abyssal-archive.png",
+      "prompt": "On the submerged seabed of a lost future city, a vast cylindrical archive of memories rises at the center. Floating ribbons of thousands of tiny luminous cyan and pale golden rectangular memory plaques spiral upward around a fractured blue-white glowing obelisk and broken library rings. Sunshafts from the distant water surface pierce ultramarine depths. Shoals of tiny silver fish, swaying sea fans and slender translucent glowing jellyfish at the edges. Half-flooded steel platforms and rusting jump cables framing the foreground. Serene, otherworldly, melancholy, fathomless azure. Main archive clearly visible in the center third, at 40 percent down, must also read as narrow portrait crop."
+    },
+    {
+      "id": "neon-foundry",
+      "path": "public/assets/overload/campaign/routes/neon-foundry.webp",
+      "source": "reference/nightjar-operations/neon-foundry.png",
+      "prompt": "A living autonomous steel foundry at night. A massive glowing orange crucible shaped like an inverted armored bell, carried by charcoal articulated gantry cranes in the middle ground, pours brilliant molten orange metal into a river traversing an intricate vertical production city. Silhouetted racks of unfinished bipedal combat robots, dangling chains, clouds of sparks and dramatic purple steam. Neon hot pink hazard lamps, dark navy gantries, shards of warm light, industrial precision. The crucible lip and vertical stream of light are central and visible in a portrait crop at 45 percent down, strong silhouette."
+    },
+    {
+      "id": "storm-spire",
+      "path": "public/assets/overload/campaign/routes/storm-spire.webp",
+      "source": "reference/nightjar-operations/storm-spire.png",
+      "prompt": "A storm-control citadel sailing impossibly above a storm at midnight. One elegant monumental silver split-pronged weather antenna spire with broken delicate levitating induction rings hovers over vast billowing dark layered thunderheads. Electric lilac lightning strikes and forks across indigo sky. Tiny white swept wing defense gliders with luminous streamers bank sharply between satellite pylons. Sliver of golden sun on cloud tops, rich violet and whites. Low angle from just above the clouds. Majestic central antenna spire in the middle third at 40 percent down, also reads as narrow portrait crop."
+    },
+    {
+      "id": "gene-vault",
+      "path": "public/assets/overload/campaign/routes/gene-vault.webp",
+      "source": "reference/nightjar-operations/gene-vault.png",
+      "prompt": "A deep forbidden gene vault. Enormous underground biomechanical conservatory with one dominant transparent green containment cylinder holding a mysterious luminous white orchid-like alien synthetic organism with hundreds of fine white fibrous roots, like a tree of life. Rings of glossy black mechanical piping, green and turquoise bioluminescence, smaller incubation capsules, delicate bubbles, distant mist and trails of tiny crimson alarm lights below. A cinematic dark service walkway curves toward the illuminated tank, puddles reflect it. Haunting, beautiful, cool emerald sci-fi palette. The white plant is the unmistakable focal point in the central third at 40% down, reads as a portrait crop too."
+    },
+    {
+      "id": "eclipse-relay",
+      "path": "public/assets/overload/campaign/routes/eclipse-relay.webp",
+      "source": "reference/nightjar-operations/eclipse-relay.png",
+      "prompt": "The Eclipse Relay. Huge lone obsidian and white radio telescope dish with elegant gold skeleton sits atop a dark orbital harbor at the edge of space. Two smaller relay dishes recede left and right. Massive dark total eclipse with a blazing fine white gold solar corona directly beyond the central dish, bright thin amber ring. Violet cosmic skies and grazing orange reflections, glowing lights across the complex, glittering rim of blue planet far below. Stunning grand but quiet moment. Strong iconic composition, the central dish and eclipse both fit in center third at 38 percent down, readable in a narrow portrait crop."
+    },
+    {
+      "id": "ark-transit",
+      "path": "public/assets/overload/campaign/routes/ark-transit.webp",
+      "source": "reference/nightjar-operations/ark-transit.png",
+      "prompt": "The rescue Ark train. A vast, beautiful streamlined white and midnight-blue armored interstellar passenger train with long rows of bright amber passenger windows and turquoise engine slits floats past in a dynamic three-quarter front view, powering along two sweeping suspended magnetic railways curving high above the luminous cloud-covered blue Earth. The central bold wedge-shaped locomotive nose points slightly toward the viewer, trailing cars and elegant white streaks recede to the right. The two routes fork across the frame, under huge ribbed orbital pylons. Tiny escort spacecraft. Fresh hopeful sunrise, cobalt and cyan gradations, peach-gold stripes of light. The train nose in center third at 45 percent down, must also read as narrow portrait crop."
+    },
+    {
+      "id": "sovereign-throne",
+      "path": "public/assets/overload/campaign/routes/sovereign-throne.webp",
+      "source": "reference/nightjar-operations/sovereign-throne.png",
+      "prompt": "The final judgment seat of the machine Sovereign. A breathtakingly vast orbital throne chamber opens into starry space. At the end of a gleaming long, dark polished catwalk stands a single grand, empty, black obsidian throne made of sharp interlocking spires of an artificial intelligence and a floating faceted ruby heart, backed by a luminous complex broken crown of concentric white-gold orbital halos. Three floating key-shaped polyhedra orbit the seat. Deep garnet crimson aurora like vast curtains cut by hard white slivers of light, floating black monoliths, sumptuous regal lighting. Symmetric and solemn, unmistakable central silhouette. Throne and halo centrally framed in the center third at 40 percent down, reads also in a portrait crop."
+    },
+    {
+      "id": "inner-network",
+      "path": "public/assets/overload/campaign/airship-region-map-v2.webp",
+      "source": "reference/nightjar-operations/inner-network.png",
+      "prompt": "A stunning expansive high aerial panorama at clear blue dawn surveying the inner network of a single huge engineered territory. A silver hexagonal cyberpunk city of skyscrapers built around a monumental tilted blue ring in the left bay. Golden sunlit glass dunes in the middle with a radiant solar tower on the horizon. To the right, a submerged drowned island of ivory concentric circular archive structures showing through a brilliant azure sea. Tiny white patrol craft above and very long causeways across the bay link the city to the desert and spires. Angle of view low enough to show a broad cobalt sky with gorgeous billowing cloud towers. Focal silhouettes march from left to right in the middle third of the image. No panels or dividers, one continuous location, commanding sense of strategic scale."
+    },
+    {
+      "id": "outer-frontier",
+      "path": "public/assets/overload/campaign/outer-frontier-region-map.webp",
+      "source": "reference/nightjar-operations/outer-frontier.png",
+      "prompt": "A single continuous vast aerial vista along a mountain range transformed into SOVEREIGN's industrial frontier, purple blue-hour sky above. On the left a gargantuan steel city of orange-lit smoking forges and chimneys carved into volcanic cliffs. In the center middle distance a grand slender needle spire tipped with a violet-white electric arc emerges from the clouds. On the right a luminous green high-tech botanical research complex across a huge crystalline valley, glass domes standing out against cold teal rock. Faint tracer trails of rail freight bridge the three territories. Epic silhouettes marching across the middle third. No panels, no partitions, no divisions."
+    },
+    {
+      "id": "terminal-orbit",
+      "path": "public/assets/overload/campaign/terminal-orbit-region-map.webp",
+      "source": "reference/nightjar-operations/terminal-orbit.png",
+      "prompt": "An unforgettable wide establishing shot of low Earth orbit, dark deeply saturated cobalt cosmic sky and the curving luminous upper edge of the Earth in lower half of frame. On the left a relay station pointed toward a thin sunset eclipse in the distance. A pale sinuous transit tube like a wide polished silver railway snakes from the left station, winds through clouds of orbital dust and sparks, and connects to a pale ivory crown-like space fortress glowing gold on the right with a scarlet heart. A beautiful bright white train of tiny glowing windows rides on it, pointing to the upper right. Wisps of magenta aurora, an enormous distant moon. Awe, final journey. Focal points and track in middle of image; a single continuous world. No panels or dividers."
+    }
+  ]
+}
