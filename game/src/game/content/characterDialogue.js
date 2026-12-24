@@ -8,6 +8,33 @@ export const MIKA_RECRUIT_DIALOGUE = Object.freeze([
 // Character dialogue lives outside the scenario timeline so each operative can
 // keep a stable voice without duplicating campaign progression data.
 const CHARACTER_DIALOGUE_OVERRIDES = Object.freeze({
+  yuna: Object.freeze({
+    deployment: Object.freeze({ 1: "유나, 수신 양호. 잡음 밑에 사람 목소리가 있어요. 구조 주파수 열어 주세요." }),
+    "rook-trace": Object.freeze({ 0: "루크의 탄창이에요. 빈 탄창이 전부 이쪽에… 대피로를 등지고 싸웠군요." }),
+    "nyx-trace": Object.freeze({ 0: "닉스의 위상 칼날을 찾았어요. 아직도 미세하게 울려요. 기록을 읽어 볼게요." }),
+    "moss-trace": Object.freeze({
+      0: "모스의 차단 키예요. 중앙 격벽을 손으로 열 수 있게 해 뒀어요.",
+      1: "문을 열면 돌아갈 길이 보일 거예요. 부표를 하나 남겨 두고 갈게요.",
+    }),
+    "sovereign-panic": Object.freeze({ 1: "문 닫히는 소리로 위치를 잡았어요. 지금 들어갈게요!" }),
+    "engine-encounter": Object.freeze({ 1: "아까부터 누군가 구조 신호를 보내고 있어요. 그 대답은 제가 직접 들을 거예요." }),
+    "engine-destroyed": Object.freeze({ 0: "레아 씨, 들리세요? 봉쇄가 풀리니까 도시 전체가 한꺼번에 말을 걸어요." }),
+    "glass-dune-deployment": Object.freeze({ 1: "여기서부턴 눈을 감고 소리를 따라가 볼게요. 모래 아래 빈 공간이 있어요." }),
+    "glass-dune-encounter": Object.freeze({ 1: "거울이 몇 개든 상관없어요. 메아리는 진짜가 있는 곳으로 돌아오거든요." }),
+    "glass-dune-destroyed": Object.freeze({ 1: "새벽 신호에 답신 보냈어요. 오늘은 다들 눈부셔서 일찍 깨겠네요." }),
+    "abyssal-archive-deployment": Object.freeze({ 1: "제가 일하던 수심이에요. 오래된 부표부터 깨워 볼게요." }),
+    "abyssal-archive-encounter": Object.freeze({ 1: "침몰한 배에서 돌아온 사람을 몇이나 만나 봤어요? 전 그분들 이름을 다 알아요." }),
+    "abyssal-archive-destroyed": Object.freeze({ 1: "한 곳씩 불러 주세요. 제가 지도에 다시 적을게요." }),
+    "neon-foundry-encounter": Object.freeze({ 1: "쇳물 아래로 냉각수가 흘러요. 관이 가장 얇은 곳에 작살을 꽂을게요." }),
+    "neon-foundry-destroyed": Object.freeze({ 1: "증기 때문에 앞이 안 보여요. 노란 구조줄을 따라 나오세요." }),
+    "storm-spire-encounter": Object.freeze({ 1: "번개가 칠 때마다 전류가 한곳에 모여요. 거기에 부표를 띄웠어요." }),
+    "storm-spire-destroyed": Object.freeze({ 1: "세라 씨, 무전이 이렇게 깨끗한 건 처음이에요. 엔진 소리까지 들려요." }),
+    "gene-vault-encounter": Object.freeze({ 1: "맥박이 조금씩 달라야 서로를 알아볼 수 있어요. 그걸 지우면 안 돼요." }),
+    "gene-vault-destroyed": Object.freeze({ 1: "정지 확인. 남아 있는 생체 신호를 한 번만 더 확인하고 갈게요." }),
+    "eclipse-relay-deployment": Object.freeze({ 1: "중계기 셋을 연결하면 중앙에서 신호를 보낼게요. 포격 경고가 울리면 원 밖으로 피하세요." }),
+    "ark-transit-encounter": Object.freeze({ 1: "방주는 이미 접안했어요. 당신이 끊어 놓은 항로, 제가 다시 연결했거든요." }),
+    "sovereign-throne-encounter": Object.freeze({ 1: "녹음을 끝까지 들어 봤어요? 당신이 사망 판정을 내린 뒤에도 노크는 계속됐어요." }),
+  }),
   mika: Object.freeze({
     deployment: Object.freeze({
       1: "생존자 신호부터 확인하자. 아무도 놓치지 않을 거야.",
@@ -112,12 +139,15 @@ const CHARACTER_DIALOGUE_OVERRIDES = Object.freeze({
 });
 
 export function resolveCharacterDialogueLine(scriptedLine, beat, index, characterId = "aegis") {
+  if (characterId === "yuna" && scriptedLine?.speaker !== "AEGIS" && scriptedLine?.text?.includes("이지스")) {
+    return Object.freeze({ ...scriptedLine, text: scriptedLine.text.replaceAll("이지스", "유나") });
+  }
   if (!scriptedLine || scriptedLine.speaker !== "AEGIS" || characterId === "aegis") return scriptedLine;
   const localizedText = CHARACTER_DIALOGUE_OVERRIDES[characterId]?.[beat]?.[index];
   if (!localizedText) return scriptedLine;
   return Object.freeze({
     ...scriptedLine,
-    speaker: characterId === "mika" ? "MIKA" : characterId === "vesper" ? "VESPER" : characterId === "nox" ? "NOX" : scriptedLine.speaker,
+    speaker: characterId.toUpperCase(),
     text: localizedText,
   });
 }

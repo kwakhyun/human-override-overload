@@ -1,20 +1,45 @@
 import './terminal-mission.css';
-export function TerminalMissionReadout({ mission, boss }) {
-  if (!mission) return null;
-  if (boss) return boss.terminalAdvice || boss.weakness > 0
-    ? <p className="terminal-advice">{boss.weakness > 0 ? `코어 노출 · ${boss.weakness.toFixed(1)}초 동안 피해 2배` : boss.terminalAdvice}</p>
-    : null;
+
+function ProgressMarks({completed, total}) {
+  if (!total) return null;
+  return <span className="mission-marks" aria-label={`${total}개 중 ${completed}개 완료`}>
+    {Array.from({length:total}, (_,i)=><i key={i} data-done={i<completed} />)}
+  </span>;
+}
+
+export function TerminalMissionReadout({ mission }) {
+  if (!mission || mission.complete) return null;
+  const {ark, tactical, channeling, count, total, routeLabel, nextImpact} = mission;
   const target = mission.targets[0];
-  const inRange = target && target.distance <= target.radius;
+  const inRange = !!target && target.distance <= target.radius;
+  const fork = ark && !mission.route && mission.targets.length === 2;
+  const seconds = (mission.kind==='keys' ? 16 : 14)-mission.channel;
+  const phase = mission.kind==='keys' ? '전달' : ark ? '경유지' : '점령';
+  const hull = ark ? Math.ceil(ark.hp / ark.maxHp * 100) : null;
+  const pulse = mission.kind==='keys' && channeling;
+  const alert = nextImpact != null && !ark;
+  const destination = fork ? '항로 선택' : inRange && ark ? routeLabel : target?.label;
+  const text = !inRange ? target?.distance+'m' : channeling
+    ? Math.max(0,Math.ceil(seconds))+'초 남음'
+    : !ark ? Math.floor(target.progress*100)+'%' : '';
   return <section className="terminal-mission-readout" aria-label="작전 목표 안내">
-    {mission.ark && <p className={mission.ark.hp / mission.ark.maxHp < .3 ? 'is-danger' : ''}>
-      <strong>방주 선체 {Math.ceil(mission.ark.hp / mission.ark.maxHp * 100)}%</strong>
-      <span>{mission.route === 'fast' ? '고속 항로' : mission.route === 'safe' ? '정비 항로' : '항로 선택 전'}</span>
-    </p>}
-    {target && <p className="terminal-target">
-      <i aria-hidden="true" style={{ transform: `rotate(${target.angle}rad)` }}>➜</i>
-      <strong>{target.label}</strong><span>{inRange ? (target.progress > 0 ? `${Math.floor(target.progress * 100)}%` : '범위 안') : `${target.distance}m`}</span>
-    </p>}
-    {mission.kind === 'escort' && !mission.route && mission.targets.length === 2 && <small>위: 고속·위험 / 아래: 정비·수리</small>}
+    <div className="mission-status">
+      {target && <span className="mission-destination">
+        {!inRange && <i aria-hidden="true" style={{transform:`rotate(${target.angle}rad)`}}>➜</i>}
+        {destination} {text}
+      </span>}
+      {ark ? <strong data-danger={hull<32}>선체 {hull}%{mission.reservedShield?' + 방호':''}</strong>
+        : pulse ? <strong>차단 {mission.counters}회</strong>
+        : <strong>{phase} {count}/{total}</strong>}
+      {alert ? <time>{pulse?'역류':'포격'} {Math.max(.1,Math.ceil(nextImpact*10)/10).toFixed(1)}초</time>
+        : mission.sniper ? <time>저격 · 옆으로</time>
+        : mission.kind==='relays' ? <strong>충전 {mission.relayCharges}/3</strong>
+        : <ProgressMarks completed={pulse?mission.counters:count} total={pulse?4:total}/>}
+    </div>
+    {tactical?.label && <div className="mission-tactic" data-tone={tactical.tone}>
+      <b>{tactical.label}</b>
+      <span>{tactical.detail}</span>
+      {tactical.value>0 && <i style={{transform:`scaleX(${tactical.value})`}}/>}
+    </div>}
   </section>;
 }

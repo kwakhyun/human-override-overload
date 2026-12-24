@@ -1,0 +1,128 @@
+// All countdowns are in seconds. Standard parries run on the input clock,
+// optional rage counters on the simulation clock with normal movement.
+export const PERFECT_PARRY = 0.24;
+export const PARRY_BUFFER = 0.1;
+const TAU = Math.PI * 2;
+
+export function planRage(boss, player, arena) {
+  const late = boss.stage === 3;
+  const duration = late ? 1.2 : 1.35;
+  const offset = Math.atan2(player.y - boss.y, player.x - boss.x);
+  // Alternate the exit relative to the locked aim. Near a wall, favour the
+  // exit toward the arena centre.
+  const turn = late ? 0.79 : 0.91;
+  const direction = boss.rageVolley % 2 ? 1 : -1;
+  let gapAngle = offset + turn * direction;
+  if (arena) {
+    const x = boss.x + Math.cos(gapAngle) * 250;
+    const y = boss.y + Math.sin(gapAngle) * 250;
+    if (x < arena.left + 50 || x > arena.right - 50 || y < arena.top + 50 || y > arena.bottom - 50) {
+      gapAngle = offset - turn * direction;
+    }
+  }
+  return {
+    x: boss.x, y: boss.y, count: late ? 20 : 12, offset, gapAngle,
+    gapWidth: late ? 0.41 : 0.49, duration, life: duration,
+    // Include actual projectile and player radii at the closest legal distance.
+    clearance: Math.asin(Math.min(1, (8 + player.radius) / (boss.radius + player.radius))),
+    parryStart: 0.52, perfectStart: PERFECT_PARRY,
+  };
+}
+
+export function rageAngles(warning) {
+  const { count, offset, gapAngle, gapWidth } = warning;
+  return Array.from({ length: count }, (_, index) => offset + index * TAU / count)
+    .filter(angle => Math.cos(angle - gapAngle) < Math.cos(gapWidth + (warning.clearance || 0)));
+}
+
+function helioCue(p, player) {
+  const h=p.helio;
+  const {order, remaining:life, duration}=h;
+  const open=h.phase==='warning' && !h.spent && !h.queued;
+  const ready=open && life<=h.parryStart+1e-6;
+  const precise=ready && life<=h.perfectStart+1e-6;
+  const guard=h.guardOrder===order && p.elapsed<h.guardUntil;
+  const committed=h.queued || h.committed===order;
+  const c=p.counter;
+  const close=Math.hypot(player.x-c.x,player.y-c.y)+(player.radius||0)<=c.radius;
+  const shape=p.zones.find(z=>z.order===order).shape;
+  let advice;
+  if (p.type==='eclipseShelter') {
+    const sheltered=close || Math.hypot(player.x-shape.x,player.y-shape.y)+(player.radius||0)<=shape.radius;
+    advice=c.secured || p.hit ? (sheltered?'피난 중 · 발사 종료까지 유지':'가까운 피난 원으로 이동') : '큰 원 피난 · 작은 원 돌파';
+  }
+  else if (p.type==='relayCrossfire') advice=shape.x===shape.x2?'세로 포격 · 좌우 이동':'가로 포격 · 상하 이동';
+  else advice=(shape.sweep>0?'시계':'반시계')+' 회전 · 광선 안쪽으로';
+  if (guard) advice=h.perfect?'정밀 반사 · 대시 회복':'이번 공격 반사';
+  else if (committed) advice='반사 준비 · 돌파 원으로 이동';
+  else if (h.phase==='rest') advice='다음 위치로 이동';
+  else if (precise) advice='지금 패링 · 대시 회복';
+  else if (ready) advice='패링 가능 · 금색은 정밀 반사';
+  else if (h.earlyUntil>p.elapsed) advice='아직 일러요 · 파란 구간에서 다시';
+  else if (h.evadeOrder===order && h.evadeSuccess) advice='정밀 회피 · 무피격 유지';
+  else if (close && !p.hit && !c.secured) advice='발사 중 0.4초 유지';
+  else if (p.hit) advice+=' · 돌파 종료';
+  return {
+    name:p.label, advice, life, duration, helio:true, optional:open,
+    phase:precise?'perfect':ready?'parry':guard||committed?'reflected':h.phase,
+    parryStart:open?h.parryStart:0, perfectStart:open?h.perfectStart:0,
+    step:p.steps>1?[order,p.steps]:null, hold:!p.hit && !c.secured ? c.hold/c.required : 0,
+    nextPocket:p.pockets?.[order] && (h.phase==='active'||life<=1.1)
+      ? (p.pockets[order].y>c.y?'다음 돌파 ↓':'다음 돌파 ↑') : '',
+    secured:c.secured, spent:h.spent, guarded:guard, active:h.phase==='active',
+  };
+}
+
+export function bossCue(boss, player) {
+  if (!boss.active || boss.dead || boss.bombSequence) return null;
+  const p = boss.activePattern;
+  if (boss.transformTimer > 0) return { name: '장갑 전환', advice: '공격 면역 · 거리 확보', life: boss.transformTimer, duration: boss.transformDuration, phase: 'shift' };
+  const timer = boss.parryWindow || boss.rageWarning;
+  if (timer) {
+    const { life, duration } = timer;
+    const ready = life <= (timer.parryStart ?? duration) + 1e-6;
+    const perfect = life <= PERFECT_PARRY + 1e-6;
+    return {
+      name: boss.rageWarning ? '분노 탄막' : '공격 반사',
+      advice: !ready ? '빈 부채꼴로 이동 · 패링 준비' : perfect ? '지금 패링하면 대시 회복' : '지금 패링 가능 · 끝에서 정밀 반격',
+      phase: !ready ? 'warning' : perfect ? 'perfect' : 'parry', life, duration,
+      parryStart: timer.parryStart ?? duration, perfectStart: PERFECT_PARRY, optional: !!boss.rageWarning,
+    };
+  }
+  if (boss.weakness > 0 || boss.groggy > 0) {
+    const life = Math.max(boss.weakness, boss.groggy);
+    const returnSkill = player.mainWeaponId==='beam-sword' ? '유령 참격' :
+      player.characterId==='mika' ? '쌍성 질주' : player.characterId==='vesper' ? '벡터 스텝' : '';
+    const returnHint = boss.relayCharges!=null && returnSkill ? '후퇴 + '+returnSkill+' · 반격 복귀' : '';
+    if (boss.helioOpening && !boss.groggy) {
+      const {precise,linked}=boss.helioOpening;
+      return {name:boss.breach?'근접 돌파':precise?'정밀 반격':'코어 노출', phase:'open',
+        life, duration:boss.exposureDuration, returnHint, advice:linked?'피해 ×2 · 기술 −1.5초':'집중 공격 · 피해 ×2'};
+    }
+    return {
+      name: boss.groggy > 0 ? '그로기' : boss.breach ? '근접 돌파 성공' : '코어 노출',
+      advice: '집중 공격 ×' + Number(boss.damageMultiplier.toFixed(2)), returnHint,
+      life, duration: Math.max(life, boss.exposureDuration || boss.groggyDuration || 1.8), phase: 'open',
+    };
+  }
+  if (p?.helio) return helioCue(p,player);
+  if (!p && boss.relayCharges!=null && boss.patternIndex===0) {
+    return {name:'중계 동기화',advice:'조율 방전 2회당 반격 충전 1개',phase:'open',life:0,duration:0};
+  }
+  const contact = player.mainWeaponId !== 'beam-sword' && boss.contactCooldown <= 0 &&
+    Math.hypot(player.x - boss.x, player.y - boss.y) < player.radius + boss.radius + 95;
+  if (!p && !contact) return null;
+  const c = p?.counter;
+  const next = p?.nextFireIn > 0;
+  const life = next ? p.nextFireIn : (p?.life ?? 0);
+  const upcoming = next && p.zones.find(z => !z.fired && Math.abs(z.start + z.warning - p.elapsed - life) < 1e-6);
+  const duration = next ? upcoming?.warning : p?.maxLife;
+  return {
+    phase: contact ? 'contact' : p?.phase || 'warning', name: contact ? '충돌 임박' : p.label || '',
+    advice: contact ? '보스 바깥으로 대시' : c && p.hit ? '돌파 실패 · 남은 공격 회피' : p.advice,
+    life, duration: Math.max(life, duration || 0),
+    step: p?.steps > 1 ? [upcoming?.order ?? p.step, p.steps]
+      : p?.chargeCount > 1 ? [p.chargeIndex, p.chargeCount] : null,
+    hold: c && !p.hit ? Math.min(1, c.hold / c.required) : null, secured: !!c?.secured,
+  };
+}

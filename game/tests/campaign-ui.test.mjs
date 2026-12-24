@@ -19,7 +19,7 @@ test("App connects save slots to the base, hierarchical airship selection, retur
   assert.match(app, /completeOuterSectorBriefing\(campaign, activeSlotId\)/);
   assert.match(app, /larkAlert=\{larkAlert\}/);
   assert.match(app, /<ReturnCinematicScreen/);
-  assert.match(app, /setActiveNpc\(isFreshSlot \? BASE_NPCS\.rhea : null\)/);
+  assert.match(app, /const selectSaveSlot =[\s\S]*setActiveNpc\(null\)[\s\S]*openPostVictoryStep\(pendingStep\)/);
   assert.match(app, /setGuideReturnScreen\("base"\)[\s\S]*setScreen\("base"\)/);
 });
 
@@ -329,8 +329,8 @@ test("first-sortie briefing separates automatic build skills from four new manua
     readFile(new URL("src/game/save/campaignSave.js", root), "utf8"),
   ]);
   assert.match(app, /screen === "guide"/);
-  assert.match(app, /const isFreshSlot = !existing/);
-  assert.match(app, /setActiveNpc\(isFreshSlot \? BASE_NPCS\.rhea : null\)/);
+  assert.match(app, /const launchCombat =[\s\S]*!slot.abilityGuideSeen && !debugGuideBypass/);
+  assert.doesNotMatch(app, /setActiveNpc\(isFreshSlot \? BASE_NPCS\.rhea : null\)/);
   assert.doesNotMatch(app, /!nextSlot\?\.abilityGuideSeen && !debugGuideBypass/);
   assert.match(app, /new URLSearchParams\(window\.location\.search\)\.get\("debug"\) === "1"/);
   assert.match(app, /completeAbilityGuide\(campaign, activeSlotId\)/);

@@ -39,7 +39,7 @@ test("NOX launch gating and combat identity are authoritative in the simulation"
   assert.equal(unlocked.player.reserveCharacterId, "aegis");
   assert.equal(unlocked.player.maxHp, 338);
   assert.equal(unlocked.player.speed, 245 * 1.06);
-  assert.equal(unlocked.player.fireRateMultiplier, 1.03);
+  assert.equal(unlocked.player.fireRateMultiplier, 1 / 1.03);
   assert.equal(unlocked.player.weaponDamageMultiplier, 1.11);
   assert.equal(unlocked.manualAbilities, unlocked.manualAbilityBanks.nox);
 });
@@ -112,7 +112,7 @@ test("NOX ships dedicated portrait, sprite, skill VFX, recruitment, and HUD inte
     readFile(new URL("../src/phaser/view/BattleView.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/App.jsx", import.meta.url), "utf8"),
     readFile(new URL("../src/ui/campaign/CampaignScreens.jsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/game/content/characterDialogue.js", import.meta.url), "utf8"),
+    import("../src/game/content/characterDialogue.js"),
   ]);
   assert.match(manifest, /noxPortrait: "\.\/assets\/overload\/portraits\/anime-v1\/nox\.webp"/);
   assert.match(manifest, /path: "\.\/assets\/overload\/quality-v3\/nox-operative\.png"/);
@@ -122,7 +122,9 @@ test("NOX ships dedicated portrait, sprite, skill VFX, recruitment, and HUD inte
   assert.match(app, /StorySceneScreen/);
   assert.match(app, /noxUnlocked/);
   assert.match(screens, /NOX_RECRUIT_DIALOGUE/);
-  assert.match(dialogue, /characterId === "nox"/);
+  const line = dialogue.resolveCharacterDialogueLine({ speaker: "AEGIS", text: "원문" }, "deployment", 1, "nox");
+  assert.equal(line.speaker, "NOX");
+  assert.match(line.text, /미심사 표적/);
 });
 
 test("NOX asset contract declares the authored top-down 8-direction order", async () => {

@@ -1,16 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PORTRAIT_TOUCH_ZONES,PORTRAIT_REACTIONS,createPortraitDialogue} from '../src/ui/portrait/portraitInteractions.js';
+import {createPortraitMotion} from '../src/ui/portrait/portraitMotion.js';
 import {createCubismMotion} from '../src/ui/portrait/cubismMotion.js';
 import {getPlayableCharacters} from '../src/game/content/characters.js';
 
 test('each operative has eleven distinct non-overlapping source-space touch areas with authored dialogue',()=>{
   for(const {id} of getPlayableCharacters()){
+    const motion = id === 'yuna' ? createPortraitMotion(id) : createCubismMotion(id);
     const zones=PORTRAIT_TOUCH_ZONES[id];assert.equal(zones.length,11);
     const lines=[];
     for(const z of zones){
       const [x,y,w,h]=z.bounds;assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=960&&y+h<=1280);
-      assert.equal(createCubismMotion(id).react(z.motion),true);
+      assert.equal(motion.react(z.motion),true);
       assert.equal(PORTRAIT_REACTIONS[id][z.key].length,2);lines.push(...PORTRAIT_REACTIONS[id][z.key]);
       for(const other of zones.filter(o=>o!==z)){
         const [a,b,c,d]=other.bounds;

@@ -8,3 +8,10 @@
 *.woff binary
 *.woff2 binary
 .githooks/* text eol=lf
+# ArtCraft provenance validates the original file bytes, including line endings.
+game/scripts/artcraft/build-ability-art.mjs text eol=crlf
+game/scripts/artcraft/build-combat-art.mjs text eol=crlf
+game/scripts/artcraft/build-ui-art.mjs -text
+game/scripts/artcraft/build-environment-art.mjs -text
+game/scripts/artcraft/toolchain.json -text
+game/scripts/build-performance-assets.py text eol=crlf

@@ -16,6 +16,16 @@ import "./styles/tag-cutscene.css";
 import "./styles/npc-portraits.css";
 import "./styles/combat-ui-refinement.css";
 import "./styles/skill-readiness.css";
+import "./styles/artcraft-visuals.css";
+import "./styles/horizon.css";
+import "./styles/haven.css";
+import "./styles/deployment.css";
+import "./styles/field.css";
+import "./styles/boss-duel.css";
+import "./styles/field-encounters.css";
+import { applyArtcraftTheme } from "./ui/artcraftTheme.js";
+
+applyArtcraftTheme();
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "vectorcraft": {
+    "version": "0.11.0",
+    "repository": "https://github.com/storytold/vectorcraft",
+    "release": "https://github.com/storytold/vectorcraft/releases/tag/v0.11.0",
+    "license": "MIT OR Apache-2.0",
+    "windowsX64": {
+      "url": "https://github.com/storytold/vectorcraft/releases/download/v0.11.0/vectorcraft-0.11.0-windows-x64-portable.zip",
+      "archiveSha256": "699a2a257819b7c8a064839b594dc81653a59cc6d10fde5496aae6f1dd294728",
+      "directory": "vectorcraft-0.11.0-windows-x64-portable",
+      "executable": "vectorcraft-cli.exe",
+      "executableSha256": "e4cef0c1645c38661b1d41300365ccf168e24a0ff92a999188c1b32209035b9a"
+    }
+  },
+  "abilityArt": {
+    "count": 20,
+    "width": 128,
+    "height": 128,
+    "maxPngBytes": 131072,
+    "sourceDirectory": "reference/source-assets/overload/artcraft/abilities",
+    "nativeDirectory": "reference/source-assets/overload/artcraft/abilities/native",
+    "runtimeDirectory": "public/assets/overload/ui/abilities",
+    "provenancePath": "reference/source-assets/overload/artcraft/abilities/provenance.json",
+    "reportPath": "qa/artcraft-abilities/report.json",
+    "stagingDirectory": "tmp/artcraft-abilities"
+  }
+}

@@ -1,8 +1,14 @@
+import { YUNA_KIT } from './YunaWelcome.jsx';
+import { yunaLinkLevel } from '../../game/save/campaignSave.js';
+import { TERRAIN_TACTICS } from '../../game/content/regionalTerrain.js';
 import { SORTIE_BRIEFINGS } from '../../game/content/sortieBriefings.js';
+import { CAMPAIGN_REGIONS } from '../../game/content/campaign.js';
+import { AbilityIcon } from '../abilities/AbilityIcon.jsx';
 import { defaultSortieParty } from '../../game/content/sortieFormation.js';
 import { NpcPortraitImage } from '../portrait/NpcPortraitImage.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  MoonStars, Sun, BookOpenText,
   AirplaneTilt,
   ArrowCounterClockwise,
   ArrowLeft,
@@ -113,34 +119,35 @@ const BOSS_DISPLAY = Object.freeze({
 
 const CHARACTER_ACTIVE_LOADOUTS = Object.freeze({
   aegisRifle: Object.freeze([
-    Object.freeze({ key: "Q", name: "EMP 펄스", detail: "기계 정지", icon: Broadcast }),
-    Object.freeze({ key: "E", name: "방벽 전개", detail: "회복·보호", icon: ShieldChevron }),
-    Object.freeze({ key: "F", name: "항공 지원", detail: "3중 폭격", icon: AirplaneTilt }),
-    Object.freeze({ key: "R", name: "섬멸 모드", detail: "전방위 회전", icon: Crosshair }),
+    Object.freeze({ key: "Q", id: "empPulse", name: "EMP 펄스", detail: "기계 정지", icon: Broadcast }),
+    Object.freeze({ key: "E", id: "aegisWard", name: "방벽 전개", detail: "회복·보호", icon: ShieldChevron }),
+    Object.freeze({ key: "F", id: "stratosRun", name: "항공 지원", detail: "3중 폭격", icon: AirplaneTilt }),
+    Object.freeze({ key: "R", id: "helixTempest", name: "섬멸 모드", detail: "전방위 회전", icon: Crosshair }),
   ]),
   aegisSword: Object.freeze([
-    Object.freeze({ key: "Q", name: "환검진", detail: "다중 검기", icon: Sword }),
-    Object.freeze({ key: "E", name: "유령 참격", detail: "고속 관통", icon: Crosshair }),
-    Object.freeze({ key: "F", name: "천검 영역", detail: "광역 검진", icon: Sparkle }),
-    Object.freeze({ key: "R", name: "천검 낙하", detail: "거대 낙하검", icon: AirplaneTilt }),
+    Object.freeze({ key: "Q", id: "spectralSwordArray", name: "환검진", detail: "다중 검기", icon: Sword }),
+    Object.freeze({ key: "E", id: "phantomRend", name: "유령 참격", detail: "고속 관통", icon: Crosshair }),
+    Object.freeze({ key: "F", id: "imperialSwordDomain", name: "천검 영역", detail: "광역 검진", icon: Sparkle }),
+    Object.freeze({ key: "R", id: "heavenfallExecution", name: "천검 낙하", detail: "거대 낙하검", icon: AirplaneTilt }),
   ]),
   mika: Object.freeze([
-    Object.freeze({ key: "Q", name: "프리즘 연무", detail: "연쇄 도탄", icon: Sparkle }),
-    Object.freeze({ key: "E", name: "리본 와류", detail: "주변 절단", icon: Crosshair }),
-    Object.freeze({ key: "F", name: "쌍성 질주", detail: "왕복 돌진", icon: AirplaneTilt }),
-    Object.freeze({ key: "R", name: "심장박동 카니발", detail: "링 블레이드 폭풍", icon: Broadcast }),
+    Object.freeze({ key: "Q", id: "prismRicochet", name: "프리즘 연무", detail: "연쇄 도탄", icon: Sparkle }),
+    Object.freeze({ key: "E", id: "ribbonVortex", name: "리본 와류", detail: "주변 절단", icon: Crosshair }),
+    Object.freeze({ key: "F", id: "cometDuet", name: "쌍성 질주", detail: "왕복 돌진", icon: AirplaneTilt }),
+    Object.freeze({ key: "R", id: "heartbeatCarnival", name: "심장박동 카니발", detail: "링 블레이드 폭풍", icon: Broadcast }),
   ]),
   vesper: Object.freeze([
-    Object.freeze({ key: "Q", name: "벡터 스텝", detail: "회피 사격", icon: Lightning }),
-    Object.freeze({ key: "E", name: "제로 마크", detail: "약점 표식", icon: Target }),
-    Object.freeze({ key: "F", name: "레일 버스트", detail: "관통 저격", icon: Crosshair }),
-    Object.freeze({ key: "R", name: "데드라인", detail: "고속 섬멸", icon: AirplaneTilt }),
+    Object.freeze({ key: "Q", id: "vectorStep", name: "벡터 스텝", detail: "회피 사격", icon: Lightning }),
+    Object.freeze({ key: "E", id: "zeroMark", name: "제로 마크", detail: "약점 표식", icon: Target }),
+    Object.freeze({ key: "F", id: "railBurst", name: "레일 버스트", detail: "관통 저격", icon: Crosshair }),
+    Object.freeze({ key: "R", id: "deadline", name: "데드라인", detail: "고속 섬멸", icon: AirplaneTilt }),
   ]),
+  yuna: YUNA_KIT,
   nox: Object.freeze([
-    Object.freeze({ key: "Q", name: "검열 격자", detail: "표식 구속", icon: Target }),
-    Object.freeze({ key: "E", name: "항소 무효", detail: "방어 차단", icon: ShieldChevron }),
-    Object.freeze({ key: "F", name: "적색 영장", detail: "연쇄 판결", icon: Crosshair }),
-    Object.freeze({ key: "R", name: "최종 판결", detail: "전장 처형", icon: Broadcast }),
+    Object.freeze({ key: "Q", id: "censorGrid", name: "검열 격자", detail: "표식 구속", icon: Target }),
+    Object.freeze({ key: "E", id: "nullAppeal", name: "항소 무효", detail: "방어 차단", icon: ShieldChevron }),
+    Object.freeze({ key: "F", id: "redWarrant", name: "적색 영장", detail: "연쇄 판결", icon: Crosshair }),
+    Object.freeze({ key: "R", id: "finalDecree", name: "최종 판결", detail: "전장 처형", icon: Broadcast }),
   ]),
 });
 
@@ -207,27 +214,47 @@ function formatUpdatedAt(value) {
   }).format(date);
 }
 
-export function SaveSlotScreen({ slots, onSelect, onBack }) {
+const CAMPAIGN_REGION_IDS = Object.freeze(Object.keys(CAMPAIGN_REGIONS));
+
+export function campaignCompletion(completedRegionIds) {
+  const known = new Set(Array.isArray(completedRegionIds) ? completedRegionIds : []);
+  const completed = CAMPAIGN_REGION_IDS.filter((id) => known.has(id)).length;
+  const total = CAMPAIGN_REGION_IDS.length;
+  return { completed, total, progress: Math.round(completed / total * 100), complete: completed === total };
+}
+
+export function SaveSlotScreen({ slots, assets, onSelect, onBack }) {
   const normalized = Array.from({ length: 3 }, (_, index) => slots?.[index] ?? null);
+  useEffect(() => {
+    const navigate = event => {
+      if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+      if (event.key === "Escape") onBack();
+      if (/^[123]$/.test(event.key)) onSelect(Number(event.key) - 1);
+    };
+    window.addEventListener("keydown", navigate);
+    return () => window.removeEventListener("keydown", navigate);
+  }, [onBack, onSelect]);
   return (
-    <main className="campaign-shell save-slot-screen">
+    <main id="profiles" className="campaign-shell save-slot-screen" style={{ "--profile-sky": assets?.archiveSky ? `url("${assets.archiveSky.src}")` : "none" }}>
       <div className="campaign-grid" aria-hidden="true" />
       <header className="campaign-heading">
         <button type="button" className="campaign-back" onClick={onBack}><ArrowLeft weight="bold" /> 메인 메뉴</button>
-        <small>HAVEN-09 // TACTICAL ARCHIVE</small>
+        <small>HAVEN-09 &nbsp; / &nbsp; ARCHIVE</small>
         <h1>작전 프로필 선택</h1>
-        <p>보스 토벌 데이터 및 작전 구역 해금 기록은 선택한 슬롯에 자동 저장됩니다.</p>
+        <p>캠페인과 잔향 구조전 기록은 선택한 슬롯에 자동 저장됩니다.</p>
       </header>
       <section className="save-slot-grid" aria-label="캠페인 저장 슬롯">
         {normalized.map((slot, index) => {
-          const completed = slot?.completedRegionIds?.length || 0;
-          const progress = Math.round(completed / 6 * 100);
-          const statusKey = !slot ? "new" : completed >= 6 ? "clear" : completed > 0 ? "in-progress" : "ready";
+          const { completed, total, progress, complete } = campaignCompletion(slot?.completedRegionIds);
+          const operative = slot?.loadout?.characterId || "aegis";
+          const portrait = assets?.[operative === "aegis" ? "player" : operative + "Portrait"]?.src;
+          const statusKey = !slot ? "new" : complete ? "clear" : completed > 0 ? "in-progress" : "ready";
           const statusLabel = { new: "신규", clear: "완료", "in-progress": "진행 중", ready: "준비" }[statusKey];
           return (
             <button
               type="button"
               className={slot ? "save-slot-card has-data" : "save-slot-card is-empty"}
+              aria-keyshortcuts={String(index + 1)}
               onClick={() => onSelect(index)}
               key={`slot-${index + 1}`}
             >
@@ -237,10 +264,10 @@ export function SaveSlotScreen({ slots, onSelect, onBack }) {
               </div>
               {slot ? (
                 <>
-                  <div className="save-slot-icon-wrapper is-saved" aria-hidden="true"><FloppyDisk weight="duotone" /></div>
-                  <strong>{slot.homeBaseUnlocked ? "헤이븐-09 작전 기록" : "첫 출격 대기"}</strong>
-                  <p>해방 권역 {completed} / 6 · 전체 달성률 {progress}%</p>
-                  <div className="save-slot-meter"><i style={{ width: `${progress}%` }} /></div>
+                  <div className="save-slot-icon-wrapper is-saved" aria-hidden="true">{portrait && <img src={portrait} alt=""/>}<span>{operative.toUpperCase()}</span></div>
+                  <strong>헤이븐-09</strong>
+                  <p>해방 권역 {completed} / {total} · 구조전 결말 {yunaLinkLevel(slot.echoRecord)} / 3</p>
+                  <div className="save-slot-meter" role="progressbar" aria-label={`전체 달성률 ${progress}%`} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${progress}%` }} /></div>
                   <small>{formatUpdatedAt(slot.updatedAt)}</small>
                   <b>작전 속행 <Play weight="fill" /></b>
                 </>
@@ -248,8 +275,8 @@ export function SaveSlotScreen({ slots, onSelect, onBack }) {
                 <>
                   <div className="save-slot-icon-wrapper is-new" aria-hidden="true"><Plus weight="regular" /></div>
                   <strong>새 캠페인</strong>
-                  <p>이지스와 함께 오답 엔진 추론핵 공략 작전을 개시합니다.</p>
-                  <b>신규 작전 개시 <Play weight="fill" /></b>
+                  <p>이지스의 첫 구조 작전부터 시작합니다.</p>
+                  <b>새로 시작 <Play weight="fill" /></b>
                 </>
               )}
             </button>
@@ -261,8 +288,6 @@ export function SaveSlotScreen({ slots, onSelect, onBack }) {
 }
 
 const NPC_ICON = Object.freeze({ hana: Broadcast, ilya: Wrench, lark: User, rhea: Crosshair });
-
-const NPC_MENU_ICON = Object.freeze({ hana: "research", ilya: "equipment", lark: "navigation", rhea: "defense" });
 
 function MenuAtlasIcon({ icon, fallback: FallbackIcon = Sparkle, className = "" }) {
   return (
@@ -392,8 +417,8 @@ export const STARTER_BRIEFING_GUIDE = Object.freeze([
     cooldownLabel: "충전식",
     icon: "ward",
     summary: "붉은 경고선을 넘을 때 Space로 대시하세요. Q · E · F · R은 필요한 순간에 직접 쓰는 전술 스킬입니다.",
-    details: ["대시 중에는 짧게 피해를 받지 않습니다.", "각 전술 스킬은 실제 교전에서 필요한 순간에 한 번씩 안내합니다."],
-    timing: "첫 출격에서는 이동과 대시만 기억하고, 스킬은 화면의 강조 안내를 따라 사용하세요.",
+    details: ["피격 직전에 대시하면 완벽 회피로 대시 쿨타임이 0.8초 줄어듭니다.", "연속 처치와 완벽 회피, 보스 타격과 패링으로 공명을 채우세요."],
+    timing: "공명 100%에서 대시하면 주위의 적탄이 사라지고 6초 동안 공격 피해가 30% 증가합니다.",
     quote: "전부 외울 필요 없어. 위험하면 Space, 스킬은 내가 필요한 순간에 짚어 줄게.",
     exampleAssetKey: "tutorialAegisWard",
     exampleAlt: "실제 전투에서 대시와 방어 스킬로 위험을 넘기는 이지스",
@@ -632,7 +657,7 @@ function CharacterInformationPanel({ facility, onPurchase, onClose, onCharacterC
   }, [facility?.selectedCharacterId, facility?.characters]);
   const profile = facility?.characters?.find((character) => character.id === profileId) || facility?.characters?.[0];
   const upgrades = facility?.upgrades || [];
-  const activeLoadout = profile?.id === "mika"
+  const activeLoadout = profile?.id === "yuna" ? CHARACTER_ACTIVE_LOADOUTS.yuna : profile?.id === "mika"
     ? CHARACTER_ACTIVE_LOADOUTS.mika
     : profile?.id === "vesper"
       ? CHARACTER_ACTIVE_LOADOUTS.vesper
@@ -662,10 +687,12 @@ function CharacterInformationPanel({ facility, onPurchase, onClose, onCharacterC
   const unlockedSkillCount = skillNodes.filter((node) => node.unlocked).length;
   const baseDamageOutput = facility?.combatStats?.damageOutput || 100;
   const baseFireRate = facility?.combatStats?.fireRate || 100;
-  const displayedMaxHp = profile?.id === "vesper" ? 320 : profile?.id === "nox" ? 338 : (facility?.combatStats?.maxHp || 360);
+  const baseHull = profile?.id === "vesper" ? 320 : profile?.id === "nox" ? 338 : profile?.id === "yuna" ? 344 : 360;
+  const displayedMaxHp = baseHull + (facility?.combatStats?.maxHp ?? 360) - 360;
   const displayedDamageOutput = profile?.id === "vesper" ? Math.round(baseDamageOutput * 1.16) : profile?.id === "nox" ? Math.round(baseDamageOutput * 1.11) : baseDamageOutput;
   const displayedFireRate = profile?.id === "vesper" ? Math.round(baseFireRate * 1.08) : profile?.id === "nox" ? Math.round(baseFireRate * 1.03) : baseFireRate;
   const completedRegions = new Set(facility?.completedRegionIds || []);
+  const campaignProgress = campaignCompletion(facility?.completedRegionIds);
   const chooseCharacter = (characterId) => {
     const selected = facility?.characters?.find((character) => character.id === characterId);
     if (!selected) return;
@@ -728,23 +755,28 @@ function CharacterInformationPanel({ facility, onPurchase, onClose, onCharacterC
               <span>{profile?.weaponName}</span>
             </header>
             <p>{profile?.description}</p>
+            {profile?.id === "yuna" && <div className="yuna-archive-link">
+              <Broadcast weight="duotone" />
+              {profile.unlocked
+                ? <span>교신 복원 {facility.combatStats.yunaLink} / 3　·　메아리 피해 +{10 * facility.combatStats.yunaLink}%<small>다른 결말을 열면 소나 펄스와 해류 메아리가 함께 강화됩니다.</small></span>
+                : <span>기지에서 잔향 구조전 완수<small>체험 출격에서는 네 가지 스킬을 모두 사용할 수 있습니다.</small></span>}
+            </div>}
             <dl className="character-stat-grid">
               <div><dt>최대 내구도</dt><dd>{displayedMaxHp}</dd></div>
               <div><dt>공격 출력</dt><dd>{displayedDamageOutput}%</dd></div>
-              <div><dt>기동 속도</dt><dd>{profile?.id === "mika" ? facility?.combatStats?.mikaSpeed : profile?.id === "vesper" ? facility?.combatStats?.vesperSpeed : profile?.id === "nox" ? facility?.combatStats?.noxSpeed : facility?.combatStats?.aegisSpeed}</dd></div>
-              <div><dt>공격 주기</dt><dd>{displayedFireRate}%</dd></div>
-              <div><dt>해방 구역</dt><dd>{facility?.combatStats?.completedRegions || 0} / 6</dd></div>
+              <div><dt>기동 속도</dt><dd>{profile?.id === "yuna" ? facility?.combatStats?.yunaSpeed : profile?.id === "mika" ? facility?.combatStats?.mikaSpeed : profile?.id === "vesper" ? facility?.combatStats?.vesperSpeed : profile?.id === "nox" ? facility?.combatStats?.noxSpeed : facility?.combatStats?.aegisSpeed}</dd></div>
+              <div><dt>연사 속도</dt><dd>{displayedFireRate}%</dd></div>
+              <div><dt>해방 구역</dt><dd>{campaignProgress.completed} / {campaignProgress.total}</dd></div>
               <div><dt>태그 대기</dt><dd>10초</dd></div>
             </dl>
             <section className="character-active-kit" aria-label={`${profile?.koreanName} 액티브 스킬`}>
               <header><small>MANUAL COMBAT LINK</small><strong>사용 스킬</strong></header>
               <div>
                 {skillNodes.map(({ ability, key, unlocked, state }) => {
-                  const AbilityIcon = ability.icon;
                   return (
                     <article className={unlocked ? "is-unlocked" : "is-locked"} key={key}>
                       <kbd>{key}</kbd>
-                      <AbilityIcon weight="fill" />
+                      <AbilityIcon abilityId={ability.id} fallback={ability.icon} />
                       <span><b>{ability.name}</b><small>{unlocked ? ability.detail : state === "next" ? "다음 강화에서 해금" : "선행 스킬 해금 필요"}</small></span>
                       {!unlocked && <Lock className="character-skill-lock" weight="fill" />}
                     </article>
@@ -814,22 +846,21 @@ function CharacterInformationPanel({ facility, onPurchase, onClose, onCharacterC
             <section className="character-skill-ladder-summary" aria-label="스킬 해금 진행 요약">
               <div><small>현재 전투원</small><strong>{profile?.koreanName}</strong></div>
               <div><small>해금 진행</small><strong>{unlockedSkillCount} / {skillNodes.length}</strong></div>
-              <p>상위 스킬은 앞 단계 링크를 확보한 뒤 동기화 코어로 개방합니다. 향후 추가 스킬도 이 경로에 연장됩니다.</p>
+              <p>{profile?.id === "yuna" ? "해방한 구역 수와 획득한 결말 수 중 높은 쪽을 적용합니다. E·F·R 순서로 코어 1·2·3개가 필요합니다." : "상위 스킬은 앞 단계 링크를 확보한 뒤 동기화 코어로 개방합니다."}</p>
             </section>
             <ol className="character-skill-ladder" aria-label={`${profile?.koreanName} Q E F R 스킬 해금 경로`}>
               {skillNodes.map(({ ability, upgrade, key, state, unlocked, requiredGrade }, index) => {
-                const AbilityIcon = ability.icon;
                 const canPurchase = Boolean(upgrade && !unlocked && state === "next" && upgrade.canPurchase);
                 const disabled = !canPurchase;
                 return (
                   <li className={`character-skill-node is-${state}`} key={key}>
                     <span className="character-skill-connector" aria-hidden="true"><i /></span>
-                    <div className="character-skill-emblem"><kbd>{key}</kbd><AbilityIcon weight="fill" /></div>
+                    <div className="character-skill-emblem"><kbd>{key}</kbd><AbilityIcon abilityId={ability.id} fallback={ability.icon} /></div>
                     <div className="character-skill-copy">
                       <small>{index === 0 ? "BASE LINK" : `AUTHORIZATION 0${requiredGrade}`}</small>
                       <h4>{ability.name}</h4>
-                      <p>{ability.detail}</p>
-                      <span>{unlocked ? "전투 사용 가능" : state === "next" ? "다음 해금 대상" : `${skillNodes[index - 1]?.key || "선행"} 스킬 해금 필요`}</span>
+                      <p>{ability.description || ability.detail}</p>
+                      <span>{!profile?.unlocked ? "전투원 합류 필요" : unlocked ? "전투 사용 가능" : state === "next" ? "다음 해금 대상" : `${skillNodes[index - 1]?.key || "선행"} 스킬 해금 필요`}</span>
                     </div>
                     <div className="character-skill-state">
                       {unlocked ? (
@@ -845,7 +876,7 @@ function CharacterInformationPanel({ facility, onPurchase, onClose, onCharacterC
                           {upgrade.lockedReason ? <><Lock weight="fill" /> {upgrade.lockedReason}</> : <><Sparkle weight="fill" /> 코어 {upgrade.nextCost || 1}개로 해금</>}
                         </button>
                       ) : (
-                        <strong className="is-locked"><Lock weight="fill" /> {state === "locked" ? `${skillNodes[index - 1]?.key || "선행"} 링크 필요` : "해금 데이터 대기"}</strong>
+                        <strong className="is-locked"><Lock weight="fill" /> {!profile?.unlocked ? "합류 전" : state === "locked" ? `${skillNodes[index - 1]?.key || "선행"} 링크 필요` : "해금 데이터 대기"}</strong>
                       )}
                     </div>
                   </li>
@@ -1030,124 +1061,100 @@ export function NoxRecruitScreen({ assets, onComplete }) {
   );
 }
 
-export function HomeBaseScreen({ campaign, npcs, assets, activeNpc, lineIndex, activeFacility, larkAlert = false, availableUpgrades = {}, onNpc, onAdvanceNpc, onCloseNpc, onOpenFacility, onNpcInteraction, onPurchaseUpgrade, onExchangeResources, onCharacterChange, onWeaponChange, onOpenSwordGuide, onCloseFacility, onBoard, onDefense, onOpenSettings, onArchive, onTitle }) {
-  const facilityRailRef = useRef(null);
-  const [facilityRailIndex, setFacilityRailIndex] = useState(0);
-  const background = assetSource(assets?.homeBase);
-  const completed = campaign?.completedRegionIds?.length || 0;
+export function HomeBaseScreen({ campaign, npcs, assets, activeNpc, lineIndex, activeFacility, larkAlert = false, availableUpgrades = {}, onNpc, onAdvanceNpc, onCloseNpc, onOpenFacility, onNpcInteraction, onPurchaseUpgrade, onExchangeResources, onCharacterChange, onWeaponChange, onOpenSwordGuide, onCloseFacility, onBoard, onEcho, onDefense, onOpenSettings, onArchive, onTitle }) {
+  const skyKey = "human-override.overload.haven-sky";
+  const [night, setNight] = useState(() => {
+    try { return localStorage.getItem(skyKey) === "night"; }
+    catch { return false; }
+  });
+  function switchSky() {
+    setNight(!night);
+    try { localStorage.setItem(skyKey, night ? "dawn" : "night"); }
+    catch { /* Keep the switch usable even with browser storage disabled. */ }
+  }
+  const background = assetSource(night ? assets?.homeBase : assets?.dawn || assets?.homeBase);
   const directive = getCampaignDirective(campaign);
   const activeCharacterId = campaign?.loadout?.characterId || "aegis";
-  const activeCharacterName = activeCharacterId === "mika" ? "미카" : activeCharacterId === "vesper" ? "베스퍼" : activeCharacterId === "nox" ? "녹스" : "이지스";
-  const activePortrait = activeCharacterId === "mika" ? assets?.mikaPortrait : activeCharacterId === "vesper" ? assets?.vesperPortrait : activeCharacterId === "nox" ? assets?.noxPortrait : assets?.playerPortrait;
+  const activeCharacterName = activeCharacterId === "mika" ? "미카" : activeCharacterId === "vesper" ? "베스퍼" : activeCharacterId === "nox" ? "녹스" : activeCharacterId === "yuna" ? "유나" : "이지스";
+  const activePortrait = activeCharacterId === "mika" ? assets?.mikaPortrait : activeCharacterId === "vesper" ? assets?.vesperPortrait : activeCharacterId === "nox" ? assets?.noxPortrait : activeCharacterId === "yuna" ? assets?.yunaPortrait : assets?.playerPortrait;
   const modalOpen = Boolean(activeNpc || activeFacility);
-  const moveFacilityRail = useCallback((delta) => {
-    const nextIndex = Math.max(0, Math.min((npcs?.length || 1) - 1, facilityRailIndex + delta));
-    setFacilityRailIndex(nextIndex);
-    scrollRailTo(facilityRailRef, nextIndex);
-  }, [facilityRailIndex, npcs?.length]);
   return (
     <main className={`campaign-shell home-base-screen${modalOpen ? " has-modal" : ""}`}>
-      <div className="home-base-surface" inert={modalOpen} aria-hidden={modalOpen}>
-      {background && <img className="campaign-background" src={background} alt="인류 저항군의 이동 기지 헤이븐-09" />}
-      <div className="base-vignette" aria-hidden="true" />
-      <header className="base-lobby-topbar">
-        <div className="base-identity">
-          <small>인류 저항군 이동 기지</small><strong>헤이븐-09</strong>
-          <span><FloppyDisk weight="fill" /> 슬롯 {(campaign?.slotIndex ?? 0) + 1} · 자동 저장</span>
-        </div>
-        <nav className="base-currency-rail" aria-label="기지 보유 재화">
-          <button type="button" className={availableUpgrades?.research ? "has-upgrade-ready" : ""} onClick={() => onOpenFacility("research")} aria-label="연구 자료로 연구실 열기">
-            {availableUpgrades?.research && <span className="currency-upgrade-dot" title="강화 가능" />}
-            <MenuAtlasIcon atlas={assets?.menuIconAtlas} icon="researchCurrency" fallback={Brain} />
-            <span><small>연구 자료</small><b>{campaign?.progression?.researchData || 0}</b></span>
-          </button>
-          <button type="button" className={availableUpgrades?.equipment ? "has-upgrade-ready" : ""} onClick={() => onOpenFacility("equipment")} aria-label="장비 부품으로 정비소 열기">
-            {availableUpgrades?.equipment && <span className="currency-upgrade-dot" title="강화 가능" />}
-            <MenuAtlasIcon atlas={assets?.menuIconAtlas} icon="equipmentCurrency" fallback={Wrench} />
-            <span><small>장비 부품</small><b>{campaign?.progression?.equipmentParts || 0}</b></span>
-          </button>
-          <button type="button" className={availableUpgrades?.augmentation ? "has-upgrade-ready" : ""} onClick={() => onOpenFacility("augmentation")} aria-label="동기화 코어로 전투원 정보 열기">
-            {availableUpgrades?.augmentation && <span className="currency-upgrade-dot" title="강화 가능" />}
-            <MenuAtlasIcon atlas={assets?.menuIconAtlas} icon="augmentation" fallback={Sparkle} />
-            <span><small>동기화 코어</small><b>{campaign?.progression?.augmentationCores || 0}</b></span>
-          </button>
-        </nav>
-        <button type="button" className="base-settings-button" data-ui-sound="click" onClick={onOpenSettings} aria-label="게임 설정 열기">
-          <GearSix weight="bold" /><span><small>SYSTEM</small><strong>설정</strong></span>
-        </button>
-      </header>
-
-      <MotionPortraitStage source={activePortrait} characterId={activeCharacterId} name={activeCharacterName} onOpen={() => onOpenFacility("augmentation")} />
-
-      <nav
-        className="base-lobby-navigation"
-        aria-label="헤이븐-09 시설 메뉴"
-        ref={facilityRailRef}
-        onScroll={(event) => setFacilityRailIndex(getRailIndex(event.currentTarget))}
-      >
-        {(npcs || []).map((npc) => {
-        const Icon = NPC_ICON[npc.id] || User;
-        const display = NPC_DISPLAY[npc.id] || { name: npc.name, role: npc.role };
-        return (
-          <button
-            type="button"
-            className={`base-menu-button npc-${npc.id}${npc.id === "lark" && larkAlert ? " has-mission-alert" : ""}`}
-            onClick={() => onNpc(npc)}
-            aria-label={`${display.name}와 대화`}
-            key={npc.id}
-          >
-            {npc.id === "lark" && larkAlert && <span className="npc-mission-alert" aria-label="신규 권역 브리핑"><Sparkle weight="fill" /><b>!</b></span>}
-            <MenuAtlasIcon atlas={assets?.menuIconAtlas} icon={NPC_MENU_ICON[npc.id]} fallback={Icon} /><span><small>{display.role}</small><b>{display.name}</b></span>
-          </button>
-        );
-        })}
-      </nav>
-
-      <CarouselPosition
-        className="base-facility-position"
-        label="기지 시설"
-        index={facilityRailIndex}
-        count={npcs?.length || 0}
-        onPrevious={() => moveFacilityRail(-1)}
-        onNext={() => moveFacilityRail(1)}
-      />
-
-      <aside className="base-primary-actions">
-        <button type="button" className={`base-character-action${availableUpgrades?.augmentation ? " has-upgrade-alert" : ""}`} onClick={() => onOpenFacility("augmentation")}>
-          {availableUpgrades?.augmentation && <span className="npc-upgrade-badge" aria-label="강화 가능"><Sparkle weight="fill" /></span>}
-          <MenuAtlasIcon atlas={assets?.menuIconAtlas} icon="operative" fallback={User} /><span><small>전투원 관리</small><b>전투원 · 강화</b></span><ArrowRight weight="bold" />
-        </button>
-        <button type="button" className="base-sortie-action command-ui-button" data-ui-sound="uiConfirm" onClick={onBoard}>
-          <MenuAtlasIcon atlas={assets?.menuIconAtlas} icon="sortie" fallback={AirplaneTilt} /><span><small>전술 침투선 나이트자</small><b>작전 권역 · 출격</b></span><Play weight="fill" />
-        </button>
-        <button type="button" className="base-defense-action command-ui-button" data-ui-sound="uiConfirm" onClick={onDefense}>
-          <MenuAtlasIcon atlas={assets?.menuIconAtlas} icon="defense" fallback={ShieldChevron} /><span><small>레아 전술 관제</small><b>기지 방어전</b></span><Crosshair weight="bold" />
-        </button>
-      </aside>
-
-      <aside className="base-objective">
-        <small>작전 현황 · 해방 권역 {completed} / 6</small>
-        <strong>{directive.title}</strong>
-        <p>{directive.detail}</p>
-        <div className="campaign-progress-track" role="progressbar" aria-label="권역 해방 진행도" aria-valuemin={0} aria-valuemax={directive.total} aria-valuenow={directive.cleared}>
-          {Array.from({ length: directive.total }, (_, index) => <i className={index < directive.cleared ? "is-complete" : ""} key={index} />)}
-        </div>
-        <button type="button" className="base-directive-action" onClick={() => {
-          const pilot = npcs?.find((npc) => npc.id === "lark");
-          if (directive.target === "pilot" && pilot) onNpc(pilot);
-          else onBoard();
-        }}>{directive.action}<ArrowRight weight="bold" /></button>
-        {campaign?.lastRegionRewards && (
-          <div className="base-reward-receipt">
-            <span>작전 노획 자원</span>
-            <b>연구 자료 +{campaign.lastRegionRewards.researchData}</b>
-            <b>장비 부품 +{campaign.lastRegionRewards.equipmentParts}</b>
-            <b>동기화 코어 +{campaign.lastRegionRewards.augmentationCores || 0}</b>
+      <div id="haven" className="home-base-surface" inert={modalOpen} aria-hidden={modalOpen}>
+        <img className="deck-sky" src={background} alt="인류 저항군 이동 기지 헤이븐-09" />
+        <header className="deck-top">
+          <div className="deck-identity"><ShieldChevron weight="duotone" /><div>
+            <small>HAVEN / 09</small><strong>헤이븐-09</strong>
+          </div></div>
+          <nav className="base-currency-rail" aria-label="기지 보유 재화">
+            {[
+              ["research", "연구 자료", "researchData", Brain],
+              ["equipment", "장비 부품", "equipmentParts", Wrench],
+              ["augmentation", "동기화 코어", "augmentationCores", Sparkle],
+            ].map(([facility, label, key, Icon]) => <button type="button" key={facility}
+              className={availableUpgrades?.[facility] ? "has-upgrade-ready" : ""}
+              onClick={() => onOpenFacility(facility)}
+              aria-label={`${label} ${campaign.progression?.[key] || 0} · ${facility === "research" ? "연구실" : facility === "equipment" ? "정비소" : "전투원 정보"} 열기`}>
+              <Icon weight="duotone"/><small>{label}</small><b>{campaign.progression?.[key] || 0}</b>
+              {availableUpgrades?.[facility] && <i aria-label="강화 가능" />}
+            </button>)}
+          </nav>
+          <div className="deck-tools">
+            <button type="button" aria-label={night ? "새벽 배경으로 전환" : "야간 배경으로 전환"} title={night ? "새벽 배경" : "야간 배경"} onClick={switchSky}>{night ? <Sun weight="bold"/> : <MoonStars weight="bold"/>}</button>
+            <button type="button" className="base-settings-button" onClick={onOpenSettings} aria-label="게임 설정 열기"><GearSix weight="bold"/></button>
           </div>
-        )}
-        <div className="base-record-actions"><button type="button" onClick={onArchive}>작전 기록</button><button type="button" onClick={onTitle}>작전 프로필 선택</button></div>
-      </aside>
+        </header>
 
+        <MotionPortraitStage source={activePortrait} characterId={activeCharacterId} name={activeCharacterName} onOpen={() => onOpenFacility("augmentation")} />
+
+        <section className="deck-mission">
+          <button type="button" className="base-directive-action" onClick={() => {
+            const pilot = npcs?.find((npc) => npc.id === "lark");
+            if (directive.target === "pilot" && pilot) onNpc(pilot);
+            else onBoard(directive.regionId);
+          }}>
+            <span className="deck-chapter"><Target weight="bold" /> 해방 작전 <b>{directive.cleared} / {directive.total}</b></span>
+            <strong>{directive.title}<ArrowRight weight="bold"/></strong>
+            <span className="deck-progress" role="progressbar" aria-label="권역 해방 진행도" aria-valuemin={0} aria-valuemax={directive.total} aria-valuenow={directive.cleared}>
+              {Array.from({ length: directive.total }, (_, index) => <i className={index < directive.cleared ? "is-complete" : ""} key={index}/>)}
+            </span>
+          </button>
+          <div className="base-record-actions">
+            <button type="button" onClick={onArchive}><BookOpenText weight="duotone"/>작전 기록</button>
+            <button type="button" onClick={onTitle}><FloppyDisk weight="duotone"/>슬롯 {(campaign?.slotIndex ?? 0) + 1} 변경</button>
+          </div>
+        </section>
+
+        <nav className="base-lobby-navigation" aria-label="헤이븐-09 시설 메뉴">
+          {(npcs || []).map((npc) => {
+            const display = NPC_DISPLAY[npc.id] || { name: npc.name, role: npc.role };
+            return <button type="button"
+              className={`base-menu-button npc-${npc.id}${npc.id === "lark" && larkAlert ? " has-mission-alert" : ""}`}
+              onClick={() => onNpc(npc)} aria-label={`${display.name}와 대화`} key={npc.id}>
+              <img src={resolveNpcPortraitSource(npc, assets)} alt="" />
+              <span><small>{display.role.split(" · ").at(-1)}</small><b>{display.name}</b></span>
+              {npc.id === "lark" && larkAlert && <em className="npc-mission-alert" aria-label="신규 권역 브리핑">!</em>}
+            </button>;
+          })}
+        </nav>
+
+        <aside className="deck-deploy">
+          <button type="button" className="echo-entry" onClick={onEcho} data-ui-sound="uiConfirm">
+            <img src={assetSource(assets.lastEcho)} alt="" />
+            <span><small><Broadcast weight="bold" /> LAST ECHO</small><b>잔향 구조전</b></span>
+            <em>{campaign.echoRecord?.clears > 0 ? `유나 지원 Lv.${yunaLinkLevel(campaign.echoRecord)}` : "유나 영입"}</em>
+          </button>
+          <button type="button" className="base-character-action" onClick={() => onOpenFacility("augmentation")}>
+            <User weight="duotone" />전투원 · 강화
+            {availableUpgrades?.augmentation && <i aria-label="강화 가능" />}
+          </button>
+          <button type="button" className="base-defense-action command-ui-button" data-ui-sound="uiConfirm" onClick={onDefense}>
+            <ShieldStar weight="duotone" />기지 방어전
+          </button>
+          <button type="button" className="base-sortie-action command-ui-button" data-ui-sound="uiConfirm" onClick={() => onBoard()}>
+            <AirplaneTilt weight="fill" /><span><small>CAMPAIGN</small><b>작전 권역 · 출격</b></span><ArrowRight weight="bold"/>
+          </button>
+        </aside>
       </div>
       <NpcDialoguePanel npc={activeNpc} assets={assets} lineIndex={lineIndex} onAdvance={onAdvanceNpc} onClose={onCloseNpc} onFacility={onOpenFacility} onInteraction={onNpcInteraction} />
       <BaseFacilityPanel facility={activeFacility ? { ...activeFacility, onCharacterChange } : null} onPurchase={onPurchaseUpgrade} onExchange={onExchangeResources} onClose={onCloseFacility} onWeaponChange={onWeaponChange} onOpenSwordGuide={onOpenSwordGuide} />
@@ -1164,7 +1171,7 @@ const FLIGHT_PLAN_ICON = Object.freeze({
 export function LarkFlightOperationsScreen({ campaign, pilot, plans = [], activePlanId, assets, onSelect, onBack }) {
   const [selectedPlanId, setSelectedPlanId] = useState(activePlanId || plans[0]?.id || null);
   const [pilotReactionIndex, setPilotReactionIndex] = useState(-1);
-  const completedRegions = campaign?.completedRegionIds?.length || 0;
+  const { completed: completedRegions, total: regionTotal } = campaignCompletion(campaign?.completedRegionIds);
   const operations = campaign?.flightOperations || {};
   const background = assetSource(assets?.regionMap || assets?.homeBase);
   const pilotPortrait = assetSource(assets?.nightjarPilot);
@@ -1207,7 +1214,7 @@ export function LarkFlightOperationsScreen({ campaign, pilot, plans = [], active
           </ol>
         </div>
         <dl className="flight-ops-record">
-          <div><dt>개방 권역</dt><dd>{completedRegions} / 6</dd></div>
+          <div><dt>해방 권역</dt><dd>{completedRegions} / {regionTotal}</dd></div>
           <div><dt>지원 출격</dt><dd>{operations.completedSorties || 0}</dd></div>
           <div><dt>적용 전술</dt><dd>{plans.find((plan) => plan.id === activePlanId)?.routeCode || "FC-01"}</dd></div>
         </dl>
@@ -1451,7 +1458,7 @@ export function AbilityGuideScreen({ assets, npc, guideType = "rifle", onComplet
                 onClick={() => setActiveIndex(index)}
                 key={entry.id}
               >
-                <kbd>{entry.key}</kbd><Icon weight="fill" /><span><b>{entry.koreanName}</b><small>{entry.cooldownLabel || `${entry.cooldown}초`}</small></span>
+                <kbd>{entry.key}</kbd><AbilityIcon abilityId={entry.id} fallback={Icon} /><span><b>{entry.koreanName}</b><small>{entry.cooldownLabel || `${entry.cooldown}초`}</small></span>
               </button>
             );
           })}
@@ -1475,7 +1482,7 @@ export function AbilityGuideScreen({ assets, npc, guideType = "rifle", onComplet
           </figure>
           <article className="ability-guide-copy">
             <header>
-              <div className="ability-guide-emblem"><ActiveIcon weight="fill" /><kbd>{ability.key}</kbd></div>
+              <div className="ability-guide-emblem"><AbilityIcon abilityId={ability.id} fallback={ActiveIcon} /><kbd>{ability.key}</kbd></div>
               <div><small>{ABILITY_CATEGORY_KO[ability.category] || ability.category} · {ability.cooldownLabel || `${ability.cooldown}초`}</small><h2>{ability.koreanName}</h2><span>{ability.name}</span></div>
             </header>
             <p>{ability.summary}</p>
@@ -1489,7 +1496,7 @@ export function AbilityGuideScreen({ assets, npc, guideType = "rifle", onComplet
           <small>{activeIndex + 1} / {guideEntries.length}</small>
           <button type="button" disabled={activeIndex === 0} onClick={() => setActiveIndex((index) => Math.max(0, index - 1))}><ArrowLeft weight="bold" /> 이전</button>
           <button type="button" className="ability-guide-next" onClick={advanceGuide}>
-            {final ? guideType === "sword" ? "검술 교본 확인 완료" : guideType === "starter" ? "필수 조작 확인 · 출격" : "브리핑 완료 · 출격" : guideType === "starter" ? "다음 조작" : "다음 스킬"}<ArrowRight weight="bold" />
+            {final ? guideType === "sword" ? "검술 교본 확인 완료" : guideType === "starter" ? "출격하기" : "브리핑 완료 · 출격" : guideType === "starter" ? "다음 조작" : "다음 스킬"}<ArrowRight weight="bold" />
           </button>
         </footer>
       </section>
@@ -1497,15 +1504,25 @@ export function AbilityGuideScreen({ assets, npc, guideType = "rifle", onComplet
   );
 }
 
-export function RegionSelectScreen({ regions, clusters = [], campaign, assets, weapons = [], equippedWeaponId = "pulse-rifle", characters = [], selectedCharacterId = "aegis", onCharacterChange, onSelect, onBack }) {
+function FormationPortrait({ character, assets }) {
+  const key = character.portraitAssetKey === "player" ? "playerPortrait" : character.portraitAssetKey;
+  const portrait = assetSource(assets?.[key]);
+  return <>
+    {portrait && <img src={portrait} alt="" />}
+    <span><small>{character.role}</small><strong>{character.koreanName}</strong><em>{character.name}</em></span>
+  </>;
+}
+
+export function RegionSelectScreen({ initialRegionId, regions, clusters = [], campaign, assets, weapons = [], equippedWeaponId = "pulse-rifle", characters = [], selectedCharacterId = "aegis", onCharacterChange, onSelect, onBack }) {
   const regionRailRef = useRef(null);
   const sortieDialogRef = useRef(null);
   const background = assetSource(assets?.regionMap);
   const unlocked = new Set(campaign?.unlockedRegionIds || ["wrong-engine-core"]);
   const completed = new Set(campaign?.completedRegionIds || []);
   const storyFlags = new Set(campaign?.storyFlags || []);
-  const [selectedClusterId, setSelectedClusterId] = useState(null);
-  const [selectedRegionId, setSelectedRegionId] = useState(null);
+  const directRegion = unlocked.has(initialRegionId) ? initialRegionId : null;
+  const [selectedClusterId, setSelectedClusterId] = useState(() => directRegion ? clusters.find(c => c.regionIds.includes(directRegion))?.id || null : null);
+  const [selectedRegionId, setSelectedRegionId] = useState(directRegion);
   const [hoveredRegionId, setHoveredRegionId] = useState(null);
   const [regionRailIndex, setRegionRailIndex] = useState(0);
   const availableCharacters = useMemo(
@@ -1693,7 +1710,7 @@ export function RegionSelectScreen({ regions, clusters = [], campaign, assets, w
         />
       )}
       {selectedRegion && (
-        <section className={`region-sortie-dialog${repeatOperation ? " is-repeat-operation" : ""}`} role="dialog" aria-modal="true" aria-labelledby="region-sortie-title" ref={sortieDialogRef} tabIndex={-1}>
+        <section id="formation" className={`region-sortie-dialog${repeatOperation ? " is-repeat-operation" : ""}`} role="dialog" aria-modal="true" aria-labelledby="region-sortie-title" ref={sortieDialogRef} tabIndex={-1}>
           <header className="region-sortie-command-header">
             <button type="button" className="region-sortie-close" data-ui-sound="uiClose" onClick={() => setSelectedRegionId(null)} aria-label="작전 상세 닫기">
               <ArrowLeft weight="bold" /> 구역 목록 <kbd>ESC</kbd>
@@ -1702,18 +1719,23 @@ export function RegionSelectScreen({ regions, clusters = [], campaign, assets, w
           </header>
           <div className="region-sortie-layout">
             <section className="region-sortie-briefing">
-              <h2 className="region-mixed-name" id="region-sortie-title"><span>{selectedRegion.koreanName || selectedRegion.name}</span><em>{selectedRegion.name}</em></h2>
+              <h2 className="region-mixed-name" id="region-sortie-title" style={{"--briefing-art": `url("${selectedRegion.assets.dom.thumbnail.path}")`}}><span>{selectedRegion.koreanName || selectedRegion.name}</span><em>{selectedRegion.name}</em></h2>
               <p>{localizeWorldText(selectedRegion.description)}</p>
-              <p className="sortie-clear-route">{selectedRegion.missionKind ? selectedRegion.objective : <>일반 적 {selectedRegion.enemyBudget}기 돌파 → {selectedRegion.midBoss ? `${selectedRegion.midBoss.koreanName} 격파 → ` : ''}최종 보스 격파</>}</p>
+              <p className="sortie-clear-route">{selectedRegion.missionKind
+                ? selectedRegion.objective
+                : <>필드 {selectedRegion.enemyBudget}기 · 도중에 {selectedRegion.midBoss.koreanName} 출현 → 최종 보스 격파</>}</p>
+              {yunaLinkLevel(campaign?.echoRecord) > 0 && <div className="deck-link"><Broadcast weight="bold"/><span>유나의 소나 펄스 Lv.{yunaLinkLevel(campaign.echoRecord)} · 공명 대시 직후 주변 공격 및 내구도 {2 + yunaLinkLevel(campaign.echoRecord)}% 회복</span></div>}
               <details className="region-sortie-repeat-intel">
                 <summary>적과 보스 공략 보기</summary>
                 <div className="sortie-boss-preview">
                   <span className="sortie-boss-image" role="img" aria-label={`${BOSS_DISPLAY[selectedRegion.bossName] || selectedRegion.bossName} 전투 모습`}
-                    style={{backgroundImage: `url(${selectedRegion.missionKind ? selectedRegion.assets.dom.bossPortrait.path : `./assets/overload/quality-v3/performance/${selectedRegion.id}-boss.png`})`, backgroundSize: selectedRegion.missionKind ? '300% 100%' : `${selectedRegion.midBoss ? 800 : 600}% 400%`}} />
+                    style={{backgroundImage: `url(${selectedRegion.missionKind ? selectedRegion.assets.dom.bossPortrait.path : `./assets/overload/quality-v3/performance/${selectedRegion.id}-boss.png`})`, backgroundSize: selectedRegion.missionKind ? '300% 100%' : `${selectedRegion.order >= 4 ? 800 : 600}% 400%`}} />
                   <div><small>최종 보스</small><strong>{(BOSS_DISPLAY[selectedRegion.bossName] || selectedRegion.bossName).split(" · ")[0]}</strong><p>보스전은 별도 전장에서 진행됩니다. 아래 위험을 확인하고 출격하세요.</p></div>
                 </div>
                 <dl className="region-sortie-intel">
                   <div><dt>주로 만나는 적</dt><dd>{briefing?.enemies}</dd></div>
+                  <div><dt>지형 활용</dt><dd>{TERRAIN_TACTICS[selectedRegion.id]?.hint}</dd></div>
+                  <div><dt>중간 보스 · {selectedRegion.midBoss.koreanName}</dt><dd>공격 예고 중 궁극기를 써서 맞히면 차단 게이지가 65% 더 찹니다. 차단하면 2초 동안 피해가 2배가 됩니다.</dd></div>
                   <div><dt>보스의 위험한 공격</dt><dd>{briefing?.danger}</dd></div>
                   <div><dt>이렇게 대응하세요</dt><dd>{briefing?.tip}</dd></div>
                 </dl>
@@ -1742,7 +1764,7 @@ export function RegionSelectScreen({ regions, clusters = [], campaign, assets, w
             <section className="sortie-character-loadout" aria-labelledby="sortie-character-title">
               <header>
                 <div><small>출격 편성 · {selectedParty.length} / 2명</small><h3 id="sortie-character-title">함께 출격할 전투원</h3></div>
-                <span>최대 2명까지 선택합니다. 선택한 두 전투원만 태그로 교대하며, 1명 출격 시에는 태그를 사용할 수 없습니다.</span>
+                <span>{selectedParty.length > 1 ? "스킬 사용 후 3초 안에 교대하면 5초간 동료가 지원합니다." : "최대 2명 편성 · 선택한 두 전투원만 태그로 교대할 수 있습니다."}</span>
               </header>
               <div className="sortie-party-order" aria-label="출격 순서">
                 {selectedParty.map((id, index) => <button key={id} type="button" aria-pressed={index === 0} onClick={() => makeLead(id)}>
@@ -1753,7 +1775,6 @@ export function RegionSelectScreen({ regions, clusters = [], campaign, assets, w
               <div className="sortie-character-options">
                 {availableCharacters.map((character) => {
                   const selected = selectedParty.includes(character.id);
-                  const portrait = assetSource(assets?.[character.portraitAssetKey === "player" ? "playerPortrait" : character.portraitAssetKey]);
                   return (
                     <button
                       type="button"
@@ -1761,16 +1782,21 @@ export function RegionSelectScreen({ regions, clusters = [], campaign, assets, w
                       aria-pressed={selected}
                       data-ui-sound={selected ? "click" : "uiConfirm"}
                       disabled={!selected && selectedParty.length >= 2}
+                      title={character.description}
                       onClick={() => togglePartyMember(character.id)}
                       key={character.id}
                     >
-                      {portrait && <img src={portrait} alt={`${character.koreanName} 출격 초상화`} />}
-                      <span><small>{character.role}</small><strong>{character.koreanName}</strong><em>{character.name}</em></span>
-                      <p>{character.description}</p>
+                      <FormationPortrait character={character} assets={assets} />
                       {selected && <mark><CheckCircle weight="fill" /> {selectedParty[0] === character.id ? "선봉" : "교대"} · {selectedParty.length > 1 ? "눌러서 제외" : "선택됨"}</mark>}
                     </button>
                   );
                 })}
+                {characters.filter(c => c.unlocked === false).map(character => (
+                  <div className="sortie-character-card is-locked" key={character.id} title={character.unlockDescription}>
+                    <FormationPortrait character={character} assets={assets} />
+                    <mark className="formation-lock"><Lock weight="fill"/> {character.id === "yuna" ? "잔향 구조전 완수" : character.unlockRegionName + " 해방"}</mark>
+                  </div>
+                ))}
               </div>
             </section>
           </div>
@@ -1808,6 +1834,20 @@ export function SortieCinematicScreen({ region, videoSource, posterSource, sound
     if (!video) return;
     video.play().then(() => setAutoplayBlocked(false)).catch(() => setAutoplayBlocked(true));
   }, [complete, repeatSortie]);
+
+  useEffect(() => {
+    if (videoComplete) {
+      videoRef.current?.pause();
+      return;
+    }
+    const skip = (event) => {
+      if (event.key !== "Escape" || event.repeat) return;
+      event.preventDefault();
+      complete();
+    };
+    window.addEventListener("keydown", skip);
+    return () => window.removeEventListener("keydown", skip);
+  }, [complete, videoComplete]);
 
   useEffect(() => {
     completedRef.current = false;
@@ -1882,7 +1922,8 @@ export function SortieCinematicScreen({ region, videoSource, posterSource, sound
         <div className="sortie-flight-progress" aria-hidden="true"><i style={{ width: `${loadPercent}%` }} /></div>
         <b className={combatReady ? "is-ready" : ""}>{playing ? loadStatus : "출격 영상 준비 중"}</b>
       </footer>
-      {autoplayBlocked && (
+      {!repeatSortie && !videoComplete && <button type="button" className="departure-skip" onClick={complete}>출격 연출 건너뛰기 <ArrowRight weight="bold"/></button>}
+      {!videoComplete && autoplayBlocked && (
         <button type="button" className="sortie-play-fallback command-ui-button" data-ui-sound="uiConfirm" onClick={startPlayback}>
           <Play weight="fill" /> 출격 영상 재생
         </button>

@@ -1,0 +1,40 @@
+.ability-art-icon {
+  display: inline-grid;
+  place-items: center;
+  width: var(--ability-icon-size, 32px);
+  height: var(--ability-icon-size, 32px);
+  flex: 0 0 auto;
+  color: var(--ability-icon-accent);
+  line-height: 0;
+  pointer-events: none;
+}
+
+.ability-art-icon[data-ability-icon] > img,
+.ability-art-icon[data-ability-icon] > svg {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100%;
+  object-fit: contain;
+  color: inherit;
+}
+
+.combat-ability-icon > .ability-art-icon {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 2px;
+  z-index: 1;
+}
+
+.combat-ability-chip.is-cooling .ability-art-icon { opacity: .5; }
+.character-active-kit article > .ability-art-icon { --ability-icon-size: 32px; }
+.character-skill-emblem > .ability-art-icon,
+.ability-guide-emblem > .ability-art-icon { width: 80%; height: 80%; }
+.ability-guide-tabs button > .ability-art-icon { --ability-icon-size: 24px; }
+
+/* The tab's compact phone layout already puts its shortcut above its label. */
+@media (max-width: 720px) and (orientation: portrait) {
+  .ability-guide-tabs button > .ability-art-icon { display: none; }
+}
+.ability-guide-copy header .ability-art-icon { margin: 0; color: var(--ability-icon-accent); }

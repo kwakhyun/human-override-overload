@@ -15,6 +15,7 @@ try {
     await page.goto('http://127.0.0.1:4174/?debug=1&scene=sector1');
     await page.locator('.intro-start:not([disabled])').click({timeout:40000});
     await page.locator('.save-slot-card').first().click();
+    await page.locator('.story-exit').click();
     await page.locator('.home-base-screen').waitFor();
     // Preserve a fresh Q-only case on desktop; exercise a full pair on touch.
     if (mobile) {

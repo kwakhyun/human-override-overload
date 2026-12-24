@@ -25,18 +25,42 @@ function sameDocument(left, right) {
   return JSON.stringify(sanitizeCampaign(left)) === JSON.stringify(sanitizeCampaign(right));
 }
 
+function mergeEchoRecords(left, right) {
+  const endingMask = left.endingMask | right.endingMask;
+  // A replay may already be counted on both devices. Distinct endings
+  // establish a lower bound without adding the shared history twice.
+  const distinctEndings = [1, 2, 4].filter(bit => endingMask & bit).length;
+  return {
+    endingMask,
+    clears: Math.max(left.clears, right.clears, distinctEndings),
+    bestScore: Math.max(left.bestScore, right.bestScore),
+    bestTime: left.bestTime && right.bestTime
+      ? Math.min(left.bestTime, right.bestTime) : left.bestTime || right.bestTime,
+  };
+}
+
 export function mergeCampaignDocuments(localCampaign, remoteCampaign) {
   const local = sanitizeCampaign(localCampaign);
   const remote = sanitizeCampaign(remoteCampaign);
-  return {
+  return sanitizeCampaign({
     version: local.version,
     slots: local.slots.map((localSlot, index) => {
       const remoteSlot = remote.slots[index];
       if (!localSlot) return remoteSlot;
       if (!remoteSlot) return localSlot;
-      return isoTime(remoteSlot.updatedAt) > isoTime(localSlot.updatedAt) ? remoteSlot : localSlot;
+      const newest = isoTime(remoteSlot.updatedAt) > isoTime(localSlot.updatedAt) ? remoteSlot : localSlot;
+      // Recreating a slot starts a different campaign at the same index.
+      if (localSlot.createdAt !== remoteSlot.createdAt) return newest;
+      const seen = "yuna-recruit-seen";
+      const hasSeenRecruitment = localSlot.storyFlags.includes(seen) || remoteSlot.storyFlags.includes(seen);
+      return {
+        ...newest,
+        storyFlags: hasSeenRecruitment && !newest.storyFlags.includes(seen)
+          ? [...newest.storyFlags, seen] : newest.storyFlags,
+        echoRecord: mergeEchoRecords(localSlot.echoRecord, remoteSlot.echoRecord),
+      };
     }),
-  };
+  });
 }
 
 function dispatchStatus(status, details = {}) {
@@ -116,6 +140,8 @@ export function startCampaignCloudSync(options = {}) {
 
   function applyMergedCampaign(merged, currentLocal) {
     if (!sameDocument(merged, currentLocal)) {
+      // A queued upload must not undo the merge after conflict recovery.
+      if (pendingCampaign) pendingCampaign = merged;
       saveCampaign(merged, storage, { notify: false });
       options.onCampaign?.(merged);
     }
@@ -146,16 +172,22 @@ export function startCampaignCloudSync(options = {}) {
   }
 
   async function flush() {
+    debounceTimer = null;
     if (stopped || flushing || !pendingCampaign) return flushing;
     const campaign = pendingCampaign;
     pendingCampaign = null;
     dispatchStatus("syncing", { revision });
     flushing = upload(campaign)
       .catch((error) => {
-        pendingCampaign = campaign;
+        pendingCampaign ??= campaign;
         dispatchStatus("offline", { message: error.message });
       })
-      .finally(() => { flushing = null; });
+      .finally(() => {
+        flushing = null;
+        // A newer save's debounce can expire during an outstanding PUT.
+        // Only drain that newer save. Keep a failed snapshot for reconnect.
+        if (!stopped && !debounceTimer && pendingCampaign && pendingCampaign !== campaign) void flush();
+      });
     return flushing;
   }
 

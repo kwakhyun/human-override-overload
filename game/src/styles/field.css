@@ -1,0 +1,128 @@
+#root .expedition-game .expedition-combat-dock.is-tutorial-active { z-index: 63; }
+#root .expedition-game .expedition-combat-dock .is-tutorial-target { pointer-events: auto; border-color: #ffcb6b; }
+/* On short screens the game fits inside a letterboxed 16:9 canvas. Keep
+   controls inside that frame, including when switching to the condensed HUD. */
+#root .is-starter-guide .ability-guide-tabs button { grid-template-columns: auto auto 1fr; gap: 10px; }
+#root .is-starter-guide .ability-guide-tabs kbd { width: auto; min-width: 54px; font-size: 13px; }
+#root .is-starter-guide .ability-guide-next {
+  color: #121c2c; background: linear-gradient(105deg,#ffda8e,#ffba55); font-weight: 750;
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  #root .expedition-game .combat-tutorial-card {
+    inset: max(66px, 13%) 10px auto; margin: auto; width: min(420px, calc(100% - 20px));
+    min-height: 0; max-height: calc(87% - 190px); overflow: auto;
+    padding: 14px; grid-template-columns: minmax(0, 1fr); gap: 10px;
+  }
+  #root .expedition-game .combat-tutorial-npc { display: none; }
+  #root .expedition-game .combat-tutorial-copy small { font-size: 11px; }
+  #root .expedition-game .combat-tutorial-copy header { margin-top: 9px; }
+  #root .expedition-game .combat-tutorial-copy h2 { font-size: 22px; }
+  #root .expedition-game .combat-tutorial-copy p { font-size: 15px; margin-top: 10px; line-height: 1.5; }
+  #root .expedition-game .combat-tutorial-copy > b { font-size: 12px; margin-top: 7px; line-height: 1.5; word-break: keep-all; }
+  #root .expedition-game .combat-tutorial-card footer { display: grid; grid-template-columns: .8fr 1fr 1.25fr; gap: 6px; }
+  #root .expedition-game .combat-tutorial-card footer button {
+    min-height: 44px; margin: 0; padding: 4px; gap: 4px; font-size: 13px; white-space: nowrap;
+  }
+  #root .expedition-game .combat-tutorial-card footer kbd { display: none; }
+  /* Keep the reserve beside HP before the auto-compact HUD takes over. */
+  #root .expedition-game .skill-readiness.has-tag:not(.is-commercial-compact) {
+    height: auto; min-height: 0; grid-template-rows: 40px auto; gap: 3px;
+    padding: 3px 6px max(5px, env(safe-area-inset-bottom));
+  }
+  #root .expedition-game .skill-readiness.has-tag:not(.is-commercial-compact) .vital-cluster {
+    height: 40px; min-height: 0; padding: 2px 74px 4px 4px;
+    grid-template-columns: minmax(0,1fr) auto; grid-template-rows: 22px 7px;
+  }
+  #root .expedition-game .skill-readiness.has-tag:not(.is-commercial-compact) .combat-dock-abilities {
+    position: static; grid-template-columns: repeat(5,minmax(0,1fr)); grid-template-rows: auto;
+    height: auto; gap: 4px; padding: 0;
+  }
+  #root .expedition-game .skill-readiness.has-tag:not(.is-commercial-compact) .combat-tag-switch {
+    position: absolute; inset: 3px 6px auto auto; display: grid; grid-template-columns: 1fr;
+    grid-template-rows: auto auto; place-items: center; gap: 1px;
+    width: 68px; min-width: 0; height: 39px; min-height: 0; padding: 2px;
+  }
+  #root .expedition-game .skill-readiness.has-tag:not(.is-commercial-compact) .combat-tag-switch span { justify-content: center; }
+  #root .expedition-game .skill-readiness.has-tag:not(.is-commercial-compact) .combat-tag-switch strong { font-size: 12px; }
+  #root .expedition-game .skill-readiness.has-tag:not(.is-commercial-compact) .combat-tag-switch small { font-size: 11px; }
+  #root .is-starter-guide .ability-guide-tabs button { grid-template-columns: minmax(0,1fr); }
+  #root .is-starter-guide .ability-guide-actions {
+    display: grid; grid-template-columns: 1fr auto auto auto; gap: 7px; padding-inline: 4px;
+  }
+  #root .is-starter-guide .ability-guide-actions button {
+    width: auto; min-width: 0; padding-inline: 11px; gap: 4px; font-size: 14px;
+  }
+  #root .expedition-game .route-minimap {
+    bottom: max(155px,calc(150px + env(safe-area-inset-bottom))) !important;
+    width: min(29vw,118px); height: min(29vw,118px);
+    grid-template-rows: 1fr; opacity: .82;
+  }
+  #root .expedition-game .route-minimap header { display: none; }
+  #root .expedition-game .combat-skill-status > svg { display: none; }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  #root .expedition-game .combat-tutorial-card {
+    inset: 54px 10px auto auto; max-height: calc(100% - 158px); min-height: 0; overflow: auto;
+  }
+  #root .expedition-game .combat-tutorial-card footer button { min-height: 34px; font-size: 12px; padding-inline: 10px; }
+  #root .expedition-game .combat-tutorial-copy p { font-size: 13px; }
+  #root .expedition-game .expedition-hud {
+    box-sizing: border-box; position: absolute; inset: 4px 6px auto !important;
+    width: auto; height: auto; padding: 0; display: grid; align-items: start;
+    justify-content: center; grid-template-columns: minmax(0,490px) auto;
+    grid-template-rows: auto; gap: 6px; max-height: none; max-width: none;
+    transform: none; background: none; box-shadow: none; border: 0; clip-path: none;
+    overflow: visible; pointer-events: none;
+  }
+  #root .expedition-hud .route-objective {
+    position: relative; inset: auto; display: grid; grid-template-columns: auto minmax(0,1fr) auto;
+    grid-template-rows: 23px 3px; align-items: center; column-gap: 5px; row-gap: 3px;
+    width: 100%; height: auto; min-height: 0; padding: 4px 8px 5px; grid-area: 1/1;
+  }
+  #root .expedition-hud .route-objective > span { grid-area: 1/1; font-size: 10px; white-space: nowrap; }
+  #root .expedition-hud .route-objective > strong {
+    grid-area: 1/2; font-size: 14px; min-width: 0; line-height: 1.3; text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #root .expedition-hud .route-objective > b { grid-area: 1/3; font-size: 11px; }
+  #root .expedition-hud .route-objective > div:first-of-type { grid-area: 2/1/3/-1; height: 3px; }
+  #root .expedition-hud .combat-entry-shield {
+    position: absolute; inset: calc(100% + 3px) auto auto 0; margin: 0; background: #011628ec;
+    color: #cdedff; font-size: 11px; padding: 3px 7px;
+  }
+  #root .expedition-game .expedition-hud-actions {
+    position: static !important; grid-area: 1/2; display: flex; gap: 4px; flex-direction: row;
+    justify-content: flex-end; width: auto; height: auto; min-width: 0; min-height: 0; padding: 0;
+    border: 0; background: transparent; transform: none; overflow: visible; pointer-events: auto;
+  }
+  #root .expedition-game .expedition-hud-actions button {
+    display: grid; align-items: center; justify-items: center; position: relative;
+    inset: auto; width: 40px; min-width: 40px; height: 40px; min-height: 40px;
+    padding: 0; margin: 0; border-radius: 4px; pointer-events: auto;
+  }
+  #root .expedition-game .route-minimap {
+    right: 4px !important; bottom: 4px !important; width: 100px; height: 100px;
+    min-width: 0; min-height: 0; grid-template-rows: 1fr; padding: 0;
+  }
+  #root .expedition-game .route-minimap > header { display: none; }
+  #root .expedition-game .expedition-combat-dock.skill-readiness {
+    right: 110px !important; grid-template-rows: 27px auto;
+    padding: 2px 4px max(3px,env(safe-area-inset-bottom));
+  }
+  #root .expedition-game .expedition-combat-dock.skill-readiness .combat-ability-chip {
+    padding: 3px 4px 6px; gap: 3px; height: 55px; min-height: 55px; grid-template-columns: 20px 1fr;
+  }
+  #root .expedition-game .skill-readiness .combat-ability-icon { width: 20px; height: 20px; }
+  #root .expedition-game .skill-readiness .combat-ability-copy { gap: 2px; }
+  #root .expedition-game .skill-readiness .combat-ability-copy strong { font-size: 12px; }
+  #root .expedition-game .skill-readiness .combat-ability-copy b svg { display: none; }
+  #root .expedition-game .portrait-touch-hint { display: none; }
+  #root .expedition-game.is-mobile-boss-pattern .route-minimap { display: none; }
+}
+@media (max-height: 370px) and (orientation: landscape), (max-width: 690px) and (orientation: landscape) {
+  #root .expedition-game .expedition-hud-actions .expedition-sound { display: none; }
+  #root .expedition-game .expedition-combat-dock.skill-readiness { right: 78px !important; }
+  #root .expedition-game .route-minimap { width: 71px; height: 71px; }
+  #root .expedition-game .expedition-combat-dock.skill-readiness .combat-ability-chip { grid-template-columns: 1fr; }
+  #root .expedition-game .skill-readiness .combat-ability-icon { display: none; }
+}

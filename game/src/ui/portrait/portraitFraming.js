@@ -5,6 +5,7 @@ export const PORTRAIT_LANDMARKS = Object.freeze({
   aegis: Object.freeze({ crown: 127, chin: 467 }),
   mika: Object.freeze({ crown: 140, chin: 488 }),
   vesper: Object.freeze({ crown: 85, chin: 459 }),
+  yuna: Object.freeze({ crown: 10, chin: 347 }),
   nox: Object.freeze({ crown: 81, chin: 446 }),
 });
 

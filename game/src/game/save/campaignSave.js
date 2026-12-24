@@ -1,3 +1,4 @@
+import { sanitizeEchoRecord } from '../../operations/signalRun.js';
 import { TERMINAL_STORY_EPISODES } from '../content/terminalNarrative.js';
 import {
   CAMPAIGN_CHAPTERS,
@@ -25,7 +26,7 @@ import {
   sanitizeMainWeaponId,
   sanitizeMainWeaponIdForProgression,
 } from "../content/weapons.js";
-import { DEFAULT_CHARACTER_ID, isCharacterUnlocked, sanitizeCharacterId } from "../content/characters.js";
+import { DEFAULT_CHARACTER_ID, isCharacterUnlocked, sanitizeCharacterId, yunaLinkLevel } from "../content/characters.js";
 import { DEFENSE_STAGES, getDefenseStage, getUnlockedDefenseStageIds } from "../../defense/content.js";
 import {
   DEFAULT_FLIGHT_PLAN_ID,
@@ -42,7 +43,7 @@ export const LEGACY_CAMPAIGN_SAVE_KEY = "train-me-wrong.overload.campaign.v1";
 export const CAMPAIGN_SAVE_EVENT = "human-override:campaign-saved";
 export const CAMPAIGN_SAVE_SLOT_COUNT = 3;
 export const CAMPAIGN_SLOT_PROGRESSION_FIELD = "progression";
-export const CAMPAIGN_POST_VICTORY_STEPS = Object.freeze(["prologue", "core-fragment", "recruit", "vesper-recruit", "nox-recruit", "outer-signal", "sword-guide", ...Object.keys(TERMINAL_STORY_EPISODES), "return"]);
+export const CAMPAIGN_POST_VICTORY_STEPS = Object.freeze(["prologue", "core-fragment", "recruit", "vesper-recruit", "nox-recruit", "outer-signal", "sword-guide", ...Object.keys(TERMINAL_STORY_EPISODES), "yuna-recruit", "return"]);
 
 const KNOWN_REGION_IDS = new Set(getCampaignRegions().map((region) => region.id));
 const KNOWN_CHAPTER_IDS = new Set(CAMPAIGN_CHAPTERS.map((chapter) => chapter.id));
@@ -56,6 +57,7 @@ const POST_VICTORY_SEEN_FLAG = Object.freeze({
   recruit: "mika-recruit-seen",
   "vesper-recruit": "vesper-recruit-seen",
   "nox-recruit": "nox-recruit-seen",
+  "yuna-recruit": "yuna-recruit-seen",
   "sword-guide": "beam-sword-guide-complete",
 });
 
@@ -88,10 +90,13 @@ function uniqueStrings(values) {
   return [...new Set(values.filter((value) => typeof value === "string" && value.length > 0))].slice(0, 64);
 }
 
-function sanitizePendingPostVictorySteps(values, completedRegionIds = [], storyFlags = []) {
-  if (!Array.isArray(values)) return [];
-  const requested = new Set(values.filter((value) => KNOWN_POST_VICTORY_STEPS.has(value)));
+function sanitizePendingPostVictorySteps(values, completedRegionIds = [], storyFlags = [], echoRecord = null) {
+  const requested = new Set(Array.isArray(values) ? values.filter((value) => KNOWN_POST_VICTORY_STEPS.has(value)) : []);
   return CAMPAIGN_POST_VICTORY_STEPS.filter((step) => {
+    // Earlier campaign saves already recorded rescues but had no recruitment
+    // checkpoint. Derive this step on load until the story is acknowledged.
+    if (step === "yuna-recruit") return isCharacterUnlocked("yuna", completedRegionIds, echoRecord)
+      && !storyFlags.includes(POST_VICTORY_SEEN_FLAG[step]);
     if (!requested.has(step)) return false;
     const terminal = TERMINAL_STORY_EPISODES[step];
     if (terminal) return terminal.requires.every(id => completedRegionIds.includes(id)) && !storyFlags.includes(terminal.seen);
@@ -175,11 +180,29 @@ function sanitizeLastDefenseRewards(value) {
   };
 }
 
+// V1 stored clears without a wallet. Reconstruct its original grants once,
+// even after later balance patches change the rewards for new victories.
+const V1_CLEAR_GRANTS = {
+  "wrong-engine-core": [8, 8, 2],
+  "glass-dune": [9, 14, 3],
+  "abyssal-archive": [15, 10, 4],
+  "neon-foundry": [18, 18, 5],
+  "storm-spire": [22, 17, 6],
+  "gene-vault": [24, 20, 8],
+  "eclipse-relay": [28, 24, 9],
+  "ark-transit": [32, 28, 10],
+  "sovereign-throne": [40, 35, 14],
+};
+
 function migrateLegacyProgression(slot, completedRegionIds) {
   if (slot?.progression) return sanitizeBaseProgression(slot.progression);
-  let progression = createEmptyBaseProgression();
+  const progression = createEmptyBaseProgression();
   for (const regionId of completedRegionIds) {
-    progression = grantRegionVictoryRewards(progression, regionId, { firstClear: true }).progression;
+    if (!Object.hasOwn(V1_CLEAR_GRANTS, regionId)) continue;
+    const [research, parts, cores] = V1_CLEAR_GRANTS[regionId];
+    progression.researchData += research;
+    progression.equipmentParts += parts;
+    progression.augmentationCores += cores;
   }
   return progression;
 }
@@ -224,9 +247,13 @@ function sanitizeSlot(slot, index, sourceVersion = CAMPAIGN_SAVE_VERSION) {
   // research and board the airship before its first sortie.
   const homeBaseUnlocked = true;
   const requestedCharacterId = sanitizeCharacterId(slot.loadout?.characterId ?? slot.characterId);
-  const characterId = isCharacterUnlocked(requestedCharacterId, completedRegionIds) ? requestedCharacterId : DEFAULT_CHARACTER_ID;
+  const echoRecord = sanitizeEchoRecord(slot.echoRecord);
+  const characterId = isCharacterUnlocked(requestedCharacterId, completedRegionIds, echoRecord) ? requestedCharacterId : DEFAULT_CHARACTER_ID;
   const completedDefenseStageIds = uniqueKnown(slot.completedDefenseStageIds, KNOWN_DEFENSE_STAGE_IDS);
   const storyFlags = deriveStoryFlags(completedRegionIds, slot.storyFlags);
+  if (isCharacterUnlocked("yuna", completedRegionIds, echoRecord) && !storyFlags.includes("yuna-unlocked")) {
+    storyFlags.push("yuna-unlocked");
+  }
   return {
     id: slotIdForIndex(index),
     createdAt: typeof slot.createdAt === "string" ? slot.createdAt : fallbackDate,
@@ -247,13 +274,14 @@ function sanitizeSlot(slot, index, sourceVersion = CAMPAIGN_SAVE_VERSION) {
     flightOperations: sanitizeFlightOperations(slot.flightOperations, completedRegionIds),
     storyFlags,
     regionRecords: sanitizeRegionRecords(slot.regionRecords),
+    echoRecord,
     completedDefenseStageIds,
     unlockedDefenseStageIds: getUnlockedDefenseStageIds(completedDefenseStageIds),
     defenseStageRecords: sanitizeDefenseRecords(slot.defenseStageRecords),
     progression,
     lastRegionRewards: sanitizeLastRegionRewards(slot.lastRegionRewards),
     lastDefenseRewards: sanitizeLastDefenseRewards(slot.lastDefenseRewards),
-    pendingPostVictorySteps: sanitizePendingPostVictorySteps(slot.pendingPostVictorySteps, completedRegionIds, storyFlags),
+    pendingPostVictorySteps: sanitizePendingPostVictorySteps(slot.pendingPostVictorySteps, completedRegionIds, storyFlags, echoRecord),
     lastRegionId: KNOWN_REGION_IDS.has(slot.lastRegionId) ? slot.lastRegionId : null,
     lastCheckpoint: "home-base",
   };
@@ -460,7 +488,7 @@ export function setCampaignCharacter(campaign, slotId, characterId, options = {}
   const slot = index >= 0 ? sanitized.slots[index] : null;
   if (!slot) return sanitized;
   const nextCharacterId = sanitizeCharacterId(characterId);
-  if (!isCharacterUnlocked(nextCharacterId, slot.completedRegionIds)) return sanitized;
+  if (!isCharacterUnlocked(nextCharacterId, slot.completedRegionIds, slot.echoRecord)) return sanitized;
   if ((slot.loadout?.characterId || DEFAULT_CHARACTER_ID) === nextCharacterId) return sanitized;
   const nextSlot = sanitizeSlot({
     ...slot,
@@ -774,9 +802,32 @@ export function exchangeCampaignResources(campaign, slotId, exchangeId, quantity
   };
 }
 
+export function recordEchoVictory(campaign, slotId, record, options = {}) {
+  const clean = sanitizeCampaign(campaign);
+  const index = normalizeSlotIndex(slotId);
+  const slot = clean.slots[index];
+  const next = sanitizeEchoRecord(record);
+  if (!slot || !next.endingMask || next.clears <= slot.echoRecord.clears) return clean;
+  const previous = slot.echoRecord;
+  // A delayed result must not discard an ending already read from another save.
+  slot.echoRecord = {
+    ...next,
+    endingMask: next.endingMask | previous.endingMask,
+    bestTime: previous.bestTime && next.bestTime ? Math.min(previous.bestTime, next.bestTime) : previous.bestTime || next.bestTime,
+    bestScore: Math.max(previous.bestScore, next.bestScore),
+  };
+  slot.updatedAt = resolveNow(options.now);
+  clean.slots[index] = sanitizeSlot(slot, index);
+  return clean;
+}
+
+export { yunaLinkLevel };
+
 export function getCampaignCombatBonuses(campaign, slotId) {
   const slot = getCampaignSlot(campaign, slotId);
   const baseBonuses = calculateCombatBonuses(slot?.progression);
   if (!slot) return baseBonuses;
-  return applyFlightPlanBonuses(baseBonuses, slot?.flightOperations?.activePlanId || DEFAULT_FLIGHT_PLAN_ID);
+  const bonuses = applyFlightPlanBonuses(baseBonuses, slot?.flightOperations?.activePlanId || DEFAULT_FLIGHT_PLAN_ID);
+  const yunaLink = yunaLinkLevel(slot.echoRecord);
+  return yunaLink ? Object.freeze({ ...bonuses, yunaLink }) : bonuses;
 }

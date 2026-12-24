@@ -55,25 +55,30 @@ test("combat bundles load only unlocked operatives and the selected AEGIS weapon
     manifest.ASSET_KEYS.playerMikaDirectionalAim,
     manifest.ASSET_KEYS.playerVesperDirectionalAim,
     manifest.ASSET_KEYS.playerNoxDirectionalAim,
-    manifest.ASSET_KEYS.mikaAbilityPixel,
-    manifest.ASSET_KEYS.vesperAbilityHd,
-    manifest.ASSET_KEYS.noxAbilityHd,
+    manifest.ASSET_KEYS.artcraftMikaAbility,
+    manifest.ASSET_KEYS.artcraftVesperAbility,
+    manifest.ASSET_KEYS.artcraftNoxAbility,
   ]) assert.equal(freshKeys.has(key), false, `${key} must stay out of a fresh-slot load`);
 
   const mika = new Set(manifest.getGameAssetsForRegion("wrong-engine-core", "full", "pulse-rifle", ["aegis", "mika"]).map((asset) => asset.key));
   assert.equal(mika.has(manifest.ASSET_KEYS.playerMikaDirectionalAim), true);
-  assert.equal(mika.has(manifest.ASSET_KEYS.mikaAbilityPixel), true);
+  assert.equal(mika.has(manifest.ASSET_KEYS.artcraftMikaAbility), true);
   assert.equal(mika.has(manifest.ASSET_KEYS.playerVesperDirectionalAim), false);
   assert.equal(mika.has(manifest.ASSET_KEYS.playerNoxDirectionalAim), false);
 
   const pulse = new Set(manifest.getGameAssetsForRegion("wrong-engine-core", "full", "pulse-rifle", ["aegis"]).map((asset) => asset.key));
   const sword = new Set(manifest.getGameAssetsForRegion("wrong-engine-core", "full", "beam-sword", ["aegis"]).map((asset) => asset.key));
-  assert.equal(pulse.has(manifest.ASSET_KEYS.manualAbilityPixel), true);
-  assert.equal(pulse.has(manifest.ASSET_KEYS.swordSkillPixel), false);
-  assert.equal(sword.has(manifest.ASSET_KEYS.manualAbilityPixel), false);
+  assert.equal(pulse.has(manifest.ASSET_KEYS.artcraftAegisAbility), true);
+  assert.equal(pulse.has(manifest.ASSET_KEYS.artcraftSwordFx), false);
+  assert.equal(sword.has(manifest.ASSET_KEYS.artcraftAegisAbility), false);
   assert.equal(sword.has(manifest.ASSET_KEYS.aegisWardHd), false);
   assert.equal(sword.has(manifest.ASSET_KEYS.empPulseHd), false);
-  assert.equal(sword.has(manifest.ASSET_KEYS.swordSkillPixel), true);
+  assert.equal(sword.has(manifest.ASSET_KEYS.artcraftSwordFx), true);
+  assert.equal(sword.has(manifest.ASSET_KEYS.artcraftSwordAbility), true);
+  for (const old of manifest.RETAINED_ABILITY_ARTWORK_ASSETS) {
+    assert.equal(pulse.has(old.key), false, old.key + " must not duplicate active GPU residency");
+    assert.equal(sword.has(old.key), false);
+  }
 });
 
 test("every active low-memory variant retains its format and authored grid", async () => {

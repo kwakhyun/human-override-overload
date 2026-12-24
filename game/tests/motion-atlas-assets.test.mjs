@@ -54,7 +54,7 @@ test("all role, ally, and regional boss motion atlases ship at the authored high
 
 test("large player skills use smooth 256px cells while compact death and gate cues keep their grids", async () => {
   const specs = [
-    ["manualAbilityPixel", "public/assets/overload/quality-v3/aegis-skills.png", 1536, 1024, 6, 4],
+    ["artcraftAegisAbility", "public/assets/overload/artcraft/combat/aegis-ability.png", 2048, 1024, 8, 4],
     ["enemyDeathPixel", "public/assets/overload/vfx/pixel/enemy-death-pixel-atlas.png", 384, 64, 6, 1],
     ["automaticSkillPixel", "public/assets/overload/quality-v3/automatic-skills.png", 1536, 1024, 6, 4],
     ["sovereignGateMotion", "public/assets/overload/vfx/gates/sovereign-gate-motion-atlas.png", 1152, 192, 6, 1],
@@ -78,7 +78,7 @@ test("large player skills use smooth 256px cells while compact death and gate cu
     assert.equal(definition.path.replace("./", "public/"), path);
   }
 
-  assert.ok(decodedRgba8Bytes < 14 * 1024 * 1024, "selected large skill bundle decode budget");
+  assert.ok(decodedRgba8Bytes < 16 * 1024 * 1024, "selected large skill bundle decode budget");
   const commonPaths = manifest.COMMON_GAME_ASSETS.map((asset) => asset.path).join("\n");
   assert.doesNotMatch(commonPaths, /vfx\/(?:manual\/manual-ability-motion-atlas|skill-motion-atlas|omega-laser-motion-atlas)\.png/);
   assert.equal(manifest.ASSET_KEYS.manualAbilityMotion, undefined);
@@ -86,26 +86,26 @@ test("large player skills use smooth 256px cells while compact death and gate cu
   assert.equal(manifest.ASSET_KEYS.omegaLaserMotion, undefined);
 });
 
-test("AEGIS WARD ships as a dedicated high-detail smooth hard-light atlas", async () => {
+test("previous AEGIS WARD source sheet remains retained without preloading", async () => {
   const path = "public/assets/overload/quality-v3/aegis-ward.png";
   const bytes = await readFile(new URL(`../${path}`, import.meta.url));
   assert.deepEqual(pngDimensions(bytes), [1536, 256]);
   assert.equal(bytes[25], 6, `${path} must retain RGBA transparency`);
-  const definition = manifest.WEAPON_GAME_ASSETS["pulse-rifle"].find((asset) => asset.key === manifest.ASSET_KEYS.aegisWardHd);
-  assert.ok(definition, "the high-detail ward atlas must be in the pulse-rifle bundle");
+  const definition = manifest.RETAINED_ABILITY_ARTWORK_ASSETS.find((asset) => asset.key === manifest.ASSET_KEYS.aegisWardHd);
+  assert.ok(definition, "the previous ward atlas must remain owned");
   assert.equal(definition.kind, "atlas");
   assert.equal(definition.columns, 6);
   assert.equal(definition.rows, 1);
   assert.equal(definition.path.replace("./", "public/"), path);
 });
 
-test("EMP PULSE ships as a dedicated high-detail smooth electromagnetic atlas", async () => {
+test("previous EMP PULSE source sheet remains retained without preloading", async () => {
   const path = "public/assets/overload/quality-v3/emp-pulse.png";
   const bytes = await readFile(new URL(`../${path}`, import.meta.url));
   assert.deepEqual(pngDimensions(bytes), [1536, 256]);
   assert.equal(bytes[25], 6, `${path} must retain RGBA transparency`);
-  const definition = manifest.WEAPON_GAME_ASSETS["pulse-rifle"].find((asset) => asset.key === manifest.ASSET_KEYS.empPulseHd);
-  assert.ok(definition, "the high-detail EMP atlas must be in the pulse-rifle bundle");
+  const definition = manifest.RETAINED_ABILITY_ARTWORK_ASSETS.find((asset) => asset.key === manifest.ASSET_KEYS.empPulseHd);
+  assert.ok(definition, "the previous EMP atlas must remain owned");
   assert.equal(definition.kind, "atlas");
   assert.equal(definition.columns, 6);
   assert.equal(definition.rows, 1);

@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle, Crosshair, Lightning, LockSimple, Pulse, ShieldChevron, Target, Timer } from '@phosphor-icons/react';
+import { ArrowsLeftRight, CheckCircle, Crosshair, Lightning, LockSimple, Pulse, ShieldChevron, Target, Timer } from '@phosphor-icons/react';
 import { cooldownPresentation, formatCooldown } from './cooldownPresentation.js';
+import { ACTION_BUFFER_SECONDS } from '../../swarm/actionBuffer.js';
+import { AbilityIcon } from '../abilities/AbilityIcon.jsx';
+import { ResonanceHud } from './ResonanceHud.jsx';
+import { getPlayableCharacter } from '../../game/content/characters.js';
+import { relayPresentation } from './relayPresentation.js';
+import './relay.css';
 
 const ABILITY_COOLDOWN_FALLBACK = Object.freeze({
   dash: 2.35,
@@ -64,6 +70,8 @@ function resolveCombatDockSlot(hud, slot) {
     label: ability?.nameKo || slot.label,
     ultimate: Boolean(ability?.ultimate),
     ...presentation,
+    amplified: presentation.ready && ability?.amplified,
+    status: presentation.ready && ability?.amplified ? "증폭 +50%" : presentation.status,
     locked,
     remaining,
     activeRemaining,
@@ -73,7 +81,8 @@ function resolveCombatDockSlot(hud, slot) {
 
 export function ExpeditionCombatDock({ hud, compact = false, onDash, onTag, onActivateAbility, tutorialAbilityId = null, onTutorialTarget }) {
   const player = hud?.player || { hp: 0, maxHp: 1 };
-  const tagStatus = player.tagReady ? "교대 가능" : player.stunned ? "행동 불가" : player.tagCooldown > 0 ? `${formatCooldown(player.tagCooldown)}초` : "대기";
+  const characterName = getPlayableCharacter(player.characterId).koreanName;
+  const relay = relayPresentation(hud || {});
   const hp = Math.max(0, Number(player.hp) || 0);
   const maxHp = Math.max(1, Number(player.maxHp) || 1);
   const healthRatio = Math.max(0, Math.min(1, hp / maxHp));
@@ -99,12 +108,12 @@ export function ExpeditionCombatDock({ hud, compact = false, onDash, onTag, onAc
     <aside className={`expedition-combat-dock skill-readiness${compact ? " is-commercial-compact" : ""}${player.reserveCharacterId ? " has-tag" : ""}${tutorialAbilityId ? " is-tutorial-active" : ""}${healthRatio <= 0.3 ? " is-danger-state" : ""}`} aria-label="생존 및 액티브 능력 상태">
       <div className={`vital-cluster${healthRatio <= 0.3 ? " is-critical" : ""}`}>
         {damageWarning && <i className="vital-damage-flash" key={`damage-${damagePulse}`} aria-hidden="true" />}
-        <span>{player.characterId === "mika" ? "미카" : player.characterId === "vesper" ? "베스퍼" : "이지스"} 내구도 <small>레벨 {hud?.level || 1}</small></span>
+        <span>{characterName} 내구도 <small>레벨 {hud?.level || 1}</small></span>
         <b>{Math.ceil(hp)} <small>/ {Math.ceil(maxHp)}</small></b>
         <div
           className="vital-bar"
           role="progressbar"
-          aria-label="이지스 체력"
+          aria-label={`${characterName} 체력`}
           aria-valuemin="0"
           aria-valuemax={Math.ceil(maxHp)}
           aria-valuenow={Math.ceil(hp)}
@@ -115,13 +124,14 @@ export function ExpeditionCombatDock({ hud, compact = false, onDash, onTag, onAc
           const Icon = slot.icon;
           const tutorialTarget = tutorialAbilityId === slot.id;
           const tutorialDimmed = Boolean(tutorialAbilityId) && !tutorialTarget;
+          const acceptsInput = slot.ready || (slot.state === 'cooling' && slot.remaining <= ACTION_BUFFER_SECONDS);
           const StatusIcon = slot.locked ? LockSimple : slot.ready ? CheckCircle : Timer;
           const activate = () => {
             if (tutorialAbilityId) {
               if (tutorialTarget) onTutorialTarget?.();
               return;
             }
-            if (!slot.ready) return;
+            if (!acceptsInput) return;
             if (slot.action === "dash") onDash?.();
             else onActivateAbility?.(slot.action);
           };
@@ -132,14 +142,16 @@ export function ExpeditionCombatDock({ hud, compact = false, onDash, onTag, onAc
               onClick={activate}
               aria-label={`${slot.key} ${slot.label}. ${slot.status}`}
               aria-keyshortcuts={slot.key === "SPACE" ? "Space" : slot.key}
-              aria-disabled={tutorialAbilityId ? !tutorialTarget : !slot.ready}
+              aria-disabled={tutorialAbilityId ? !tutorialTarget : !acceptsInput}
+              disabled={tutorialDimmed}
               data-combat-ability={slot.id}
               data-skill-state={slot.state}
+              data-amplified={slot.amplified || undefined}
               title={`${slot.key} · ${slot.label} · ${slot.status}`}
               key={slot.id}
             >
               <span className="combat-ability-icon" aria-hidden="true">
-                <Icon weight="fill" />
+                <AbilityIcon abilityId={slot.id} fallback={Icon} />
                 <i
                   className="combat-ability-cooldown"
                   style={{ "--cooldown-sweep": `${Math.round((1 - slot.meter) * 360)}deg` }}
@@ -166,16 +178,35 @@ export function ExpeditionCombatDock({ hud, compact = false, onDash, onTag, onAc
         {player.reserveCharacterId && (
           <button
             type="button"
-            className={`combat-tag-switch${player.tagReady ? " is-ready" : " is-cooling"}${player.characterId === "mika" ? " is-mika" : player.characterId === "vesper" ? " is-vesper" : player.characterId === "nox" ? " is-nox" : " is-aegis"}`}
+            className={`combat-tag-switch${relay.enabled ? " is-ready" : " is-cooling"} is-${player.reserveCharacterId}`}
+            data-relay={relay.phase}
+            style={{ '--tag-color': relay.accent, '--relay-color': relay.color }}
             onClick={() => onTag?.()}
-            disabled={!player.tagReady}
-            aria-label={`T 캐릭터 교대. ${tagStatus}`}
+            disabled={Boolean(tutorialAbilityId) || (!relay.enabled && !(player.hp > 0 && !player.stunned && player.tagCooldown > 0 && player.tagCooldown <= ACTION_BUFFER_SECONDS))}
+            aria-label={relay.label}
+            title={relay.label}
             aria-keyshortcuts="T"
           >
-            <span><kbd>T</kbd><strong>{player.reserveCharacterId === "mika" ? "미카" : player.reserveCharacterId === "vesper" ? "베스퍼" : player.reserveCharacterId === "nox" ? "녹스" : "이지스"}</strong></span>
-            <small>{tagStatus}</small>
+            <span><kbd>T</kbd><ArrowsLeftRight weight="bold" aria-hidden="true" /><strong>{relay.target}</strong></span>
+            <small>{relay.status}</small>
+            <i className="relay-meter" aria-hidden="true" style={{ transform: `scaleX(${relay.phase === 'window' ? relay.progress : relay.cooldown})` }} />
           </button>
         )}
+      </div>
+      <ResonanceHud hud={hud} />
+      {!tutorialAbilityId && relay.phase !== 'idle' && (
+        <div className="relay-strip" data-phase={relay.phase} style={{ '--relay-color': relay.color }}>
+          {relay.phase === 'active' ? <CheckCircle weight="fill" aria-hidden="true" /> : <ArrowsLeftRight weight="bold" aria-hidden="true" />}
+          <strong>{relay.phase === 'active' ? <><span>{relay.provider} </span>지원</> : '교대 시'}</strong>
+          <span>{relay.effect}</span>
+          <b>{relay.timer}</b>
+          <i className="relay-meter" aria-hidden="true" style={{ transform: `scaleX(${relay.progress})` }} />
+        </div>
+      )}
+      <div className="visually-hidden" role="status" aria-live="polite">
+        {relay.combo && `연계 성공. ${relay.combo}. `}
+        {relay.phase === 'window' && `지금 ${relay.target} 교대 시 ${relay.effect}.`}
+        {relay.phase === 'active' && `${relay.provider} 지원. ${relay.effect}.`}
       </div>
     </aside>
   );

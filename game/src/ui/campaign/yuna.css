@@ -1,0 +1,158 @@
+.yuna-welcome {
+  isolation: isolate; position: absolute; inset: 0; overflow: hidden;
+  background: #041524; color: #f6fcff; font-family: var(--font-ui);
+  display: flex; align-items: center; justify-content: flex-end;
+  padding: 0 max(7vw,env(safe-area-inset-right)) 0 0;
+}
+.yuna-deck, .yuna-figure, .yuna-welcome::before { position: absolute; pointer-events: none; }
+.yuna-deck { inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -4; }
+.yuna-welcome::before {
+  content: ""; inset: 0; z-index: -3;
+  background: linear-gradient(102deg,transparent 10%, #07526420 27%, #051728ed 53%, #041125 88%),
+    linear-gradient(0deg,#071425ad,transparent 50%);
+}
+.yuna-figure { z-index: -2; height: min(118vh,64vw); left: 1vw; top: 6vh; filter: drop-shadow(0 12px 30px #081b3199); }
+.yuna-welcome section { width: min(43vw,650px); max-height: 97%; overflow: auto; padding: 2.5vh 1vw; }
+.yuna-welcome small, .yuna-welcome h2, .yuna-welcome button {
+  display: flex; align-items: center; gap: 10px; font-weight: 750;
+}
+.yuna-welcome small { font-size: clamp(14px,1.2vw,20px); color: #70ffdf; }
+.yuna-welcome small svg { font-size: 1.55em; }
+.yuna-welcome h1 { margin: 2vh 0 1vh; font-size: clamp(48px,6vw,100px); letter-spacing: -.07em; line-height: 1.15; }
+.yuna-welcome h1 em { font: 600 .38em/1 var(--font-brand); color: #b4d4e1; letter-spacing: .2em; }
+.yuna-welcome p { margin: 0; color: #e6eff8; font-size: clamp(14px,1.2vw,19px); line-height: 1.65; word-break: keep-all; }
+.yuna-welcome .yuna-role { font-weight: 650; color: #bdd9e9; }
+.yuna-welcome h2 { margin: 4vh 0 1vh; font-size: clamp(21px,1.85vw,32px); }
+.yuna-welcome h2 svg, .yuna-welcome strong { color: #69ffe3; }
+.yuna-welcome ul { list-style: none; padding: 0; margin: 2.6vh 0 2vh; display: grid; grid-template-columns: repeat(4,1fr); }
+.yuna-welcome li { text-align: center; font-size: clamp(12px,1vw,16px); color: #cddfea; }
+.yuna-welcome li + li { border-left: 1px solid #9bdeff46; }
+.yuna-welcome li b { color: #61ffe2; font-family: var(--font-mono); }
+.yuna-welcome li .ability-art-icon { display: block; margin: 0 auto 8px; width: clamp(38px,4.4vw,68px); height: auto; aspect-ratio: 1; }
+.yuna-welcome .yuna-growth { font-size: clamp(13px,1.05vw,17px); color: #b3c8dd; }
+.yuna-welcome footer { display: grid; grid-template-columns: 2fr 3fr; gap: 10px; margin-top: 4vh; }
+.yuna-welcome button { cursor: pointer; min-height: clamp(48px,7.5vh,74px); border: 1px solid #87b0cd7d; border-radius: 4px; background: #0d233a; color: white; font-size: clamp(14px,1.18vw,19px); justify-content: center; }
+.yuna-welcome .yuna-lead { background: linear-gradient(110deg,#ffe2a0,#ffb84e); color: #201706; }
+.yuna-welcome button:is(:hover,:focus-visible) { filter: brightness(1.14); outline: 2px solid white; outline-offset: -4px; }
+.yuna-archive-link { display: flex; align-items: center; gap: 12px; color: #7fffe4; padding: 12px 0; line-height: 1.55; font-weight: 650; font-size: 14px; }
+.yuna-archive-link svg { font-size: 26px; flex-shrink: 0; }
+.yuna-archive-link small { display: block; color: #c2d6e6; font-size: 13px; font-weight: 450; }
+.combat-tag-cutscene.is-yuna { --tag-accent: #5efcdb; }
+.expedition-game .harpoon-gauge {
+  display: flex; align-items: center; gap: 3px; padding: 0 4px;
+  color: #72ffe8; font-size: 12px; white-space: nowrap;
+}
+.harpoon-gauge b { margin-right: 3px; }
+.harpoon-gauge i { display: block; width: 9px; height: 10px; transform: skew(-16deg); background: #375460; }
+.harpoon-gauge .is-lit { background: #6ffde5; box-shadow: 0 0 5px #25dfcacc; }
+#root .expedition-game .combat-ability-chip[data-amplified] { border-color: #ffcf66; box-shadow: inset 0 0 16px #fbb04745; }
+#root .expedition-game .combat-ability-chip[data-amplified] .combat-skill-status { color: #ffda84; }
+.expedition-game .resonance-strip > .harpoon-shield { color: #ffda9a; }
+@media (max-height: 620px) and (orientation: landscape) {
+  .yuna-welcome { padding-right: 2vw; }
+  .yuna-figure { height: min(118vh,56vw); }
+  .yuna-welcome section { width: 54vw; padding-block: 10px; }
+  .yuna-welcome h1 { font-size: 34px; margin: 2px 0; }
+  .yuna-welcome .yuna-role, .yuna-welcome .yuna-growth { display: none; }
+  .yuna-welcome h2 { margin: 8px 0 4px; font-size: 18px; }
+  .yuna-welcome p { font-size: 13px; line-height: 1.45; }
+  .yuna-welcome li .ability-art-icon { width: 33px; margin-bottom: 3px; }
+  .yuna-welcome footer { margin-top: 12px; }
+  .yuna-welcome button { min-height: 40px; font-size: 13px; }
+}
+@media (max-aspect-ratio: 1/1) {
+  .yuna-welcome { align-items: end; justify-content: center; padding: 0; }
+  .yuna-figure { height: 74vh; top: 0; left: 44%; transform: translateX(-50%); }
+  .yuna-welcome::before { background: linear-gradient(transparent 20%,#041425d9 44%,#031429 63%); z-index: -1; }
+  .yuna-welcome section { position: relative; width: min(100%,620px); max-height: 70%; padding: 2vh 5vw max(3vh,env(safe-area-inset-bottom)); }
+  .yuna-welcome h1 { font-size: clamp(35px,6vh,66px); margin: 2px 0 5px; }
+  .yuna-welcome h2 { margin: 2vh 0 5px; }
+  .yuna-welcome footer { margin-top: 2vh; }
+  .yuna-welcome button { gap: 5px; font-size: clamp(12px,3.6vw,16px); }
+  .yuna-welcome ul { margin: 1.7vh 0; }
+  .yuna-welcome li b { display: none; }
+}
+@media (max-width: 420px) {
+  .expedition-game .resonance-strip > .harpoon-hint { display: none; }
+  .expedition-game .harpoon-gauge { padding: 0; gap: 2px; }
+  .harpoon-gauge i { width: 7px; }
+  .expedition-game .resonance-strip > .harpoon-shield { font-size: 10px; }
+}
+@media (max-height: 690px) and (orientation: portrait) {
+  .yuna-welcome .yuna-role, .yuna-welcome .yuna-growth { display: none; }
+  .yuna-welcome p { font-size: 13px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.game-reduced-motion) .yuna-welcome section { animation: crew-reveal .44s ease-out; }
+}
+@keyframes crew-reveal { from { opacity: 0; transform: translateY(12px); } }
+
+/* A fifth member must be as reachable as the first on a short display. */
+#root .character-roster-rail { min-height: 0; overflow: auto; flex-wrap: nowrap; }
+#root .character-information-panel.is-teal { --os-acid: #69fada; }
+#root .character-information-panel.is-teal .character-fixed-weapon-note {
+  background: #053b3b75; border-color: #55f5da66;
+}
+#root .character-information-panel.is-teal .character-fixed-weapon-note strong { color: #75ffdf; }
+#root .character-skill-ladder-heading h3 { word-break: keep-all; }
+#root .character-skill-node .character-skill-copy p { word-break: keep-all; line-height: 1.45; }
+@media (orientation: landscape), (min-width: 800px) {
+  #root .character-roster-rail { display: grid; grid-template-rows: repeat(5,minmax(46px,1fr)); padding: 4px; gap: 4px; align-items: stretch; }
+  #root .character-roster-rail button {
+    width: 100%; min-height: 0; height: 100%; min-width: 0; overflow: hidden;
+    display: grid; justify-items: center; padding: 3px; grid-template-rows: minmax(0,1fr) auto;
+  }
+  #root .character-roster-rail button img { width: 100%; height: 100%; max-height: 130px; object-fit: contain; }
+  #root .character-roster-rail button span { margin-top: 1px; line-height: 1.1; }
+  #root .character-skill-ladder-heading > span { white-space: nowrap; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #root .character-roster-rail { padding: 2px; gap: 2px; }
+  #root .character-roster-rail button { padding: 0; }
+  #root .character-roster-rail button span { display: none; }
+  #root .character-roster-rail button img { max-height: 100%; }
+}
+@media (orientation: portrait) and (max-width: 799px) {
+  #root .character-information-panel {
+    grid-template-rows: 64px clamp(232px,34dvh,320px) 65px minmax(0,1fr);
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+  #root .character-roster-rail {
+    display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); padding: 3px; gap: 4px;
+    grid-auto-rows: 57px; min-height: 65px; top: 64px;
+  }
+  #root .character-roster-rail button { display: flex; align-items: center; justify-content: center; padding: 1px; width: 100%; min-width: 0; height: 100%; min-height: 0; }
+  #root .character-roster-rail button span { display: none; }
+  #root .character-roster-rail button img { height: 100%; width: 100%; object-fit: contain; }
+  #root .character-information-panel .character-art-stage { overflow: hidden; }
+  #root .character-art-stage figcaption { bottom: 0; padding: 6px; }
+  #root .character-art-stage figcaption h2 { font-size: 24px; }
+  #root .character-art-stage figcaption > :is(span,small,strong) { display: none; }
+  #root .character-information-panel .character-info-tabs { top: 129px; }
+  #root .character-information-panel:is(:has(.character-upgrade-content),.is-portrait-compact) {
+    grid-template-rows: 64px 65px minmax(0,1fr);
+  }
+  #root .character-information-panel:has(.character-upgrade-content) :is(.character-art-stage,.character-portrait-toggle) { display: none; }
+  #root .character-information-panel:has(.character-upgrade-content) .character-roster-rail { grid-row: 2; }
+  #root .character-information-panel:has(.character-upgrade-content) .character-data-console { grid-row: 3; }
+  #root .character-information-panel.is-portrait-compact .character-portrait-toggle { top: 12px; right: 65px; width: auto; min-height: 42px; padding: 4px 10px; }
+  #root .character-skill-ladder-heading h3 { font-size: 19px; }
+  #root .character-skill-ladder-heading > span { display: none; }
+  #root .character-skill-ladder-summary { padding: 9px; margin-block: 8px; gap: 5px; display: grid; grid-template-columns: 1fr 1fr; }
+  #root .character-skill-ladder-summary > div { display: flex; align-items: center; justify-content: space-between; padding: 4px; }
+  #root .character-skill-ladder-summary > div strong { font-size: 16px; }
+  #root .character-skill-ladder-summary p { grid-column: 1/-1; font-size: 12px; line-height: 1.5; }
+  #root .character-skill-node .character-skill-copy p { font-size: 13px; }
+}
+@media (min-width: 731px) and (min-height: 620px) {
+  #root #formation .sortie-character-options { flex: 1 1 auto; display: grid; grid-template-rows: repeat(3,minmax(91px,1fr)); min-height: 290px; gap: 8px; }
+  #root #formation .sortie-character-card { height: 100%; min-height: 0; padding-bottom: 16px; }
+  #root #formation .sortie-character-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  #root #formation .sortie-character-card:last-child:nth-child(odd) img { left: -16%; }
+}
+@media (min-width: 731px) and (max-height: 820px) {
+  #root #formation .sortie-character-loadout { gap: 8px; padding-block: 13px; }
+  #root #formation .sortie-character-loadout > header > span { display: none; }
+  #root #formation .sortie-character-card span small { display: none; }
+  #root #formation .sortie-character-card mark { padding: 3px; }
+}

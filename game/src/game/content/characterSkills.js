@@ -57,6 +57,16 @@ export const CHARACTER_SKILL_LOADOUTS = deepFreeze({
       { slot: "R", runtimeKey: "helixTempest", requiredGrade: 3, name: "FINAL DECREE", koreanName: "최종 판결" },
     ],
   },
+  yuna: {
+    characterId: "yuna",
+    progressionId: "yuna-skill-link",
+    skills: [
+      { slot: "Q", runtimeKey: "empPulse", requiredGrade: 0, id: "sonarBeacon", name: "SONAR BEACON", koreanName: "탐색 부표", baseCooldown: 12 },
+      { slot: "E", runtimeKey: "aegisWard", requiredGrade: 1, id: "rescueBuoy", name: "RESCUE BUOY", koreanName: "구조 부표", baseCooldown: 22 },
+      { slot: "F", runtimeKey: "stratosRun", requiredGrade: 2, id: "tidalTow", name: "TIDAL TOW", koreanName: "견인 파도", baseCooldown: 25 },
+      { slot: "R", runtimeKey: "helixTempest", requiredGrade: 3, id: "whaleSong", name: "WHALE SONG", koreanName: "고래의 노래", baseCooldown: 64 },
+    ],
+  },
 });
 
 function createProgressionLine(characterId, copy, unlockRegionId = null) {
@@ -104,6 +114,11 @@ export const CHARACTER_SKILL_PROGRESSION_LINES = deepFreeze({
     koreanName: "녹스 판결 링크",
     description: "동기화 코어로 검은 장부의 전술 권한을 복원해 E, F, R 판결 기술을 순차적으로 해금합니다.",
   }, "neon-foundry"),
+  "yuna-skill-link": createProgressionLine("yuna", {
+    name: "YUNA SONAR LINK",
+    koreanName: "유나 음파 링크",
+    description: "음파 링크를 강화해 구조 부표, 견인 파도, 고래의 노래를 차례로 해금합니다.",
+  }),
 });
 
 export const LEGACY_AEGIS_AUGMENTATION_IDS = Object.freeze([

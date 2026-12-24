@@ -1,0 +1,96 @@
+#root .expedition-game .route-minimap > .expedition-xp {
+  position:absolute; inset:auto 0 0; height:3px; width:100%; pointer-events:none;
+}
+
+/* The compass, task progress and timing cue occupy two stable rows. */
+#root .route-objective .terminal-mission-readout {
+  font-variant-numeric:tabular-nums; letter-spacing:0; display:grid; gap:5px;
+}
+#root .terminal-mission-readout .mission-status,
+#root .terminal-mission-readout .mission-tactic {
+  display:flex; align-items:center; justify-content:space-between; gap:7px;
+  min-width:0; line-height:1.35; font-size:13px; white-space:nowrap;
+}
+#root .terminal-mission-readout .mission-status :is(span,strong,time),
+#root .terminal-mission-readout .mission-tactic :is(span,b) {
+  margin:0; line-height:inherit; font-size:inherit; font-weight:600;
+}
+#root .mission-status .mission-destination { color:#d2ecf6; margin-right:auto; }
+#root .mission-status .mission-destination i { display:inline-block; font-style:normal; color:#95fae7; }
+#root .mission-status strong { color:#95fae7; }
+#root .mission-status time, #root .mission-status strong[data-danger=true] { color:#ffad8f; font-weight:800; }
+#root .mission-marks { display:inline-flex; gap:3px; padding-left:1px; }
+#root .mission-marks i { width:13px; height:6px; transform:skewX(-20deg); background:#203b4b; border:1px solid #658492; }
+#root .mission-marks i[data-done=true] { background:#7ef4da; border-color:#96ffed; box-shadow:0 0 6px #56e3bd56; }
+#root .mission-tactic {
+  --cue:#abd5ed; position:relative; padding:4px 7px 5px; box-sizing:border-box;
+  background:linear-gradient(90deg,#1d394fb3,#0c2437a6); border-left:3px solid var(--cue);
+}
+#root .mission-tactic[data-tone=ready] { --cue:#78f2f2; }
+#root .mission-tactic[data-tone=success] { --cue:#a1ffca; background:#103a34bd; }
+#root .mission-tactic[data-tone=danger] { --cue:#ffba8b; background:#42242bce; }
+#root .mission-tactic b { color:var(--cue); }
+#root .mission-tactic span { color:#e4f1fa; text-align:right; }
+#root .mission-tactic i { position:absolute; inset:auto 0 0; height:2px; background:var(--cue); transform-origin:left; }
+#root .expedition-game .route-objective.is-field:has(.terminal-mission-readout) > strong {
+  grid-column:2/-1; justify-self:end; text-align:right;
+}
+@media(max-width:620px), (max-height:510px) {
+  #root .route-objective .terminal-mission-readout { gap:3px; }
+  #root .terminal-mission-readout .mission-status,
+  #root .terminal-mission-readout .mission-tactic { font-size:11px; gap:4px; }
+  #root .mission-tactic { padding:3px 5px 4px; }
+  #root .mission-marks i { width:8px; height:5px; }
+}
+@media(max-width:365px) {
+  #root .terminal-mission-readout .mission-marks { display:none; }
+  #root .terminal-mission-readout .mission-destination { white-space:normal; word-break:keep-all; }
+  #root .mission-tactic span { white-space:normal; word-break:keep-all; }
+}
+@media(max-height:460px) and (orientation:landscape) {
+  #root .expedition-game .expedition-hud .route-objective.is-field:has(.terminal-mission-readout) { padding:3px 7px; gap:2px 6px; }
+  #root .mission-tactic { padding:1px 5px 3px; }
+}
+
+#root .expedition-game .route-objective.is-guardian > div:first-of-type::after { display: none; }
+#root .route-objective.is-guardian .duel-cue footer { background: #304454; }
+#root .route-objective.is-guardian .duel-cue.is-windup footer i { background: #87f2e4; }
+#root .route-objective.is-guardian .duel-cue sup.is-amplified { color: #87f2e4; }
+
+#root .expedition-game .expedition-hud .route-objective.is-field {
+  grid-template-rows: auto 4px;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  grid-auto-rows:auto; height:auto; max-height:none; min-height:0;
+  gap:5px 9px; padding:7px 11px;
+  background: linear-gradient(100deg,#071924ef,#07121af2); border:1px solid #78b3c64d;
+  border-radius:3px; overflow:visible; clip-path:none;
+}
+#root .expedition-game .route-objective.is-field > strong {
+  grid-area:1/2; font-size:14px; line-height:1.3; justify-self:center; word-break:keep-all;
+  text-align:center; min-width:0;
+}
+#root .expedition-game .route-objective.is-field > b { grid-area:1/3; white-space:nowrap; }
+#root .expedition-game .route-objective.is-field:has(.terminal-mission-readout) > b { display:none; }
+#root .expedition-game .route-objective.is-field > div:first-of-type { grid-area:2/1/3/-1; height:4px; }
+#root .expedition-game .route-objective.is-field > .field-cue,
+#root .expedition-game .route-objective.is-field > .terminal-mission-readout,
+#root .expedition-game .route-objective.is-field > .combat-entry-shield {
+  grid-area:auto/1/auto/-1; margin:0; padding:0; border:0;
+}
+#root .expedition-game .field-cue {
+  display:flex; gap:5px; align-items:center; justify-content:space-between;
+  font-size:12px; line-height:1.35; color:#bbd5e6; word-break:keep-all;
+}
+#root .expedition-game .field-cue time { font-variant-numeric:tabular-nums; color:#ffcf74; white-space:nowrap; }
+#root .expedition-game .field-cue.is-volley { color:#ffcd80; font-weight:700; }
+#root .expedition-game .field-cue.is-volley time { color:#ff927e; }
+@media(max-width:720px), (max-height:520px) {
+  #root .expedition-game .expedition-hud .route-objective.is-field { padding:4px 7px; gap:3px 5px; }
+  #root .expedition-game .route-objective.is-field > strong { font-size:12px; }
+  #root .expedition-game .field-cue { font-size:11px; }
+}
+@media(max-width:560px) {
+  #root .expedition-game .route-objective.is-field:has(.terminal-mission-readout) > strong { text-align:right; justify-self:end; }
+  #root .expedition-game .route-objective.is-field > span { font-size:10px; }
+  #root .expedition-game .route-objective.is-field > b { display:none; }
+}

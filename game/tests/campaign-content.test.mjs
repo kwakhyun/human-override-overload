@@ -44,9 +44,10 @@ test("campaign content defines nine sectors across three campaign clusters", () 
   assert.equal(getRegion("wrong-engine-core").boss.maxHp, 560000);
   assert.equal(getRegion("wrong-engine-core").enemyBudget, 300);
   assert.equal(getRegion("glass-dune").boss.name, "MIRROR TYRANT");
-  assert.equal(getRegion("glass-dune").boss.maxHp, 960000);
+  assert.equal(getRegion("glass-dune").boss.maxHp, 1200000);
+  assert.equal(getRegion("glass-dune").enemyBudget, 800);
   assert.equal(getRegion("abyssal-archive").boss.name, "DROWNED ORACLE");
-  assert.equal(getRegion("abyssal-archive").boss.maxHp, 1120000);
+  assert.equal(getRegion("abyssal-archive").boss.maxHp, 1500000);
   assert.ok(getRegion("glass-dune").boss.patterns.includes("prismLattice"));
   assert.ok(getRegion("glass-dune").boss.patterns.includes("solarFlare"));
   assert.ok(getRegion("abyssal-archive").boss.patterns.includes("memorySpiral"));
@@ -75,8 +76,8 @@ test("campaign boss rotations and outer midboss identities share the runtime com
     assert.equal(midBoss.id, profile.id);
     assert.equal(midBoss.combatRole, profile.combatRole);
     assert.equal(midBoss.signature, profile.signature);
-    assert.equal(midBoss.trigger, "route-budget-cleared");
-    assert.equal("triggerProgress" in midBoss, false);
+    assert.equal(midBoss.trigger, getRegion(regionId).missionKind ? "objective" : "wave-clear");
+    assert.ok(midBoss.triggerProgress >= .4 && midBoss.triggerProgress <= .5);
   }
 });
 

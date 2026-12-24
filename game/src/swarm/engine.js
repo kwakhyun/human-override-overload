@@ -1,7 +1,24 @@
+import { planRage, rageAngles, bossCue, PERFECT_PARRY, PARRY_BUFFER } from './bossTiming.js';
 import { resolveSortieRoster } from '../game/content/sortieFormation.js';
+import { configureSignalEncounter } from '../operations/signalRun.js';
+import { fieldGate, fieldUnit, fieldWave, missionReinforcements, fieldReadout } from './fieldDirector.js';
+import { updateFieldGun, reverseVolley } from './fieldGun.js';
+import { noteTerrainInterception, stepTerrainInteractions } from './terrainInteractions.js';
+import { takeAction } from './actionBuffer.js';
+import { createRelay, tickRelay, armRelay, passRelay, relayActive, noxChargeTime, comboColor } from './relay.js';
+import { YUNA_MANUAL_ACTIVE_ABILITIES, fireHarpoons, registerHarpoonHit, castYunaSkill, updateYunaEffects, sonarTarget } from './yunaCombat.js';
+import {
+  createResonance, resonanceHud, resonanceCooldown, tickResonance, chargeResonance, recordChainKill,
+  beginResonanceDash, perfectDodge, releaseYunaPulse,
+} from './resonance.js';
+import { getRegion } from '../game/content/campaign.js';
 import { TERMINAL_COMBAT_CONFIGS } from '../game/content/terminalCampaign.js';
 import { createTerminalObjective, stepTerminalObjective, getTerminalHud } from './terminalObjectives.js';
+import { counterAtSocket } from './keyMission.js';
 import { beginTerminalBossPattern, stepTerminalBossPattern, recordTerminalBossHistory } from './terminalBossPatterns.js';
+import { beginHelioReturn, stepHelioReturn, noteHelioDash, pressHelioParry } from './helioTiming.js';
+import { createRegionalPattern, recordArchivePath, isRingGap, positionSpiral } from './bossChoreography.js';
+import { midBossEntrance, midBossEvent, midBossDamage, updateMidBoss } from './midBossCombat.js';
 import { hasRegionalTerrain, terrainContact, constrainTerrainActor, steerTerrainEnemy, createTerrainState, activeTerrainSites, damageTerrainStructure } from '../game/content/regionalTerrain.js';
 import {
   BOSS_PATTERNS,
@@ -13,7 +30,9 @@ import {
   sanitizeCharacterSkillRanks,
 } from "../game/content/characterSkills.js";
 
-export { BOSS_PATTERNS, REGION_BOSS_PATTERNS, REGION_MID_BOSS_PROFILES };
+export { BOSS_PATTERNS, REGION_BOSS_PATTERNS, REGION_MID_BOSS_PROFILES, YUNA_MANUAL_ACTIVE_ABILITIES };
+const YUNA_API = Object.freeze({ emit, addText, damageArea, commitManualAbility, confirmCombo });
+const OPERATIVE_IDS = Object.freeze(["aegis", "mika", "vesper", "nox", "yuna"]);
 
 export const GAME_WIDTH = 1280;
 export const GAME_HEIGHT = 720;
@@ -53,7 +72,7 @@ const GRID_SIZE = 96;
 const LEGACY_WORLD_SIZE = Object.freeze({ width: GAME_WIDTH, height: GAME_HEIGHT });
 const BOSS_WORLD_SIZE = Object.freeze({ width: WORLD_WIDTH, height: WORLD_HEIGHT });
 const EXPEDITION_WORLD_SIZE = Object.freeze({ width: EXPEDITION_WORLD_WIDTH, height: EXPEDITION_WORLD_HEIGHT });
-const FIRE_TIMER_KEYS = Object.freeze(["pulse", "scatter", "rail", "rocket", "sword", "wave", "titan", "flash", "storm", "halo", "vector", "warrant"]);
+const FIRE_TIMER_KEYS = Object.freeze(["pulse", "scatter", "rail", "rocket", "sword", "wave", "titan", "flash", "storm", "halo", "vector", "warrant", "harpoon"]);
 const FLOOR_ELLIPSE = Object.freeze({ x: 640, y: 360, rx: 555, ry: 292 });
 const EXPEDITION_FLOOR_ELLIPSE = Object.freeze({ x: 960, y: 540, rx: 840, ry: 460 });
 const EXPEDITION_ROUTE_LENGTH = 25000;
@@ -114,14 +133,14 @@ const SUICIDE_ELITE_TRIGGER_RADIUS = 138;
 const SUICIDE_BLAST_RADIUS = 126;
 const SUICIDE_ELITE_BLAST_RADIUS = 156;
 
-export const REGION_COMBAT_CONFIGS = Object.freeze({
+const combatRegions = Object.freeze({
   ...TERMINAL_COMBAT_CONFIGS,
   "wrong-engine-core": Object.freeze({
     id: "wrong-engine-core",
     chapterId: "chapter-01",
     bossName: "THE WRONG ENGINE",
     enemyBudget: FIRST_REGION_ENEMY_BUDGET,
-    bossHp: 560000,
+    bossHp: getRegion("wrong-engine-core").boss.maxHp,
     objective: "ELIMINATE CURRENT WAVE",
     chamber: "THE ENGINE CHAMBER",
     deploymentBeat: "deployment",
@@ -134,8 +153,8 @@ export const REGION_COMBAT_CONFIGS = Object.freeze({
     id: "glass-dune",
     chapterId: "chapter-02",
     bossName: "MIRROR TYRANT",
-    enemyBudget: DEFAULT_ENEMY_BUDGET,
-    bossHp: 960000,
+    enemyBudget: getRegion("glass-dune").enemyBudget,
+    bossHp: getRegion("glass-dune").boss.maxHp,
     objective: "ELIMINATE CURRENT WAVE",
     chamber: "BURIED SOLAR OBSERVATORY",
     deploymentBeat: "glass-dune-deployment",
@@ -149,7 +168,7 @@ export const REGION_COMBAT_CONFIGS = Object.freeze({
     chapterId: "chapter-02",
     bossName: "DROWNED ORACLE",
     enemyBudget: DEFAULT_ENEMY_BUDGET,
-    bossHp: 1120000,
+    bossHp: getRegion("abyssal-archive").boss.maxHp,
     objective: "ELIMINATE CURRENT WAVE",
     chamber: "ABYSSAL MEMORY VAULT",
     deploymentBeat: "abyssal-archive-deployment",
@@ -159,27 +178,28 @@ export const REGION_COMBAT_CONFIGS = Object.freeze({
     difficultyScalar: 1.7,
   }),
   "neon-foundry": Object.freeze({
-    id: "neon-foundry", chapterId: "chapter-03", bossName: "FORGE COLOSSUS", enemyBudget: 1100, bossHp: 1180000,
+    id: "neon-foundry", chapterId: "chapter-03", bossName: "FORGE COLOSSUS", enemyBudget: 1100, bossHp: getRegion("neon-foundry").boss.maxHp,
     objective: "ELIMINATE CURRENT WAVE", chamber: "FORGE COLOSSUS ASSEMBLY PIT",
     deploymentBeat: "deployment", encounterBeat: "neon-foundry-encounter", victoryBeat: "neon-foundry-destroyed",
     traces: false, enemyVisualSet: "neon-foundry", difficultyScalar: 2.15,
-    midBoss: REGION_MID_BOSS_PROFILES["neon-foundry"],
   }),
   "storm-spire": Object.freeze({
-    id: "storm-spire", chapterId: "chapter-03", bossName: "TEMPEST WYRM", enemyBudget: 1150, bossHp: 1260000,
+    id: "storm-spire", chapterId: "chapter-03", bossName: "TEMPEST WYRM", enemyBudget: 1150, bossHp: getRegion("storm-spire").boss.maxHp,
     objective: "ELIMINATE CURRENT WAVE", chamber: "TEMPEST EYE",
     deploymentBeat: "deployment", encounterBeat: "storm-spire-encounter", victoryBeat: "storm-spire-destroyed",
     traces: false, enemyVisualSet: "storm-spire", difficultyScalar: 2.7,
-    midBoss: REGION_MID_BOSS_PROFILES["storm-spire"],
   }),
   "gene-vault": Object.freeze({
-    id: "gene-vault", chapterId: "chapter-03", bossName: "PALE ARCHON", enemyBudget: 1200, bossHp: 1340000,
+    id: "gene-vault", chapterId: "chapter-03", bossName: "PALE ARCHON", enemyBudget: 1200, bossHp: getRegion("gene-vault").boss.maxHp,
     objective: "ELIMINATE CURRENT WAVE", chamber: "ARCHON INCUBATION VAULT",
     deploymentBeat: "deployment", encounterBeat: "gene-vault-encounter", victoryBeat: "gene-vault-destroyed",
     traces: false, enemyVisualSet: "gene-vault", difficultyScalar: 3.35,
-    midBoss: REGION_MID_BOSS_PROFILES["gene-vault"],
   }),
 });
+
+export const REGION_COMBAT_CONFIGS = Object.freeze(Object.fromEntries(
+  Object.entries(combatRegions).map(([id, config]) => [id, Object.freeze({ ...config, midBoss: getRegion(id).midBoss })])
+));
 
 const BOSS_PARRY_WINDOW = 1.5;
 const BOSS_PARRY_SLOW_SCALE = 0.16;
@@ -192,6 +212,8 @@ const BOSS_PARRY_ELIGIBLE = Object.freeze(new Set([
   "depthCollapse",
   "undertow",
 ]));
+// One escalating defusal leaves room for each outer sector's signature attacks.
+const OUTER_DEFUSAL = Object.freeze({ "neon-foundry": 0, "storm-spire": 1, "gene-vault": 2 });
 const BOSS_BOMB_THRESHOLDS = Object.freeze([0.55, 0.3, 0.12]);
 const BOSS_BOMB_COUNTS = Object.freeze([2, 3, 4]);
 const BOSS_BOMB_SIREN_DURATION = 1.15;
@@ -203,11 +225,13 @@ const BOSS_BOMB_ARMOR_DURATION = 9;
 const BOSS_BOMB_ARMOR_DAMAGE_MULTIPLIER = 0.16;
 const PROJECTILE_DAMAGE_SOURCES = Object.freeze(new Set([
   "pulse", "pulseOverdrive", "scatter", "scatterMaster", "rail", "rocket",
-  "crescentWave", "mikaHaloBlade", "mikaHaloCarnival", "noxWarrantThread",
+  "crescentWave", "mikaHaloBlade", "mikaHaloCarnival", "noxWarrantThread", "sonarHarpoon",
+  "vesperVectorNeedle", "vesperLockLance", "vesperVectorCorona",
 ]));
 const MELEE_DAMAGE_SOURCES = Object.freeze(new Set(["swordSlash", "titanEdge", "flashRend", "bladeStorm"]));
 const ALLY_DAMAGE_SOURCES = Object.freeze(new Set([
   "drone", "sentry", "suppressorAlly", "droneDeploy", "sentryDeploy", "suppressorDeploy",
+  "yunaPulse",
 ]));
 
 export const REGION_ENEMY_PROFILES = Object.freeze({
@@ -280,6 +304,7 @@ function manualAbilityDefinitionsFor(characterId, aegisWeaponId = "pulse-rifle")
   if (characterId === "mika") return MIKA_MANUAL_ACTIVE_ABILITIES;
   if (characterId === "vesper") return VESPER_MANUAL_ACTIVE_ABILITIES;
   if (characterId === "nox") return NOX_MANUAL_ACTIVE_ABILITIES;
+  if (characterId === "yuna") return YUNA_MANUAL_ACTIVE_ABILITIES;
   return aegisWeaponId === "beam-sword"
     ? SWORD_MANUAL_ACTIVE_ABILITIES
     : MANUAL_ACTIVE_ABILITIES;
@@ -293,12 +318,7 @@ function createManualAbilityBank(definitions) {
 }
 
 function createManualAbilityBanks(aegisWeaponId) {
-  return {
-    aegis: createManualAbilityBank(manualAbilityDefinitionsFor("aegis", aegisWeaponId)),
-    mika: createManualAbilityBank(manualAbilityDefinitionsFor("mika", aegisWeaponId)),
-    vesper: createManualAbilityBank(manualAbilityDefinitionsFor("vesper", aegisWeaponId)),
-    nox: createManualAbilityBank(manualAbilityDefinitionsFor("nox", aegisWeaponId)),
-  };
+  return Object.fromEntries(OPERATIVE_IDS.map(id => [id, createManualAbilityBank(manualAbilityDefinitionsFor(id, aegisWeaponId))]));
 }
 
 function normalizeManualAbilityBank(bank, definitions) {
@@ -319,7 +339,7 @@ function normalizeManualAbilityBank(bank, definitions) {
 
 function ensureManualAbilityBanks(state) {
   const requestedCharacterId = state.player?.characterId;
-  const characterId = ["mika", "vesper", "nox"].includes(requestedCharacterId) ? requestedCharacterId : "aegis";
+  const characterId = sanitizeCharacterId(requestedCharacterId);
   const aegisWeaponId = state.player?.aegisWeaponId ?? state.player?.mainWeaponId ?? "pulse-rifle";
   if (!state.manualAbilityBanks || typeof state.manualAbilityBanks !== "object") {
     const banks = createManualAbilityBanks(aegisWeaponId);
@@ -333,7 +353,7 @@ function ensureManualAbilityBanks(state) {
     }
     state.manualAbilityBanks = banks;
   }
-  for (const ownerId of ["aegis", "mika", "vesper", "nox"]) {
+  for (const ownerId of OPERATIVE_IDS) {
     state.manualAbilityBanks[ownerId] = normalizeManualAbilityBank(
       state.manualAbilityBanks[ownerId],
       manualAbilityDefinitionsFor(ownerId, aegisWeaponId),
@@ -347,7 +367,7 @@ function ensureManualAbilityBanks(state) {
 
 function manualAbilityBankFor(state, characterId) {
   ensureManualAbilityBanks(state);
-  return state.manualAbilityBanks[["mika", "vesper", "nox"].includes(characterId) ? characterId : "aegis"];
+  return state.manualAbilityBanks[sanitizeCharacterId(characterId)];
 }
 
 const ENEMY_DATA = Object.freeze({
@@ -367,7 +387,7 @@ export const REWARD_DEFINITIONS = Object.freeze({
   titanEdge: Object.freeze({ id: "titanEdge", category: "weapon", name: "TITAN EDGE", description: "Temporarily expands the blade into a battlefield-wide sweeping edge." }),
   flashRend: Object.freeze({ id: "flashRend", category: "weapon", name: "FLASH REND", description: "Dashes forward and carves a long piercing cut through the formation." }),
   bladeStorm: Object.freeze({ id: "bladeStorm", category: "weapon", name: "BLADE STORM", description: "Releases repeated circular sword sweeps around AEGIS." }),
-  damage: Object.freeze({ id: "damage", category: "skill", name: "OVERCHARGE", description: "+25% damage for every weapon and ally." }),
+  damage: Object.freeze({ id: "damage", category: "skill", name: "OVERCHARGE", description: "+25% base damage per rank for every weapon and ally." }),
   fireRate: Object.freeze({ id: "fireRate", category: "skill", name: "CLOCK SURGE", description: "+19% attack speed for every weapon." }),
   multishot: Object.freeze({ id: "multishot", category: "skill", name: "FORKED BARREL", description: "Adds one projectile to pulse volleys." }),
   shield: Object.freeze({ id: "shield", category: "skill", name: "AEGIS LAYER", description: "Gain and refill 40 regenerating shield." }),
@@ -561,6 +581,7 @@ function keepIncompleteLane(lane) {
 }
 
 function emit(state, type, payload = {}) {
+  if (type === "scenario" && state.signalRun) return;
   if (state.events.length >= 180) state.events.shift();
   state.events.push({ type, time: state.time, ...payload });
 }
@@ -592,11 +613,25 @@ function burst(state, x, y, color, count, speed = 190, life = 0.55, size = 5) {
   for (let index = 0; index < amount; index += 1) addParticle(state, x, y, color, speed, life, size);
 }
 
+const GATE_DIRECTIONS = ['동','남동','남','남서','서','북서','북','북동'];
+function deploymentGate(state, index) {
+  let direction = fieldGate(state, index);
+  const arena = EXPEDITION_CORRIDOR;
+  // Re-evaluate the same safe gate for the forecast and for deployment.
+  for (let pass = 0; pass < 8; pass++) {
+    const { offsetX, offsetY } = EXPEDITION_SPAWN_GATES[direction];
+    const dx = clamp(state.player.x + offsetX, arena.left + 90, arena.right - 90) - state.player.x;
+    const dy = clamp(state.player.y + offsetY, arena.top + 90, arena.bottom - 90) - state.player.y;
+    if (Math.hypot(dx, dy) >= 365) break;
+    direction = (direction + 3) % 8;
+  }
+  return direction;
+}
+
 function edgeSpawn(state, index) {
   if (state.expedition) {
-    const streamIndex = Math.floor(index / 8);
-    const gate = EXPEDITION_SPAWN_GATES[streamIndex % EXPEDITION_SPAWN_GATES.length];
-    const slot = index % 8;
+    const gate = EXPEDITION_SPAWN_GATES[deploymentGate(state, index)];
+    const slot = state.expedition.mission ? index % 4 + 2 : index % 8;
     // Each eight-unit gate burst uses a rotated two-column formation. The
     // gate itself cycles around all eight compass directions so pressure can
     // enter the square arena from any side instead of only from the right.
@@ -643,39 +678,8 @@ function edgeSpawn(state, index) {
 }
 
 function chooseEnemyType(state, index) {
-  const objectiveDriven = Boolean(state.expedition?.mission);
-  const openingCount = state.expedition ? EXPEDITION_INITIAL_SWARM : LEGACY_INITIAL_SWARM;
-  const datasetProgress = clamp(index / Math.max(1, state.enemyBudget - 1), 0, 1);
-  const openingProfile = state.enemyProfile?.opening ?? REGION_ENEMY_PROFILES["wrong-engine-core"].opening;
-  const reinforcementProfile = state.enemyProfile?.reinforcement ?? REGION_ENEMY_PROFILES["wrong-engine-core"].reinforcement;
-  if (!objectiveDriven && state.expedition && (index < openingCount || datasetProgress < 0.12)) return "hunter";
-  // Giant siege walkers are a late-wave threat, never part of the opening
-  // crowd. The index gate keeps their cadence deterministic across replays.
-  if (state.expedition && datasetProgress >= 0.72 && (index + finite(reinforcementProfile.offset)) % 31 === 0) {
-    return "siegeWalker";
-  }
-
-  let weights;
-  let offset;
-  if (!objectiveDriven && state.expedition && datasetProgress < 0.42) {
-    weights = {
-      hunter: Math.max(4, finite(openingProfile.weights.hunter)),
-      suppressor: Math.max(1, finite(openingProfile.weights.suppressor)),
-      brute: 0,
-    };
-    offset = openingProfile.offset;
-  } else if (!objectiveDriven && state.expedition && datasetProgress < 0.72) {
-    weights = {
-      hunter: Math.max(2, Math.round((finite(openingProfile.weights.hunter) + finite(reinforcementProfile.weights.hunter)) * 0.5)),
-      suppressor: Math.max(2, Math.round((finite(openingProfile.weights.suppressor) + finite(reinforcementProfile.weights.suppressor)) * 0.5)),
-      brute: Math.max(1, Math.floor(finite(reinforcementProfile.weights.brute) * 0.5)),
-    };
-    offset = reinforcementProfile.offset;
-  } else {
-    const profile = index < openingCount ? openingProfile : reinforcementProfile;
-    weights = profile.weights;
-    offset = profile.offset;
-  }
+  if (state.expedition) return fieldUnit(state,index);
+  const {weights,offset} = index < LEGACY_INITIAL_SWARM ? state.enemyProfile.opening : state.enemyProfile.reinforcement;
   const totalWeight = ENEMY_TYPE_ORDER.reduce((total, type) => total + Math.max(0, finite(weights[type])), 0);
   if (totalWeight <= 0) return "hunter";
   let slot = ((index * 7 + finite(offset)) % totalWeight + totalWeight) % totalWeight;
@@ -696,7 +700,13 @@ function spawnEnemy(state) {
   const datasetProgress = clamp(spawnIndex / Math.max(1, state.enemyBudget - 1), 0, 1);
   const scale = elite ? 1.3 : 1;
   const difficultyScalar = Math.max(1, finite(state.difficultyScalar, 1));
-  const hpScale = ENEMY_HEALTH_MULTIPLIER * difficultyScalar * (elite ? 2.35 : 1) * (1 + datasetProgress * 0.45);
+  // Avoid multiplying the same region tier into density, HP and incoming
+  // damage at full strength while the first two upgrades are still locked.
+  const waves = state.expedition && !state.expedition.mission && !state.signalRun;
+  const growth = difficultyScalar - 1;
+  const armor = waves ? 1 + growth * (.22 + .58 * datasetProgress) : difficultyScalar;
+  const threat = waves ? (type === "hunter" ? .60 : .88) * (1 + growth * (.26 + .2 * datasetProgress)) : difficultyScalar;
+  const hpScale = ENEMY_HEALTH_MULTIPLIER * armor * (elite ? 2.35 : 1) * (1 + datasetProgress * 0.45);
   const point = edgeSpawn(state, spawnIndex);
   state.enemies.push({
     id: ++state.nextEntityId,
@@ -712,7 +722,7 @@ function spawnEnemy(state) {
     hp: base.hp * hpScale,
     maxHp: base.hp * hpScale,
     speed: base.speed * (elite ? 1.08 : 1) * (1 + datasetProgress * 0.12) * (1 + (difficultyScalar - 1) * 0.055),
-    damage: base.damage * difficultyScalar * (elite ? 1.55 : 1) * (1 + datasetProgress * 0.22),
+    damage: base.damage * threat * (elite ? 1.55 : 1) * (1 + datasetProgress * 0.22),
     xp: Math.round(base.xp * Math.sqrt(difficultyScalar) * (elite ? 2.5 : 1)),
     color: base.color,
     elite,
@@ -759,22 +769,21 @@ function spawnEnemy(state) {
 function spawnRouteMidBoss(state) {
   const definition = state.expedition?.midBoss?.definition;
   if (!definition || state.expedition.midBoss.spawned) return false;
-  const gate = EXPEDITION_SPAWN_GATES[(state.surgeIndex + 2) % EXPEDITION_SPAWN_GATES.length];
-  const direction = normalize(gate.offsetX, gate.offsetY);
-  const x = clamp(state.player.x + direction.x * 520, EXPEDITION_ARENA.left + 110, EXPEDITION_ARENA.right - 110);
-  const y = clamp(state.player.y + direction.y * 520, EXPEDITION_ARENA.top + 110, EXPEDITION_ARENA.bottom - 110);
+  const { x, y } = midBossEntrance(state, EXPEDITION_SPAWN_GATES, EXPEDITION_ARENA);
   const difficultyScalar = Math.max(1, finite(state.difficultyScalar, 1));
-  const hp = Math.max(1, finite(definition.maxHp, 52000) * difficultyScalar);
+  // Each profile is tuned for the upgrades available at its actual intercept.
+  const hp = definition.maxHp;
   const enemy = {
     id: ++state.nextEntityId,
     type: "midboss",
-    combatRole: definition.combatRole ?? "rifleman",
+    midBossId: definition.id,
+    combatRole: definition.combatRole,
     visualSet: state.enemyVisualSet,
     isMidBoss: true,
     name: definition.name,
     koreanName: definition.koreanName,
-    x, y, vx: 0, vy: 0, angle: Math.PI, radius: 74,
-    hp, maxHp: hp, speed: 76 * (1 + (difficultyScalar - 1) * 0.04), damage: 24 * difficultyScalar, xp: Math.round(180 * Math.sqrt(difficultyScalar)), color: "#ffb347", elite: true,
+    x, y, vx: 0, vy: 0, angle: Math.atan2(state.player.y - y, state.player.x - x), radius: 74,
+    hp, maxHp: hp, speed: 124, damage: 24 * difficultyScalar, xp: Math.round(180 * Math.sqrt(difficultyScalar)), color: definition.color, elite: true,
     dead: false, hitFlash: 0, attackCooldown: 0.2, shootCooldown: 0.45,
     burstShots: 0, burstTimer: 0, aimTimer: 0, aimDuration: 0,
     lockedAimX: 0, lockedAimY: 0, lockedStartX: 0, lockedStartY: 0,
@@ -784,15 +793,15 @@ function spawnRouteMidBoss(state) {
     attackState: "idle", attackTimer: 0, recoil: 0, hitStun: 0,
     deathTimer: 0, moveBlend: 0, spawnGateId: "midboss-lock", spawnDelay: 0.7, spawnDuration: 0.7,
     signature: definition.signature ?? null,
-    specialState: "idle", specialTimer: 0, specialCooldown: 0.9,
-    specialDirectionX: -1, specialDirectionY: 0, strafeDirection: definition.id === "thunder-manta" ? 1 : 0,
+    specialState: "idle", specialTimer: 0, specialDuration: 0, specialCooldown: 0.32,
+    activePattern: null, patternIndex: 0, strafeDirection: 1, breakValue: 0,
+    damageReserve: hp * .105, counterReady: false,
   };
   state.enemies.push(enemy);
   state.expedition.midBoss.spawned = true;
   state.expedition.midBoss.enemyId = enemy.id;
   state.expedition.objective = `${definition.koreanName} 격파`;
-  emit(state, "midBossEncounter", { id: definition.id, name: definition.name, koreanName: definition.koreanName, x, y, maxHp: hp });
-  addText(state, `중간보스 · ${definition.koreanName}`, state.player.x, state.player.y - 92, "#ffc75d", 1.4);
+  emit(state, "midBossEncounter", { ...midBossEvent(enemy), maxHp: hp });
   return true;
 }
 
@@ -841,21 +850,24 @@ function sanitizeMainWeaponId(value) {
 }
 
 function sanitizeCharacterId(value) {
-  if (value === "mika" || value === "vesper" || value === "nox") return value;
-  return "aegis";
+  return OPERATIVE_IDS.includes(value) ? value : "aegis";
 }
 
 function characterDisplayName(characterId) {
-  if (characterId === "mika") return "MIKA";
-  if (characterId === "vesper") return "VESPER";
-  if (characterId === "nox") return "NOX";
-  return "AEGIS";
+  return sanitizeCharacterId(characterId).toUpperCase();
+}
+
+function activeWeaponId(characterId, aegisWeaponId) {
+  if (characterId === "yuna") return "sonarHarpoon";
+  if (characterId === "vesper" || characterId === "nox") return "pulse-rifle";
+  return aegisWeaponId;
 }
 
 function characterSpeedMultiplier(characterId) {
   if (characterId === "mika") return 1.08;
   if (characterId === "vesper") return 1.12;
   if (characterId === "nox") return 1.06;
+  if (characterId === "yuna") return 1.04;
   return 1;
 }
 
@@ -865,24 +877,26 @@ function characterDamageMultiplier(characterId) {
   return 1;
 }
 
-function characterFireRateMultiplier(characterId) {
-  if (characterId === "vesper") return 1.08;
-  if (characterId === "nox") return 1.03;
+function characterFireInterval(characterId) {
+  if (characterId === "vesper") return 1 / 1.08;
+  if (characterId === "nox") return 1 / 1.03;
   return 1;
 }
 
-function createPlayer(combatBonuses, mainWeaponId = "pulse-rifle", characterId = "aegis", mikaUnlocked = true, vesperUnlocked = true, noxUnlocked = true, partyCharacterIds) {
+function weaponOutput(characterId, weaponId, bonuses) {
+  if (characterId === "mika") return Math.max(bonuses.rifleDamageMultiplier, bonuses.swordDamageMultiplier);
+  return (weaponId === "beam-sword" ? bonuses.swordDamageMultiplier : bonuses.rifleDamageMultiplier)
+    * characterDamageMultiplier(characterId);
+}
+
+function createPlayer(combatBonuses, mainWeaponId, characterId, mikaUnlocked, vesperUnlocked, noxUnlocked, yunaUnlocked, partyCharacterIds) {
   const bonuses = sanitizeCombatBonuses(combatBonuses);
-  const requestedCharacterId = sanitizeCharacterId(characterId);
-  const safeCharacterId = requestedCharacterId === "mika" && !mikaUnlocked
-    ? "aegis"
-    : requestedCharacterId === "vesper" && !vesperUnlocked
-      ? "aegis"
-      : requestedCharacterId === "nox" && !noxUnlocked ? "aegis" : requestedCharacterId;
-  const tagRoster = resolveSortieRoster({ characterId: safeCharacterId, partyCharacterIds, mikaUnlocked, vesperUnlocked, noxUnlocked });
+  const tagRoster = resolveSortieRoster({ characterId, partyCharacterIds, mikaUnlocked, vesperUnlocked, noxUnlocked, yunaUnlocked });
+  const safeCharacterId = tagRoster[0];
   const fieldLeadCharacterId = safeCharacterId;
-  const weaponId = safeCharacterId === "vesper" || safeCharacterId === "nox" ? "pulse-rifle" : sanitizeMainWeaponId(mainWeaponId);
-  const maxHp = (safeCharacterId === "vesper" ? 320 : safeCharacterId === "nox" ? 338 : 360) + bonuses.maxHpFlat;
+  const aegisWeaponId = sanitizeMainWeaponId(mainWeaponId);
+  const weaponId = activeWeaponId(safeCharacterId, aegisWeaponId);
+  const maxHp = ({ vesper: 320, nox: 338, yuna: 344 }[safeCharacterId] || 360) + bonuses.maxHpFlat;
   return {
     name: characterDisplayName(safeCharacterId),
     characterId: safeCharacterId,
@@ -892,11 +906,17 @@ function createPlayer(combatBonuses, mainWeaponId = "pulse-rifle", characterId =
     mikaUnlocked: Boolean(mikaUnlocked),
     vesperUnlocked: Boolean(vesperUnlocked),
     noxUnlocked: Boolean(noxUnlocked),
+    yunaUnlocked: Boolean(yunaUnlocked),
+    yunaEcho: 0,
+    yunaEchoMax: 4,
+    yunaShield: 0,
+    yunaShieldTimer: 0,
     tagCooldown: 0,
     tagCooldownMax: 10,
     mainWeaponId: weaponId,
-    aegisWeaponId: weaponId,
-    weaponDamageMultiplier: (weaponId === "beam-sword" ? bonuses.swordDamageMultiplier : bonuses.rifleDamageMultiplier) * characterDamageMultiplier(safeCharacterId),
+    aegisWeaponId,
+    weaponDamageMultiplier: weaponOutput(safeCharacterId, weaponId, bonuses),
+    pulseSalvo: 0,
     x: GAME_WIDTH * 0.5,
     y: GAME_HEIGHT * 0.5,
     vx: 0,
@@ -918,7 +938,8 @@ function createPlayer(combatBonuses, mainWeaponId = "pulse-rifle", characterId =
     xp: 0,
     nextXp: xpRequirementForLevel(1),
     damageMultiplier: bonuses.damageMultiplier,
-    fireRateMultiplier: bonuses.fireRateMultiplier * characterFireRateMultiplier(safeCharacterId),
+    // Equipment grants shots per second. Fire timers consume seconds per shot.
+    fireRateMultiplier: characterFireInterval(safeCharacterId) / bonuses.fireRateMultiplier,
     xpGainMultiplier: bonuses.xpGainMultiplier,
     healingMultiplier: bonuses.healingMultiplier,
     baseCombatBonuses: bonuses,
@@ -946,7 +967,7 @@ function createPlayer(combatBonuses, mainWeaponId = "pulse-rifle", characterId =
     moveBlend: 0,
     dashBlend: 0,
     dead: false,
-    fireTimers: { pulse: 0, scatter: 0, rail: 0, rocket: 0, sword: 0, wave: 0, titan: 0, flash: 0, storm: 0, halo: 0, vector: 0, warrant: 0 },
+    fireTimers: Object.fromEntries(FIRE_TIMER_KEYS.map(key => [key, 0])),
     vesperVectorSequence: 0,
     noxWarrantSequence: [],
     noxBossWarrant: 0,
@@ -999,6 +1020,10 @@ function createBoss(regionConfig = REGION_COMBAT_CONFIGS["wrong-engine-core"]) {
     alertPulses: 0,
     alertPulseTimer: 0,
     rageBurstCooldown: 5.5,
+    rageVolley: 0,
+    rageAfterPattern: -1,
+    rageWarning: null,
+    exposureDuration: 0,
     enrage: 1,
     orbitHitCooldown: 0,
     animationState: "idle",
@@ -1012,10 +1037,10 @@ function createBoss(regionConfig = REGION_COMBAT_CONFIGS["wrong-engine-core"]) {
   };
 }
 
-export function createSwarmState({ random = Math.random, duration = 180, expedition = false, regionId = "wrong-engine-core", combatBonuses = {}, characterSkillRanks = {}, mainWeaponId = "pulse-rifle", characterId = "aegis", mikaUnlocked = true, vesperUnlocked = true, noxUnlocked = true, partyCharacterIds = /** @type {readonly string[] | undefined} */ (undefined) } = {}) {
+export function createSwarmState({ random = Math.random, duration = 180, expedition = false, regionId = "wrong-engine-core", combatBonuses = {}, characterSkillRanks = {}, mainWeaponId = "pulse-rifle", characterId = "aegis", mikaUnlocked = true, vesperUnlocked = true, noxUnlocked = true, yunaUnlocked = false, partyCharacterIds = /** @type {readonly string[] | undefined} */ (undefined) } = {}) {
   const safeRandom = typeof random === "function" ? random : Math.random;
   const regionConfig = REGION_COMBAT_CONFIGS[regionId] ?? REGION_COMBAT_CONFIGS["wrong-engine-core"];
-  const player = createPlayer(combatBonuses, mainWeaponId, characterId, mikaUnlocked, vesperUnlocked, noxUnlocked, partyCharacterIds);
+  const player = createPlayer(combatBonuses, mainWeaponId, characterId, mikaUnlocked, vesperUnlocked, noxUnlocked, yunaUnlocked, partyCharacterIds);
   const manualAbilityBanks = createManualAbilityBanks(player.aegisWeaponId);
   const state = {
     mode: "swarm",
@@ -1040,6 +1065,9 @@ export function createSwarmState({ random = Math.random, duration = 180, expedit
       victory: regionConfig.victoryBeat,
     },
     player,
+    resonance: createResonance(player, expedition && !combatBonuses?.signalContract ? combatBonuses?.yunaLink : 0),
+    relay: createRelay(player),
+    bufferedActions: {},
     characterSkillRanks: sanitizeCharacterSkillRanks(characterSkillRanks),
     boss: createBoss(regionConfig),
     aim: { x: GAME_WIDTH * 0.82, y: GAME_HEIGHT * 0.5 },
@@ -1070,7 +1098,9 @@ export function createSwarmState({ random = Math.random, duration = 180, expedit
       autoBossEntry: false,
       bossEntryConfirmed: false,
       bossRoom: false,
-      midBoss: regionConfig.midBoss ? { definition: { ...regionConfig.midBoss }, spawned: false, defeated: false, enemyId: null } : null,
+      midBoss: regionConfig.midBoss
+        ? { definition: regionConfig.midBoss, spawned: false, defeated: false, enemyId: null }
+        : null,
       traces: regionConfig.traces ? EXPEDITION_TRACES.map((trace) => ({ ...trace, triggered: false })) : [],
     } : null,
     nextEntityId: 0,
@@ -1092,6 +1122,7 @@ export function createSwarmState({ random = Math.random, duration = 180, expedit
     bossBombBursts: [],
     swordEffects: [],
     swordManualAbilities: [],
+    yunaEffects: [],
     allies: [],
     deployables: [],
     pickups: [],
@@ -1138,6 +1169,13 @@ export function createSwarmState({ random = Math.random, duration = 180, expedit
     camera: { x: GAME_WIDTH * 0.5, y: GAME_HEIGHT * 0.5, zoom: 1.58 },
     stats: {
       kills: 0,
+      bestChain: 0,
+      perfectDodges: 0,
+      fieldReversals: 0,
+      resonanceBursts: 0,
+      tags: 0, relayBursts: 0, skillCombos: 0,
+      yunaPulses: 0,
+      tidalEchoes: 0,
       directKills: 0,
       supportKills: 0,
       abilityKills: 0,
@@ -1165,6 +1203,10 @@ export function createSwarmState({ random = Math.random, duration = 180, expedit
       skillsMastered: 0,
       ultimateCasts: 0,
       bossParries: 0,
+      perfectParries: 0,
+      rageCounters: 0,
+      bossBreaches: 0,
+      parryEscapes: 0,
       bossParryFailures: 0,
       bossBombsDefused: 0,
       bossBombFailures: 0,
@@ -1173,6 +1215,7 @@ export function createSwarmState({ random = Math.random, duration = 180, expedit
         spectralSwordArray: 0, phantomRend: 0, imperialSwordDomain: 0, heavenfallExecution: 0,
         prismRicochet: 0, ribbonVortex: 0, cometDuet: 0, heartbeatCarnival: 0,
         vectorStep: 0, zeroMark: 0, railBurst: 0, deadline: 0,
+        sonarBeacon: 0, rescueBuoy: 0, tidalTow: 0, whaleSong: 0,
       },
       overdriveTier: 0,
       batchedOverflowLevels: 0,
@@ -1198,6 +1241,7 @@ export function createSwarmState({ random = Math.random, duration = 180, expedit
     state.camera.zoom = 1.08;
     spawnRouteHealingKits(state);
   }
+  configureSignalEncounter(state, combatBonuses);
   spawnInitialSwarm(state);
   state.stats.peakEnemies = state.enemies.length;
   emit(state, "swarmStart", { enemies: state.enemies.length, budget: state.enemyBudget });
@@ -1302,39 +1346,53 @@ function clampPlayerToFloor(player, expedition = null) {
   }
 }
 
+function confirmCombo(state, label, characterId = state.player.characterId) {
+  const { relay, player } = state;
+  if (relay.combo === label && relay.comboTime > .7) return;
+  const color = comboColor(characterId);
+  Object.assign(relay, { combo: label, comboTime: 1.6, comboColor: color });
+  state.stats.skillCombos++;
+  emit(state, 'skillCombo', { characterId, label, color, x: player.x, y: player.y });
+}
+
 function tagCharacter(state) {
   const player = state.player;
-  const roster = Array.isArray(player.tagRoster) ? [...new Set(player.tagRoster.filter((id) => ["aegis", "mika", "vesper", "nox"].includes(id)))].slice(0, 2) : [player.characterId];
+  const roster = Array.isArray(player.tagRoster) ? [...new Set(player.tagRoster.filter((id) => OPERATIVE_IDS.includes(id)))].slice(0, 2) : [player.characterId];
   if (roster.length < 2 || !player.reserveCharacterId || player.dead || player.stunTimer > 0 || player.tagCooldown > 0) return false;
   ensureManualAbilityBanks(state);
   const currentIndex = Math.max(0, roster.indexOf(player.characterId));
   const nextCharacterId = roster[(currentIndex + 1) % roster.length];
+  const sharedFireRate = player.fireRateMultiplier / characterFireInterval(player.characterId);
   player.characterId = nextCharacterId;
+  state.bufferedActions = {};
   player.reserveCharacterId = roster[(currentIndex + 2) % roster.length];
   player.name = characterDisplayName(nextCharacterId);
   player.speed = 245 * player.baseCombatBonuses.moveSpeedMultiplier * characterSpeedMultiplier(nextCharacterId);
-  player.fireRateMultiplier = player.baseCombatBonuses.fireRateMultiplier * characterFireRateMultiplier(nextCharacterId);
-  player.mainWeaponId = nextCharacterId === "vesper" || nextCharacterId === "nox" ? "pulse-rifle" : player.aegisWeaponId;
-  player.weaponDamageMultiplier = nextCharacterId === "mika"
-    ? Math.max(player.baseCombatBonuses.rifleDamageMultiplier, player.baseCombatBonuses.swordDamageMultiplier)
-    : player.aegisWeaponId === "beam-sword"
-      ? player.baseCombatBonuses.swordDamageMultiplier * characterDamageMultiplier(nextCharacterId)
-      : player.baseCombatBonuses.rifleDamageMultiplier * characterDamageMultiplier(nextCharacterId);
+  player.fireRateMultiplier = sharedFireRate * characterFireInterval(nextCharacterId);
+  player.mainWeaponId = activeWeaponId(nextCharacterId, player.aegisWeaponId);
+  // Do not bank shots for a benched operative, including harpoons. Retain
+  // positive timers so switching also cannot reset a weapon mid-reload.
+  for (const key of FIRE_TIMER_KEYS) player.fireTimers[key] = Math.max(0, player.fireTimers[key]);
+  player.weaponDamageMultiplier = weaponOutput(nextCharacterId, player.mainWeaponId, player.baseCombatBonuses);
   player.tagCooldown = player.tagCooldownMax;
   player.invulnerability = Math.max(player.invulnerability, 0.52);
   player.attackTimer = 0;
   player.recoil = 0;
   ensureManualAbilityBanks(state);
-  state.shockwaves.push({ type: "characterTag", x: player.x, y: player.y, maxRadius: 130, life: 0.42, maxLife: 0.42, color: nextCharacterId === "mika" ? "#ff79d8" : nextCharacterId === "vesper" ? "#ffc26f" : nextCharacterId === "nox" ? "#ff455d" : "#79eeff", width: 8 });
-  emit(state, "characterTagged", { characterId: nextCharacterId, reserveCharacterId: player.reserveCharacterId, cooldown: player.tagCooldownMax, x: player.x, y: player.y });
+  state.shockwaves.push({ type: "characterTag", x: player.x, y: player.y, maxRadius: 130, life: 0.42, maxLife: 0.42, color: nextCharacterId === "mika" ? "#ff79d8" : nextCharacterId === "vesper" ? "#ffc26f" : nextCharacterId === "nox" ? "#ff455d" : nextCharacterId === "yuna" ? "#75ffdf" : "#79eeff", width: 8 });
+  const linked = passRelay(state, player.reserveCharacterId, emit);
+  emit(state, "characterTagged", { linked, effect: linked ? state.relay.effect : '', color: state.relay.color, characterId: nextCharacterId, reserveCharacterId: player.reserveCharacterId, cooldown: player.tagCooldownMax, x: player.x, y: player.y });
   return true;
 }
 
 function updatePlayer(state, input, dt) {
   const player = state.player;
   player.tagCooldown = Math.max(0, finite(player.tagCooldown) - dt);
-  if (input?.tagPressed) tagCharacter(state);
-  player.dashCooldown = Math.max(0, player.dashCooldown - dt);
+  tickRelay(state, dt);
+  if (player.reserveCharacterId && takeAction(state, 'tag', input?.tagPressed, player.tagCooldown)) tagCharacter(state);
+  tickResonance(state, dt);
+  const dashRate = state.resonance.active && state.resonance.profile === "vesper" ? 2 : 1;
+  player.dashCooldown = Math.max(0, player.dashCooldown - dt * dashRate);
   player.invulnerability = Math.max(0, player.invulnerability - dt);
   player.hitFlash = Math.max(0, player.hitFlash - dt);
   player.hitStun = Math.max(0, player.hitStun - dt);
@@ -1376,16 +1434,20 @@ function updatePlayer(state, input, dt) {
   const aimX = Number.isFinite(aimLength) && aimLength >= 0.00001 ? aimDx / aimLength : 1;
   const aimY = Number.isFinite(aimLength) && aimLength >= 0.00001 ? aimDy / aimLength : 0;
   player.angle = Math.atan2(aimY, aimX);
-  if (!stunned && input?.dashPressed && player.dashCooldown <= 0) {
+  const dashPressed = takeAction(state, 'dash', input?.dashPressed, resonanceCooldown(state.resonance, "vesper", player.dashCooldown));
+  if (!stunned && dashPressed && player.dashCooldown <= 0) {
     const hasMovement = moveX !== 0 || moveY !== 0;
     player.dashX = hasMovement ? moveX : aimX;
     player.dashY = hasMovement ? moveY : aimY;
     player.dashTimer = player.dashDuration;
     player.dashCooldown = player.dashMax;
+    if (state.boss?.activePattern?.helio) noteHelioDash(state);
     const phaseWindow = player.dashInvulnerability + state.build.skills.dash * 0.05;
+    beginResonanceDash(state, emit, addText);
     player.invulnerability = Math.max(player.invulnerability, phaseWindow);
     emit(state, "dash", { x: player.x, y: player.y, invulnerability: phaseWindow });
   }
+  const returning = player.helioReturn && stepHelioReturn(state,dt);
   if (stunned) {
     player.dashTimer = 0;
     const damping = Math.pow(0.002, dt);
@@ -1395,7 +1457,7 @@ function updatePlayer(state, input, dt) {
     player.dashTimer = Math.max(0, player.dashTimer - dt);
     player.vx = player.dashX * player.dashSpeed;
     player.vy = player.dashY * player.dashSpeed;
-  } else {
+  } else if (!returning) {
     player.vx = moveX * player.speed;
     player.vy = moveY * player.speed;
   }
@@ -1408,7 +1470,7 @@ function updatePlayer(state, input, dt) {
   player.dashBlend += (((player.dashTimer > 0 ? 1 : 0)) - player.dashBlend) * (1 - Math.exp(-dt * 18));
   if (player.dead) player.animationState = "death";
   else if (stunned) player.animationState = "stunned";
-  else if (player.dashTimer > 0) player.animationState = "dash";
+  else if (player.dashTimer > 0 || returning) player.animationState = "dash";
   else if (player.hitStun > 0) player.animationState = "hit";
   else player.animationState = moving ? "move" : "idle";
   if (player.attackTimer <= 0) player.attackState = "idle";
@@ -1493,14 +1555,25 @@ function pushPlayerProjectile(state, projectile) {
   return true;
 }
 
-function recordProjectileAccuracyHit(state, projectile) {
+function recordProjectileAccuracyHit(state, projectile, target) {
   if (!projectile?.accuracyEligible || projectile.accuracyHit) return;
   projectile.accuracyHit = true;
   state.stats.projectileHits += 1;
   state.stats.hits += 1;
+  if (projectile.kind === "sonarHarpoon") registerHarpoonHit(state, projectile, YUNA_API);
+  if (projectile.kind === "crescentWave" && projectile.moonlit) {
+    if (state.player.characterId === "aegis") {
+      state.player.invulnerability = Math.max(state.player.invulnerability, 0.42);
+    }
+    confirmCombo(state, "월광 참격", "aegis");
+  }
+  if (projectile.kind === "mikaHaloBlade") reflectMikaHalo(state, projectile, target);
   if (String(projectile.kind).startsWith("mikaHalo")) {
     const rank = state.build.skills.prismTempo || 0;
-    if (rank > 0) {
+    // A pierced volley is a single beat. Cap the tempo reduction so a
+    // carnival of simultaneous projectiles cannot reset an ultimate.
+    if (rank > 0 && !(state.player.nextPrismBeat > state.time)) {
+      state.player.nextPrismBeat = state.time + 0.12;
       const reduction = 0.05 + rank * 0.035;
       const mikaAbilities = manualAbilityBankFor(state, "mika");
       for (const ability of MANUAL_ABILITY_KEYS) {
@@ -1542,6 +1615,8 @@ function fireBulletFan(state, kind, count, spread, speed, damage, radius, life, 
       splash: extra.splash ?? 0,
       hitIds: extra.pierce ? [] : null,
     };
+    if (extra.moonlit) projectile.moonlit = true;
+    if (extra.prism) projectile.prism = extra.prism;
     if (pushPlayerProjectile(state, projectile)) emitted += 1;
   }
   if (emitted > 0) {
@@ -1551,7 +1626,7 @@ function fireBulletFan(state, kind, count, spread, speed, damage, radius, life, 
   }
   if (emitted > 0 && state.time - state.lastShotEvent >= 0.12) {
     state.lastShotEvent = state.time;
-    emit(state, "shot", { kind, count: emitted, x: player.x, y: player.y });
+    emit(state, "shot", { kind, count: emitted, x: player.x, y: player.y, characterId: player.characterId });
   }
 }
 
@@ -1587,7 +1662,14 @@ function updateOverdrive(state, dt) {
     : clamp(state.killedEnemies / Math.max(1, state.enemyBudget), 0, 1);
   const ramp = clamp((progress - 0.2) / 0.8, 0, 1);
   player.overdriveDamage = 1 + Math.pow(ramp, 1.22) * 3.4;
-  player.overdriveHaste = Math.max(0.22, 1 - Math.pow(ramp, 1.08) * 0.78);
+  const fullInterval = state.expedition && !state.signalRun ? .38 : .22;
+  player.overdriveHaste = Math.max(fullInterval, 1 - Math.pow(ramp, 1.08) * (1 - fullInterval));
+  // Once a weapon reaches its authored frame floor, a faster trigger still
+  // earns impact damage. Do not push more projectiles through a frame.
+  const floor = player.mainWeaponId === 'beam-sword' ? .22
+    : ({ mika: .235, nox: .36, vesper: .36, yuna: .26 })[player.characterId] ?? .16;
+  const excess = floor / (player.fireRateMultiplier * player.overdriveHaste) - 1;
+  player.overdriveDamage *= 1 + clamp(excess * .55, 0, .5);
   let tier = 0;
   for (const threshold of OVERDRIVE_THRESHOLDS) if (progress >= threshold) tier += 1;
   if (tier > player.overdriveTier) {
@@ -1654,7 +1736,10 @@ function performSwordArc(state, type, radius, arc, baseDamage, extra = {}) {
     const distance = Math.hypot(dx, dy);
     if (boss.active && !boss.dead && distance <= radius + boss.radius
       && Math.abs(signedAngleDelta(Math.atan2(dy, dx), player.angle)) <= halfArc) {
-      if (damageBoss(state, damage, type) > 0) hits += 1;
+      // Commit to melee range during the exposed core window. Ranged
+      // crescent projectiles do not receive this bonus.
+      const punish = state.expedition?.mission && boss.weakness > 0;
+      if (damageBoss(state, damage * (punish ? 1.5 : 1), type) > 0) hits += 1;
     }
   } else {
     for (const enemy of state.enemies) {
@@ -1674,7 +1759,7 @@ function performSwordArc(state, type, radius, arc, baseDamage, extra = {}) {
   const guardRank = state.build.skills.edgeGuard;
   if (hits > 0 && guardRank > 0) {
     const guardMax = 16 + guardRank * 12;
-    player.shieldMax = Math.max(player.shieldMax, guardMax);
+    retainGuardCapacity(player, guardMax);
     player.shield = Math.min(player.shieldMax, player.shield + 3 + guardRank * 3);
   }
   pushSwordEffect(state, type, radius, arc, extra.life ?? 0.28, { hits, ...extra });
@@ -1693,10 +1778,24 @@ function updateSwordWeapons(state, dt, attackSpeed) {
   const player = state.player;
   const timers = player.fireTimers;
   const reachRank = state.build.skills.edgeReach;
-  const basicRadius = 154 + reachRank * 18;
+  const tier = player.overdriveTier;
+  const basicRadius = 186 + reachRank * 18 + tier * 16;
   if (timers.sword <= 0) {
-    performSwordArc(state, "swordSlash", basicRadius, Math.PI * 0.72, 54 + reachRank * 8);
-    timers.sword += Math.max(0.24, 0.48 * attackSpeed);
+    const hits = performSwordArc(state, "swordSlash", basicRadius, Math.PI * 0.78, 79 + reachRank * 10 + tier * 32);
+    // Throw a wave every third swing, or every second swing at range in
+    // high overdrive. Q/E hits bring the next wave forward independently
+    // from the purchased Crescent Wave timer.
+    const moonlit = player.moonlitUntil > state.time && player.moonlitPhase === state.phase;
+    player.sweepCount = (player.sweepCount || 0) + 1;
+    if (moonlit || player.sweepCount >= (!hits && tier >= 2 ? 2 : 3)) {
+      player.sweepCount = 0;
+      player.moonlitUntil = 0;
+      const waveDamage = (moonlit ? 240 : 86) + 20 * tier + 7 * reachRank;
+      fireBulletFan(state, "crescentWave", 1, 0, 1050, waveDamage, moonlit ? 34 : 18, 1.16, {
+        color: moonlit ? "#fff3bb" : "#9dffed", pierce: moonlit ? 10 : 3, moonlit,
+      });
+    }
+    timers.sword += Math.max(0.081, 0.365 * attackSpeed);
   }
 
   const waveRank = state.build.weapons.crescentWave;
@@ -1714,11 +1813,8 @@ function updateSwordWeapons(state, dt, attackSpeed) {
 
   const flashRank = state.build.weapons.flashRend;
   if (flashRank > 0 && timers.flash <= 0) {
-    const arena = activeArena(state);
-    const distance = 82 + flashRank * 12;
-    player.x = clamp(player.x + Math.cos(player.angle) * distance, arena.left + player.radius, arena.right - player.radius);
-    player.y = clamp(player.y + Math.sin(player.angle) * distance, arena.top + player.radius, arena.bottom - player.radius);
-    clampPlayerToFloor(player, state.expedition);
+    const distance = clamp(Math.hypot(state.aim.x - player.x, state.aim.y - player.y) - 78, 0, 82 + flashRank * 12);
+    moveThroughStrike(state, { x: Math.cos(player.angle), y: Math.sin(player.angle) }, distance);
     player.invulnerability = Math.max(player.invulnerability, 0.18);
     performSwordArc(state, "flashRend", 260 + flashRank * 24, Math.PI * 0.38, 110 + flashRank * 44, { life: 0.42, heavy: true, dashDistance: distance });
     timers.flash += Math.max(2.6, 6.2 - flashRank * 0.48);
@@ -1729,6 +1825,51 @@ function updateSwordWeapons(state, dt, attackSpeed) {
     performSwordArc(state, "bladeStorm", 190 + stormRank * 28 + reachRank * 12, TAU, 62 + stormRank * 30, { life: 0.58, heavy: stormRank >= 4, rotations: 1 + stormRank });
     timers.storm += Math.max(1.8, 4.7 - stormRank * 0.42);
   }
+}
+
+// Resolve one refracted hit per landed ring. A reflected ray is not a new
+// projectile for accuracy or Prism Tempo, even when the ring itself pierces.
+function reflectMikaHalo(state, projectile, target) {
+  if (!target) return;
+  const prism = projectile.prism;
+  const range = prism ? 460 : 325;
+  let next = null;
+  if (state.phase !== "boss") {
+    let nearestSq = range ** 2;
+    for (const other of nearbyEnemies(state, target.x, target.y, range)) {
+      if (other === target || other.dead || other.spawnDelay > 0) continue;
+      const distanceSq = (other.x - target.x) ** 2 + (other.y - target.y) ** 2;
+      if (distanceSq < nearestSq) {
+        nearestSq = distanceSq;
+        next = other;
+      }
+    }
+  }
+  // With no nearby enemy, the ring returns through the original target.
+  const receiver = next ?? target;
+  if (receiver.dead) return;
+  const damage = projectile.damage * (next ? (prism ? 1.55 : 0.9) : (prism ? 0.72 : 0.28));
+  const dealt = state.phase === "boss"
+    ? damageBoss(state, damage, "prismReflection")
+    : damageEnemy(state, receiver, damage, "prismReflection");
+  if (!dealt) return;
+  if (prism && !prism.confirmed) {
+    prism.confirmed = true;
+    confirmCombo(state, "프리즘 반사", "mika");
+  }
+  // Limit overlapping arcs at high attack speed without dropping damage.
+  if (state.player.nextReflectionVfx > state.time) return;
+  state.player.nextReflectionVfx = state.time + 0.075;
+  const points = [{ x: projectile.x, y: projectile.y }];
+  if (!next) {
+    const bend = finite(projectile.angle) + Math.PI / 2;
+    points.push({ x: target.x + 72 * Math.cos(bend), y: target.y + 72 * Math.sin(bend) });
+  }
+  points.push({ x: receiver.x, y: receiver.y });
+  state.chains.push({
+    type: "prismReflection", points, life: 0.18, maxLife: 0.18, alpha: 1,
+    width: prism ? 5 : 3, color: prism ? "#ffe9ac" : "#ff89dc",
+  });
 }
 
 function updateMikaWeapons(state, attackSpeed) {
@@ -1743,9 +1884,11 @@ function updateMikaWeapons(state, attackSpeed) {
   const speed = 820 + haloRank * 22;
   const damage = (34 + haloRank * 2.8 + player.level * (0.8 + haloRank * 0.09)) * (1 + prismTempoRank * 0.08);
   const pierce = (haloRank >= 5 ? 3 : Math.floor(haloRank / 2)) + player.overdriveTier + Math.floor(prismTempoRank / 2);
+  const prism = player.prismWindow;
   fireBulletFan(state, "mikaHaloBlade", count, spread, speed, damage, 8 + haloRank, 1.3 + haloRank * 0.05, {
     color: "#ff8ada",
     pierce,
+    prism: prism?.until > state.time && prism.phase === state.phase ? prism : null,
   });
   if (player.overdriveTier >= 2 && player.overdriveVolleyTimer <= 0) {
     fireRadialVolley(state, "mikaHaloCarnival", player.overdriveTier >= 3 ? 16 : 10, 720, player.overdriveTier >= 3 ? 72 : 52, 12, 1.2, {
@@ -1758,18 +1901,19 @@ function updateMikaWeapons(state, attackSpeed) {
   player.attackTimer = Math.max(player.attackTimer, 0.22);
   player.animationState = "attack";
   player.animationTimer = Math.max(player.animationTimer, 0.22);
-  timers.halo += Math.max(0.18, (0.42 - haloRank * 0.012) * attackSpeed);
+  timers.halo += Math.max(0.072, (0.345 - haloRank * 0.009) * attackSpeed);
   emit(state, "mikaHaloAttack", { count, haloRank, x: player.x, y: player.y, angle: player.angle });
 }
 
-function resolveNoxWarrantSequence(state) {
-  const sequence = Array.isArray(state.player.noxWarrantSequence) ? state.player.noxWarrantSequence : [];
-  const targets = sequence.map((id) => state.enemies.find((enemy) => enemy.id === id && !enemy.dead)).filter(Boolean);
-  if (targets.length < 3) return 0;
-  const damage = 118 * state.player.damageMultiplier * state.player.weaponDamageMultiplier;
+function resolveNoxWarrantSequence(state, power) {
+  const sequence = state.player.noxWarrantSequence;
+  const targets = sequence.map(id => state.enemies.find(enemy => enemy.id === id && !enemy.dead));
+  if (targets.length < 3 || targets.some(target => !target)) return;
+  const amplified = targets.some(target => target.warrantUntil > state.time);
+  const damage = (amplified ? 245 : 145) * power;
   let hits = 0;
   for (const enemy of state.enemies) {
-    if (enemy.dead || finite(enemy.spawnDelay) > 0) continue;
+    if (enemy.dead || enemy.spawnDelay > 0) continue;
     const onFirstLine = pointLineDistance(enemy.x, enemy.y, targets[0].x, targets[0].y, targets[1].x, targets[1].y) <= 52 + enemy.radius;
     const onSecondLine = pointLineDistance(enemy.x, enemy.y, targets[1].x, targets[1].y, targets[2].x, targets[2].y) <= 52 + enemy.radius;
     if ((onFirstLine || onSecondLine) && damageEnemy(state, enemy, damage, "warrantJudgment") > 0) hits += 1;
@@ -1777,36 +1921,54 @@ function resolveNoxWarrantSequence(state) {
   for (let index = 0; index < targets.length - 1; index += 1) {
     const start = targets[index];
     const end = targets[index + 1];
+    if (start === end) continue;
     pushSwordManualEffect(state, "redWarrant", (start.x + end.x) * 0.5, (start.y + end.y) * 0.5, Math.hypot(end.x - start.x, end.y - start.y) * 0.5, 0.62, {
       atlas: "nox", startX: start.x, startY: start.y, endX: end.x, endY: end.y, angle: Math.atan2(end.y - start.y, end.x - start.x), hits,
     });
   }
-  for (const target of targets) target.noxWarranted = false;
+  if (targets[0] === targets[1] && targets[1] === targets[2]) {
+    pushSwordManualEffect(state, "redWarrant", targets[0].x, targets[0].y, 146, 0.42, { atlas: "nox", hits });
+  }
+  for (const target of targets) {
+    target.noxWarranted = false;
+    target.warrantUntil = 0;
+  }
   state.player.noxWarrantSequence = [];
-  state.shake = Math.max(state.shake, hits > 0 ? 8 : 3);
-  emit(state, "noxWarrantResolved", { targetIds: targets.map((target) => target.id), hits });
-  return hits;
+  state.shake = Math.max(state.shake, hits > 0 ? 6 : 2);
+  if (hits && amplified) confirmCombo(state, "연쇄 판결", "nox");
+  emit(state, "noxWarrantResolved", { targetIds: sequence, hits, amplified });
 }
 
 function applyNoxWarrantHit(state, projectile, enemy = null) {
   if (projectile?.kind !== "noxWarrantThread") return;
+  const target = enemy ?? state.boss;
+  if (target.dead || (!enemy && !target.active)) return;
+  const power = projectile.warrantPower ?? (state.player.damageMultiplier * state.player.weaponDamageMultiplier);
+  if (projectile.manual) target.warrantUntil = state.time + 5;
   if (!enemy) {
     state.player.noxBossWarrant = (finite(state.player.noxBossWarrant) + 1) % 3;
-    if (state.player.noxBossWarrant === 0 && state.boss.active && !state.boss.dead) {
-      damageBoss(state, 145 * state.player.damageMultiplier * state.player.weaponDamageMultiplier, "warrantJudgment");
-      pushSwordManualEffect(state, "redWarrant", state.boss.x, state.boss.y, 190, 0.62, { atlas: "nox", hits: 1 });
-      emit(state, "noxWarrantResolved", { targetIds: ["boss"], hits: 1 });
+    if (state.player.noxBossWarrant === 0) {
+      const amplified = target.warrantUntil > state.time;
+      target.warrantUntil = 0;
+      const dealt = damageBoss(state, (amplified ? 315 : 165) * power, "warrantJudgment");
+      if (!dealt) return;
+      pushSwordManualEffect(state, "redWarrant", target.x, target.y, 190, 0.42, { atlas: "nox", hits: 1 });
+      if (amplified) confirmCombo(state, "연쇄 판결", "nox");
+      emit(state, "noxWarrantResolved", { targetIds: ["boss"], hits: 1, amplified });
     }
     return;
   }
-  const livingIds = new Set(state.enemies.filter((entry) => !entry.dead).map((entry) => entry.id));
-  const sequence = (Array.isArray(state.player.noxWarrantSequence) ? state.player.noxWarrantSequence : []).filter((id) => livingIds.has(id));
-  if (!sequence.includes(enemy.id)) sequence.push(enemy.id);
+  const sequence = state.player.noxWarrantSequence.filter(id =>
+    state.enemies.some(entry => entry.id === id && !entry.dead));
+  // Preserve distinct links when possible. With one or two hostiles left,
+  // allow repeated hits to finish a verdict instead of stalling forever.
+  const fresh = state.enemies.some(entry => !entry.dead && entry.spawnDelay <= 0 && !sequence.includes(entry.id));
+  if (!sequence.includes(enemy.id) || !fresh) sequence.push(enemy.id);
   enemy.noxWarranted = true;
   enemy.noxWarrantPulse = 0.48;
-  state.player.noxWarrantSequence = sequence.slice(-3);
-  emit(state, "noxWarrantApplied", { enemyId: enemy.id, stacks: state.player.noxWarrantSequence.length, x: enemy.x, y: enemy.y });
-  if (state.player.noxWarrantSequence.length >= 3) resolveNoxWarrantSequence(state);
+  state.player.noxWarrantSequence = sequence;
+  emit(state, "noxWarrantApplied", { enemyId: enemy.id, stacks: sequence.length, x: enemy.x, y: enemy.y });
+  if (sequence.length >= 3) resolveNoxWarrantSequence(state, power);
 }
 
 function updateVesperWeapons(state, attackSpeed) {
@@ -1819,7 +1981,7 @@ function updateVesperWeapons(state, attackSpeed) {
   const count = clamp(2 + Math.max(0, player.multishot - 1) + overdriveBonus, 2, 6);
   const baseAngle = player.angle;
   const lateralGap = count === 2 ? 9 : 12;
-  const damage = 18 + (pulseRank - 1) * 1.5 + player.level * 0.32;
+  const damage = 20 + player.overdriveTier * 1.8 + (pulseRank - 1) * 1.5 + player.level * 0.32;
   const speed = 1080 + pulseRank * 24;
   const pierce = 1 + (pulseRank >= 4 ? 1 : 0);
   let emitted = 0;
@@ -1859,7 +2021,7 @@ function updateVesperWeapons(state, attackSpeed) {
       vy: Math.sin(angle) * (1450 + pulseRank * 30),
       angle,
       radius: 7,
-      damage: (34 + pulseRank * 4 + player.level * 0.55) * player.damageMultiplier * player.weaponDamageMultiplier,
+      damage: (50 + pulseRank * 4 + player.level * 0.55) * player.damageMultiplier * player.weaponDamageMultiplier,
       color: "#fff1a6",
       life: 0.95,
       pierce: 4 + pulseRank,
@@ -1898,47 +2060,55 @@ function updateVesperWeapons(state, attackSpeed) {
       angle: player.angle,
     });
   }
-  timers.vector += Math.max(0.15, 0.205 * attackSpeed / (1 + (pulseRank - 1) * 0.065));
+  timers.vector += Math.max(0.068, 0.186 * attackSpeed / (1 + (pulseRank - 1) * 0.065));
 }
 
 function updateNoxWeapons(state, attackSpeed) {
   const player = state.player;
   const timers = player.fireTimers;
   if (timers.warrant > 0) return;
-  let target = null;
-  let targetDistance = Number.POSITIVE_INFINITY;
-  if (state.phase !== "boss") {
-    const markedIds = new Set(Array.isArray(player.noxWarrantSequence) ? player.noxWarrantSequence : []);
+  const pulseRank = clamp(state.build.weapons.pulse || 1, 1, 5);
+  const count = Math.min(5, player.multishot + Math.max(0, player.overdriveTier - 1));
+  const power = player.damageMultiplier * player.weaponDamageMultiplier;
+  const speed = 1120 + pulseRank * 18;
+  const targets = [];
+  // Assign each thread its own target. If there are fewer enemies than
+  // threads, converge on the remaining ones from parallel firing lanes.
+  if (state.phase === "boss" && state.boss.active) targets.push({ enemy: state.boss });
+  else {
     for (const enemy of state.enemies) {
-      if (enemy.dead || finite(enemy.spawnDelay) > 0) continue;
+      if (enemy.dead || enemy.spawnDelay > 0) continue;
       const distance = Math.hypot(enemy.x - player.x, enemy.y - player.y);
-      const score = distance + (markedIds.has(enemy.id) ? 1200 : 0);
-      if (score < targetDistance) {
-        targetDistance = score;
-        target = enemy;
-      }
+      if (distance > speed * 1.45) continue;
+      const score = distance + (enemy.noxWarranted ? 1200 : 0);
+      let index = targets.length;
+      while (index > 0 && score < targets[index - 1].score) index--;
+      if (index >= count) continue;
+      targets.splice(index, 0, { enemy, score });
+      if (targets.length > count) targets.pop();
     }
   }
-  const aimX = target?.x ?? (state.phase === "boss" && state.boss.active ? state.boss.x : state.aim.x);
-  const aimY = target?.y ?? (state.phase === "boss" && state.boss.active ? state.boss.y : state.aim.y);
-  const angle = Math.atan2(aimY - player.y, aimX - player.x);
-  const pulseRank = clamp(state.build.weapons.pulse || 1, 1, 5);
-  const damage = (30 + pulseRank * 2.2 + player.level * 0.5) * player.damageMultiplier * player.weaponDamageMultiplier;
-  const emitted = pushPlayerProjectile(state, {
-    kind: "noxWarrantThread",
-    x: player.x + Math.cos(angle) * 30,
-    y: player.y + Math.sin(angle) * 30,
-    vx: Math.cos(angle) * (1030 + pulseRank * 18),
-    vy: Math.sin(angle) * (1030 + pulseRank * 18),
-    angle,
-    radius: 6,
-    damage,
-    color: "#ff455d",
-    life: 1.45,
-    pierce: pulseRank >= 5 ? 1 : 0,
-    hitIds: pulseRank >= 5 ? [] : null,
-    warrantTargetId: target?.id ?? null,
-  });
+  const damage = (39 + pulseRank * 2.2 + player.level * 0.58) * power;
+  let emitted = 0;
+  let angle = player.angle;
+  for (let index = 0; index < count; index++) {
+    const target = targets.length ? targets[index % targets.length].enemy : null;
+    const aim = target || state.aim;
+    const direction = Math.atan2(aim.y - player.y, aim.x - player.x);
+    if (index === 0) angle = direction;
+    const lane = (index - (count - 1) / 2) * 7;
+    const x = player.x + Math.cos(direction) * 30 - Math.sin(direction) * lane;
+    const y = player.y + Math.sin(direction) * 30 + Math.cos(direction) * lane;
+    const shotAngle = Math.atan2(aim.y - y, aim.x - x);
+    const pierce = pulseRank >= 5 || player.overdriveTier >= 2 ? 1 : 0;
+    if (pushPlayerProjectile(state, {
+      kind: "noxWarrantThread", x, y,
+      vx: Math.cos(shotAngle) * speed, vy: Math.sin(shotAngle) * speed,
+      angle: shotAngle, radius: 7, damage: damage * (index ? 0.8 : 1),
+      color: "#ff455d", life: 1.45, pierce, hitIds: pierce ? [] : null,
+      warrantTargetId: target?.id ?? null, warrantPower: power,
+    })) emitted++;
+  }
   if (emitted) {
     player.recoil = Math.max(player.recoil, 0.52);
     player.attackState = "noxWarrantThread";
@@ -1947,18 +2117,21 @@ function updateNoxWeapons(state, attackSpeed) {
     player.animationTimer = Math.max(player.animationTimer, 0.18);
     if (state.time - state.lastShotEvent >= 0.12) {
       state.lastShotEvent = state.time;
-      emit(state, "shot", { kind: "noxWarrantThread", count: 1, x: player.x, y: player.y });
+      emit(state, "shot", { kind: "noxWarrantThread", count: emitted, x: player.x, y: player.y });
     }
-    emit(state, "noxWarrantAttack", { targetId: target?.id ?? null, x: player.x, y: player.y, angle });
+    emit(state, "noxWarrantAttack", { targetId: targets[0]?.enemy?.id ?? null, count: emitted, x: player.x, y: player.y, angle });
   }
-  timers.warrant += Math.max(0.19, 0.36 * attackSpeed / (1 + (pulseRank - 1) * 0.055));
+  timers.warrant += Math.max(0.105, 0.295 * attackSpeed / (1 + (pulseRank - 1) * 0.055));
 }
 
 function updateAutoWeapons(state, dt) {
   const player = state.player;
   const timers = player.fireTimers;
   const attackSpeed = Math.max(0.16, player.fireRateMultiplier * player.overdriveHaste);
-  for (let index = 0; index < FIRE_TIMER_KEYS.length; index += 1) timers[FIRE_TIMER_KEYS[index]] -= dt;
+  const weaponDt = dt * (state.resonance.active && state.resonance.profile === "sword" ? 1.5 : 1) * (relayActive(state, 'mika') ? 1.25 : 1);
+  // Carry a partial reload through this frame. A locked weapon or a stun
+  // must not build up a queue of missed volleys to release all at once.
+  for (const key of FIRE_TIMER_KEYS) timers[key] = Math.max(0, timers[key]) - weaponDt;
   if (player.stunTimer > 0) return;
 
   if (player.characterId === "mika") {
@@ -1966,21 +2139,24 @@ function updateAutoWeapons(state, dt) {
     return;
   }
 
-  if (player.characterId === "nox") {
-    updateNoxWeapons(state, attackSpeed);
-    return;
-  }
+  if (player.characterId === "nox") updateNoxWeapons(state, attackSpeed);
 
   if (player.characterId === "vesper") updateVesperWeapons(state, attackSpeed);
+  if (player.characterId === "yuna") fireHarpoons(state, attackSpeed, fireBulletFan);
 
   if (player.mainWeaponId === "beam-sword") {
     updateSwordWeapons(state, dt, attackSpeed);
     return;
   }
 
-  if (player.characterId !== "vesper" && player.characterId !== "nox" && timers.pulse <= 0) {
+  if (player.characterId === "aegis" && timers.pulse <= 0) {
     const count = clamp(player.multishot + Math.max(0, player.overdriveTier - 1), 1, 7);
-    fireBulletFan(state, "pulse", count, count > 1 ? 0.12 * (count - 1) : 0, 850, 34, 5, 1.55, { pierce: state.build.weapons.pulse >= 5 ? 2 : state.build.weapons.pulse >= 4 ? 1 : 0 });
+    player.pulseSalvo = (player.pulseSalvo + 1) % 3;
+    const tracer = player.pulseSalvo === 0;
+    const pierce = state.build.weapons.pulse >= 5 ? 2 : state.build.weapons.pulse >= 4 ? 1 : 0;
+    fireBulletFan(state, "pulse", count, count > 1 ? 0.12 * (count - 1) : 0, 850, 34, 5, 1.55, {
+      pierce: pierce + Number(tracer), color: tracer ? "#edfffc" : "#62eaff",
+    });
     if (player.overdriveTier >= 2 && player.overdriveVolleyTimer <= 0) {
       const volleyCount = player.overdriveTier >= 3 ? 24 : 14;
       fireRadialVolley(state, "pulseOverdrive", volleyCount, 760, player.overdriveTier >= 3 ? 52 : 38, 6, 1.1, { color: "#a7fbff", pierce: player.overdriveTier >= 3 ? 2 : 1 });
@@ -2106,8 +2282,8 @@ function resolveExpeditionEnemySeparation(state) {
               directionY = dy / distance;
             }
             const overlap = minimumDistance - distance;
-            const enemyMobility = enemy.isMidBoss ? 0.22 : enemy.combatRole === "siegeWalker" ? 0.46 : 1;
-            const otherMobility = other.isMidBoss ? 0.22 : other.combatRole === "siegeWalker" ? 0.46 : 1;
+            const enemyMobility = enemy.isMidBoss ? (enemy.specialState === 'idle' ? .22 : 0) : enemy.combatRole === "siegeWalker" ? 0.46 : 1;
+            const otherMobility = other.isMidBoss ? (other.specialState === 'idle' ? .22 : 0) : other.combatRole === "siegeWalker" ? 0.46 : 1;
             const mobilityTotal = Math.max(0.01, enemyMobility + otherMobility);
             const enemyShift = overlap * enemyMobility / mobilityTotal;
             const otherShift = overlap * otherMobility / mobilityTotal;
@@ -2219,10 +2395,10 @@ function hasLivingEnemy(enemies) {
 }
 
 function allRouteHostilesKilled(state) {
+  if (state?.expedition?.midBoss && !state.expedition.midBoss.defeated) return false;
   if (state?.expedition?.mission) return state.expedition.mission.complete && !state.expedition.mission.failed;
   return state?.spawnedEnemies >= state?.enemyBudget
     && state?.killedEnemies >= state?.enemyBudget
-    && (!state?.expedition?.midBoss || state.expedition.midBoss.defeated)
     && !hasLivingEnemy(state?.enemies ?? []);
 }
 
@@ -2325,19 +2501,23 @@ function killEnemy(state, enemy, source = "weapon") {
   enemy.attackState = "idle";
   if (enemy.isMidBoss && state.expedition?.midBoss) {
     state.expedition.midBoss.defeated = true;
-    state.expedition.objective = `${state.bossChamber} 전환 준비`;
+    enemy.activePattern = null;
+    enemy.specialState = "defeated";
+    enemy.vx = enemy.vy = 0;
+    state.expedition.objective = state.expedition.mission?.message || state.regionObjective;
+    const healing = Math.min(state.player.maxHp - state.player.hp, state.player.maxHp * .1);
+    state.player.hp += healing;
     emit(state, "midBossDefeated", {
-      id: state.expedition.midBoss.definition.id,
-      name: state.expedition.midBoss.definition.name,
-      koreanName: state.expedition.midBoss.definition.koreanName,
-      next: "bossRoom",
+      ...midBossEvent(enemy), healing,
+      next: state.expedition.mission ? "objective" : "field",
     });
-    addText(state, "중간 보스 처치 · 보스 구역 준비", enemy.x, enemy.y - 74, "#72f2ff", 1.25);
+    addText(state, healing >= 1 ? `중간 보스 처치 · 체력 +${Math.floor(healing)}` : "중간 보스 처치", state.player.x, state.player.y - 82, "#72f2ff", 1.25);
   } else {
     state.killedEnemies += 1;
   }
   state.stats.kills += 1;
-  if (source === "selfDestruct") state.stats.environmentKills += 1;
+  if (source !== "selfDestruct") recordChainKill(state, enemy, emit);
+  if (source === "selfDestruct" || source === "terrain") state.stats.environmentKills += 1;
   else if (PROJECTILE_DAMAGE_SOURCES.has(source) || MELEE_DAMAGE_SOURCES.has(source)) state.stats.directKills += 1;
   else if (ALLY_DAMAGE_SOURCES.has(source)) state.stats.supportKills += 1;
   else state.stats.abilityKills += 1;
@@ -2349,8 +2529,12 @@ function killEnemy(state, enemy, source = "weapon") {
     }
   }
   if (source !== "selfDestruct") spawnXpPickup(state, enemy);
+  else if (state.expedition && !state.signalRun && !state.expedition.mission) {
+    // A drone kited into empty ground gives partial salvage, never chain credit.
+    gainXp(state, Math.floor(enemy.xp / 2));
+  }
   burst(state, enemy.x, enemy.y, enemy.elite ? "#ffe06b" : enemy.color, enemy.elite ? 16 : 6, enemy.elite ? 250 : 150, 0.55, enemy.elite ? 7 : 4);
-  if (enemy.elite) addText(state, "ELITE DOWN", enemy.x, enemy.y - 28, "#ffe371", 0.9);
+  if (enemy.elite && !enemy.isMidBoss) addText(state, "ELITE DOWN", enemy.x, enemy.y - 28, "#ffe371", 0.9);
   if (!enemy.isMidBoss && (state.killedEnemies % 4 === 0 || enemy.elite)) emit(state, "enemyKilled", { type: enemy.type, elite: enemy.elite, source });
 }
 
@@ -2364,9 +2548,14 @@ function cancelSniperAim(state, enemy) {
   return true;
 }
 
+function outgoingDamage(state, amount) {
+  return amount * finite(state.player?.overdriveDamage, 1) * (state.resonance.active > 0 ? 1.3 : 1) * (relayActive(state, 'vesper') ? 1.24 : 1);
+}
+
 function damageEnemy(state, enemy, amount, source = "weapon") {
   if (!enemy || enemy.dead || finite(enemy.spawnDelay) > 0 || amount <= 0) return 0;
-  const dealt = Math.min(enemy.hp, amount * finite(state.player?.overdriveDamage, 1));
+  const raw = outgoingDamage(state, amount);
+  const dealt = Math.min(enemy.hp, enemy.isMidBoss ? midBossDamage(state, enemy, raw, emit, burst, source) : raw);
   enemy.hp -= dealt;
   enemy.hitFlash = 0.09;
   enemy.hitStun = Math.max(enemy.hitStun, 0.075);
@@ -2430,7 +2619,14 @@ function triggerBossStage(state, stage) {
   boss.phaseFlash = 1;
   boss.alertPulses = 2;
   boss.alertPulseTimer = 0.42;
-  boss.patternCooldown = boss.transformDuration + 0.38;
+  // The cooldown only advances after transformation finishes.
+  boss.patternCooldown = OUTER_DEFUSAL[state.regionId] != null ? .42 : boss.transformDuration + .38;
+  boss.rageWarning = null;
+  boss.parryWindow = null;
+  boss.weakness = 0;
+  boss.helioOpening = null;
+  boss.breach = false;
+  boss.rageBurstCooldown = 2.5;
   boss.activePattern = null;
   boss.animationState = "transform";
   boss.animationTimer = boss.transformDuration;
@@ -2458,8 +2654,9 @@ function damageBoss(state, amount, source = "weapon") {
   const multiplier = vulnerabilityMultiplier
     * (boss.bombArmorTimer > 0 ? boss.bombArmorDamageMultiplier : 1);
   boss.damageMultiplier = multiplier;
-  const dealt = Math.min(boss.hp, amount * multiplier * finite(state.player?.overdriveDamage, 1));
+  const dealt = Math.min(boss.hp, outgoingDamage(state, amount * multiplier));
   boss.hp -= dealt;
+  if (boss.hp > 0) chargeResonance(state, 350 * dealt / boss.maxHp, emit);
   boss.hitFlash = 0.1;
   boss.hitStun = Math.max(boss.hitStun, 0.055);
   if (boss.transformTimer <= 0 && boss.animationState !== "attack") {
@@ -2474,6 +2671,8 @@ function damageBoss(state, amount, source = "weapon") {
     boss.hp = 0;
     boss.dead = true;
     boss.deathTimer = 1.25;
+    boss.rageWarning = null;
+    boss.activePattern = null;
     boss.deathDuration = 1.25;
     boss.animationState = "death";
     boss.animationTimer = boss.deathTimer;
@@ -2514,6 +2713,36 @@ function explodeRocket(state, projectile) {
   emit(state, "explosion", { x: projectile.x, y: projectile.y });
 }
 
+// Aegis charges individual targets. Vesper instead covers an area, so a
+// newly arriving target can still be caught by the delayed rail sweep.
+function directedHit(state, target, amount, source) {
+  const boss = target === state.boss;
+  const emp = (source === "pulse" || source === "stratosRun")
+    && target.empCharge?.until > state.time ? target.empCharge : null;
+  const step = source === "vesperLockLance" && state.player.vectorFocus;
+  const focus = (source === "vesperLockLance" || source === "railBurst")
+    && state.empPulses.find(field => field.type === "zeroMark" && field.life > 0
+      && field.arena === state.phase && Math.hypot(target.x - field.x, target.y - field.y) <= field.radius + target.radius)
+    || (step?.until > state.time && step.arena === state.phase ? step : null);
+  if (emp) amount += emp.power * (boss || target.isMidBoss ? 420 : 175);
+  if (focus) amount *= source === "railBurst" ? 1.75 : 2.5;
+  const dealt = boss ? damageBoss(state, amount, source) : damageEnemy(state, target, amount, source);
+  if (dealt > 0 && emp) {
+    target.empCharge = null;
+    state.shockwaves.push({ type: "empPulse", x: target.x, y: target.y, maxRadius: 84,
+      life: 0.24, maxLife: 0.24, color: "#96f5ff", width: 5 });
+    if (!emp.confirmed) {
+      emp.confirmed = true;
+      confirmCombo(state, "회로 과부하", "aegis");
+    }
+  }
+  if (dealt > 0 && focus && !focus.confirmed) {
+    focus.confirmed = true;
+    confirmCombo(state, "제로 조준", "vesper");
+  }
+  return dealt;
+}
+
 function collidePlayerProjectile(state, projectile, enemy) {
   if (enemy.dead || projectile.dead) return false;
   if (projectile.hitIds?.includes(enemy.id)) return false;
@@ -2521,8 +2750,8 @@ function collidePlayerProjectile(state, projectile, enemy) {
   const dy = projectile.y - enemy.y;
   const collisionRadius = projectile.radius + enemy.radius;
   if (dx * dx + dy * dy > collisionRadius * collisionRadius) return false;
-  const dealt = damageEnemy(state, enemy, projectile.damage, projectile.kind);
-  if (dealt > 0) recordProjectileAccuracyHit(state, projectile);
+  const dealt = directedHit(state, enemy, projectile.damage, projectile.kind);
+  if (dealt > 0) recordProjectileAccuracyHit(state, projectile, enemy);
   if (dealt > 0) applyNoxWarrantHit(state, projectile, enemy);
   if (projectile.kind === "rocket") {
     projectile.dead = true;
@@ -2592,8 +2821,8 @@ function updateProjectiles(state, dt) {
     if (state.phase === "boss") {
       const boss = state.boss;
       if (boss.active && !boss.dead && Math.hypot(projectile.x - boss.x, projectile.y - boss.y) <= projectile.radius + boss.radius) {
-        const dealt = damageBoss(state, projectile.damage, projectile.kind);
-        if (dealt > 0) recordProjectileAccuracyHit(state, projectile);
+        const dealt = directedHit(state, boss, projectile.damage, projectile.kind);
+        if (dealt > 0) recordProjectileAccuracyHit(state, projectile, boss);
         if (dealt > 0) applyNoxWarrantHit(state, projectile);
         if (projectile.kind === "rocket") explodeRocket(state, projectile);
         projectile.dead = true;
@@ -2636,17 +2865,28 @@ function pushEnemyProjectile(state, x, y, angle, speed, damage, kind = "enemy", 
 function damagePlayer(state, amount, source, options = {}) {
   const player = state.player;
   if (player.dead
-    || (!options.unavoidable && player.invulnerability > 0)
     || amount <= 0
     || state.phase === "victory"
     || state.phase === "defeat") return false;
+  if (!options.unavoidable && player.invulnerability > 0) {
+    perfectDodge(state, emit, addText);
+    return false;
+  }
   const rawAmount = amount;
   const openingDamageScale = expeditionEntryDamageScale(state);
   amount *= openingDamageScale;
+  if (!options.unavoidable && state.resonance.active && state.resonance.profile === "aegis") amount *= 0.6;
+  if (!options.unavoidable && relayActive(state, 'aegis')) amount *= .65;
   const wardActive = player.aegisWardTimer > 0;
   const damageReduction = wardActive ? clamp(finite(player.aegisWardDamageReduction), 0, 0.75) : 0;
   amount *= 1 - damageReduction;
   let remaining = amount;
+  if (player.yunaShield > 0) {
+    const absorbed = Math.min(player.yunaShield, remaining);
+    player.yunaShield -= absorbed;
+    remaining -= absorbed;
+    if (player.yunaShield <= 0) player.yunaShieldTimer = 0;
+  }
   if (player.aegisWardShield > 0) {
     const absorbed = Math.min(player.aegisWardShield, remaining);
     player.aegisWardShield -= absorbed;
@@ -2685,6 +2925,7 @@ function damagePlayer(state, amount, source, options = {}) {
     statusImmune: wardActive,
   });
   if (player.hp <= 0) {
+    state.stats.defeatSource = source;
     player.hp = 0;
     player.dead = true;
     player.deathTimer = 0.9;
@@ -2712,6 +2953,7 @@ function updateEnemyProjectiles(state, dt) {
     projectile.y += projectile.vy * dt;
     const terrainHit = hasRegionalTerrain(state) && terrainContact(projectile.px, projectile.py, projectile.x, projectile.y, projectile.radius || 0, activeTerrainSites(state));
     if (terrainHit) {
+      noteTerrainInterception(state, terrainHit.obstacle, projectile);
       hitTerrain(state, terrainHit.obstacle, projectile.damage);
       projectile.x = projectile.px + (projectile.x - projectile.px) * terrainHit.t;
       projectile.y = projectile.py + (projectile.y - projectile.py) * terrainHit.t;
@@ -2725,173 +2967,30 @@ function updateEnemyProjectiles(state, dt) {
     const dx = projectile.x - player.x;
     const dy = projectile.y - player.y;
     const collisionRadius = projectile.radius + player.radius;
+    // Also reward dodging *away* from an incoming shot. Test its actual,
+    // post-terrain path against the space occupied before the dash.
+    const meter = state.resonance;
+    const previousDodges = state.stats.perfectDodges;
+    if (meter.dodgeWindow > 0 && projectile.damage > 0
+      && pointLineDistance(meter.originX, meter.originY, projectile.px, projectile.py, projectile.x, projectile.y) <= collisionRadius) {
+      perfectDodge(state, emit, addText);
+    }
     if (dx * dx + dy * dy <= collisionRadius * collisionRadius) {
       if (damagePlayer(state, projectile.damage, projectile.kind)) {
         if (projectile.kind === "boss") state.stats.bossPatternsHit += 1;
       }
       projectile.dead = true;
     }
+    if (state.stats.perfectDodges > previousDodges && projectile.volleyOwner) {
+      reverseVolley(state, projectile, emit, addText);
+    }
   }
   compact(state.enemyProjectiles, keepAliveEntity);
 }
 
 function updateAuthoredMidBossCombat(state, enemy, player, role, distance, towardX, towardY, dt, arena, moveBlendRate) {
-  if (!enemy.isMidBoss
-    || (role !== "pressWarden" && role !== "thunderManta" && role !== "chimeraCustodian")) return false;
-  const previousSpecialTimer = Math.max(0, finite(enemy.specialTimer));
-  enemy.specialTimer = Math.max(0, previousSpecialTimer - dt);
-  enemy.specialCooldown = Math.max(0, finite(enemy.specialCooldown) - dt);
-  const slowScale = enemy.slow > 0 ? 0.48 : 1;
-  const move = (vx, vy) => {
-    enemy.vx = vx * slowScale;
-    enemy.vy = vy * slowScale;
-    enemy.x = clamp(enemy.x + enemy.vx * dt, arena.left, arena.right);
-    enemy.y = clamp(enemy.y + enemy.vy * dt, arena.top, arena.bottom);
-    enemy.angle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
-    enemy.moveBlend += (Math.min(1, Math.hypot(enemy.vx, enemy.vy) / Math.max(1, enemy.speed)) - enemy.moveBlend) * moveBlendRate;
-  };
-
-  if (role === "pressWarden") {
-    if (enemy.specialState === "windup") {
-      move(0, 0);
-      enemy.attackState = "pressWindup";
-      enemy.animationState = "attack";
-      enemy.attackTimer = Math.max(enemy.attackTimer, enemy.specialTimer);
-      if (previousSpecialTimer > 0 && enemy.specialTimer <= 0) {
-        const radius = 238;
-        const hit = distance <= radius + player.radius
-          ? damagePlayer(state, enemy.damage * 1.35, "pressSlam", { critical: true, invulnerability: 0.62, hitStun: 0.34 })
-          : false;
-        state.shockwaves.push({
-          type: "pressSlam", enemy: true, x: enemy.x, y: enemy.y, radius,
-          maxRadius: radius, life: 0.58, maxLife: 0.58, color: "#ff8f42", width: 15,
-        });
-        burst(state, enemy.x, enemy.y, "#ff9f57", 24, 330, 0.66, 7);
-        state.shake = Math.max(state.shake, 15);
-        emit(state, "midBossAttack", { id: "press-warden", signature: "PRESS SLAM", hit, radius, x: enemy.x, y: enemy.y });
-        enemy.specialState = "idle";
-        enemy.specialCooldown = 2.7;
-        enemy.attackState = "pressSlam";
-        enemy.attackTimer = 0.34;
-      }
-      return true;
-    }
-    const movement = distance < 250 ? -0.38 : distance > 365 ? 1 : 0;
-    move(towardX * enemy.speed * movement, towardY * enemy.speed * movement);
-    if (distance < 540 && enemy.specialCooldown <= 0) {
-      enemy.specialState = "windup";
-      enemy.specialTimer = 0.68;
-      enemy.attackState = "pressWindup";
-      enemy.attackTimer = enemy.specialTimer;
-      state.telegraphs.push({
-        id: ++state.nextEntityId,
-        type: "midBossPressSlam",
-        enemy: true,
-        x: enemy.x,
-        y: enemy.y,
-        radius: 238,
-        life: enemy.specialTimer,
-        maxLife: enemy.specialTimer,
-        geometry: { kind: "circle", centerX: enemy.x, centerY: enemy.y, radius: 238 },
-      });
-      emit(state, "midBossTelegraph", { id: "press-warden", signature: "PRESS SLAM", duration: enemy.specialTimer, radius: 238 });
-    }
-    enemy.animationState = enemy.moveBlend > 0.08 ? "move" : "idle";
-    return true;
-  }
-
-  if (role === "thunderManta") {
-    const desiredRange = 610;
-    const radial = clamp((distance - desiredRange) / 180, -0.72, 1);
-    const strafe = finite(enemy.strafeDirection, 1) || 1;
-    const tangentX = -towardY * strafe;
-    const tangentY = towardX * strafe;
-    move(
-      (towardX * radial + tangentX * 0.82) * enemy.speed * 1.28,
-      (towardY * radial + tangentY * 0.82) * enemy.speed * 1.28,
-    );
-    if (distance < 1040 && enemy.specialCooldown <= 0) {
-      const aimAngle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
-      for (const spread of [-0.34, -0.17, 0, 0.17, 0.34]) {
-        pushEnemyProjectile(state, enemy.x, enemy.y, aimAngle + spread, 690, enemy.damage * 0.68, "thunderArc", 7, 2.25);
-      }
-      enemy.strafeDirection = -strafe;
-      enemy.specialCooldown = 1.75;
-      enemy.attackState = "arcVolley";
-      enemy.attackTimer = 0.42;
-      enemy.animationState = "attack";
-      enemy.animationTimer = 0.42;
-      enemy.recoil = 1.15;
-      state.shockwaves.push({
-        type: "arcVolley", enemy: true, x: enemy.x, y: enemy.y, radius: 92,
-        maxRadius: 92, life: 0.42, maxLife: 0.42, color: "#8adfff", width: 11,
-      });
-      emit(state, "midBossAttack", { id: "thunder-manta", signature: "ARC VOLLEY", projectiles: 5, x: enemy.x, y: enemy.y });
-    } else if (enemy.attackTimer <= 0) {
-      enemy.animationState = "move";
-    }
-    return true;
-  }
-
-  if (enemy.specialState === "windup") {
-    move(0, 0);
-    enemy.attackState = "rushWindup";
-    enemy.animationState = "attack";
-    enemy.attackTimer = Math.max(enemy.attackTimer, enemy.specialTimer);
-    if (previousSpecialTimer > 0 && enemy.specialTimer <= 0) {
-      enemy.specialState = "rush";
-      enemy.specialTimer = 0.62;
-      enemy.specialHit = false;
-      enemy.attackState = "chimeraRush";
-      enemy.attackTimer = enemy.specialTimer;
-      emit(state, "midBossAttack", { id: "chimera-custodian", signature: "CHIMERA RUSH", phase: "rush", x: enemy.x, y: enemy.y });
-    }
-    return true;
-  }
-  if (enemy.specialState === "rush") {
-    move(enemy.specialDirectionX * 640, enemy.specialDirectionY * 640);
-    enemy.attackState = "chimeraRush";
-    enemy.animationState = "attack";
-    enemy.attackTimer = Math.max(enemy.attackTimer, enemy.specialTimer);
-    const hitRadius = enemy.radius + player.radius + 18;
-    if (!enemy.specialHit && Math.hypot(player.x - enemy.x, player.y - enemy.y) <= hitRadius) {
-      enemy.specialHit = damagePlayer(state, enemy.damage * 1.18, "chimeraRush", { critical: true, invulnerability: 0.68, hitStun: 0.28 });
-    }
-    if (previousSpecialTimer > 0 && enemy.specialTimer <= 0) {
-      enemy.specialState = "idle";
-      enemy.specialCooldown = 2.25;
-      enemy.specialHit = false;
-    }
-    return true;
-  }
-  move(towardX * enemy.speed * 1.22, towardY * enemy.speed * 1.22);
-  if (distance < 920 && enemy.specialCooldown <= 0) {
-    enemy.specialDirectionX = towardX;
-    enemy.specialDirectionY = towardY;
-    enemy.specialState = "windup";
-    enemy.specialTimer = 0.44;
-    enemy.attackState = "rushWindup";
-    enemy.attackTimer = enemy.specialTimer;
-    state.telegraphs.push({
-      id: ++state.nextEntityId,
-      type: "midBossChimeraRush",
-      enemy: true,
-      x: enemy.x,
-      y: enemy.y,
-      life: enemy.specialTimer,
-      maxLife: enemy.specialTimer,
-      geometry: {
-        kind: "capsule",
-        startX: enemy.x,
-        startY: enemy.y,
-        endX: enemy.x + towardX * 520,
-        endY: enemy.y + towardY * 520,
-        collisionHalfWidth: enemy.radius + 16,
-      },
-    });
-    emit(state, "midBossTelegraph", { id: "chimera-custodian", signature: "CHIMERA RUSH", duration: enemy.specialTimer });
-  }
-  enemy.animationState = enemy.moveBlend > 0.08 ? "move" : "idle";
+  if (!enemy.isMidBoss) return false;
+  updateMidBoss(state, enemy, dt, arena, { emit, damagePlayer, pointLineDistance, pushEnemyProjectile, burst });
   return true;
 }
 
@@ -2952,10 +3051,15 @@ function updateEnemies(state, dt) {
       activeSniperLocks = Math.max(0, activeSniperLocks - 1);
       wasAiming = false;
     }
-    if (deepPursuit) enemy.burstShots = 0;
+    if (deepPursuit && (enemy.combatRole !== 'siegeWalker' || distance > 920)) {
+      enemy.fieldAim = enemy.volley = null;
+      enemy.burstShots = 0;
+    }
     const slowScale = enemy.slow > 0 ? 0.48 : 1;
     const role = enemy.combatRole ?? ENEMY_DATA[enemy.type]?.role ?? "rifleman";
-    if (enemy.disabledTimer > 0) {
+    if (enemy.disabledTimer > 0 && !enemy.isMidBoss) {
+      enemy.fieldAim = enemy.volley = null;
+      enemy.burstShots = 0;
       enemy.vx = 0;
       enemy.vy = 0;
       enemy.animationState = "hit";
@@ -2995,6 +3099,7 @@ function updateEnemies(state, dt) {
     enemy.vx = towardX * movementSpeed * slowScale * movement;
     enemy.vy = towardY * movementSpeed * slowScale * movement;
     steerTerrainEnemy(state, enemy);
+    if (enemy.fieldAim || enemy.volley) enemy.vx = enemy.vy = 0;
     enemy.x = clamp(enemy.x + enemy.vx * dt, arena.left, arena.right);
     enemy.y = clamp(enemy.y + enemy.vy * dt, arena.top, arena.bottom);
     enemy.angle = wasAiming
@@ -3002,12 +3107,14 @@ function updateEnemies(state, dt) {
       : Math.atan2(dy, dx);
     enemy.moveBlend += (Math.min(1, Math.hypot(enemy.vx, enemy.vy) / Math.max(1, enemy.speed)) - enemy.moveBlend) * moveBlendRate;
 
-    if (!deepPursuit && role === "rifleman" && enemy.burstShots <= 0 && distance < 610 && enemy.shootCooldown <= 0) {
+    if (state.expedition && (role === "rifleman" || role === "siegeWalker")) {
+      updateFieldGun(state,enemy,distance,dt,pushEnemyProjectile,emit);
+    } else if (!deepPursuit && role === "rifleman" && enemy.burstShots <= 0 && distance < 610 && enemy.shootCooldown <= 0) {
       enemy.burstShots = enemy.elite ? 5 : 3;
       enemy.burstTimer = 0;
       enemy.shootCooldown = enemy.elite ? 1.18 : 1.82;
     }
-    if (role === "rifleman" && enemy.burstShots > 0 && enemy.burstTimer <= 0) {
+    if (!state.expedition && role === "rifleman" && enemy.burstShots > 0 && enemy.burstTimer <= 0) {
       const spread = (state.random() - 0.5) * (enemy.elite ? 0.055 : 0.085);
       pushEnemyProjectile(state, enemy.x, enemy.y, enemy.angle + spread, enemy.elite ? 590 : 520, enemy.damage, "rifleman", 4, 2.35);
       enemy.burstShots -= 1;
@@ -3019,7 +3126,7 @@ function updateEnemies(state, dt) {
       enemy.recoil = 0.72;
       emit(state, "enemyShot", { role, kind: "rifleman", x: enemy.x, y: enemy.y });
     }
-    if (!deepPursuit && role === "siegeWalker" && distance < 860 && enemy.shootCooldown <= 0) {
+    if (!state.expedition && !deepPursuit && role === "siegeWalker" && distance < 860 && enemy.shootCooldown <= 0) {
       const spread = (state.random() - 0.5) * 0.035;
       pushEnemyProjectile(state, enemy.x, enemy.y, enemy.angle + spread, 640, enemy.damage, "siegeCannon", 11, 2.6);
       enemy.shootCooldown = enemy.elite ? 2.1 : 2.75;
@@ -3055,7 +3162,9 @@ function updateEnemies(state, dt) {
       enemy.lockedStartY = enemy.y;
       enemy.lockedAimX = clamp(player.x + player.vx * lead, arena.left, arena.right);
       enemy.lockedAimY = clamp(player.y + player.vy * lead, arena.top, arena.bottom);
-      enemy.aimDuration = enemy.elite ? 0.68 : 0.92;
+      // The first sniper-heavy region teaches crossing the targeting line.
+      const practiceLead = state.regionId === "glass-dune" && !state.signalRun ? .16 : 0;
+      enemy.aimDuration = (enemy.elite ? 0.68 : 0.92) + practiceLead;
       enemy.aimTimer = enemy.aimDuration;
       const aimAngle = Math.atan2(enemy.lockedAimY - enemy.lockedStartY, enemy.lockedAimX - enemy.lockedStartX);
       state.telegraphs.push({
@@ -3069,6 +3178,7 @@ function updateEnemies(state, dt) {
           startX: enemy.lockedStartX,
           startY: enemy.lockedStartY,
           endX: enemy.lockedAimX,
+          range: (enemy.elite ? 1120 : 980) * 2.2,
           endY: enemy.lockedAimY,
           angle: aimAngle,
           collisionHalfWidth: 7,
@@ -3241,15 +3351,15 @@ function damageArea(state, x, y, radius, damage, source) {
   if (state.phase === "boss") {
     const boss = state.boss;
     if (boss.active && !boss.dead && Math.hypot(boss.x - x, boss.y - y) <= radius + boss.radius) {
-      damageBoss(state, damage, source);
-      hits += 1;
+      if (damageBoss(state, damage, source) > 0) hits += 1;
     }
     return hits;
   }
-  for (const enemy of nearbyEnemies(state, x, y, radius)) {
+  // The grid indexes enemy centers. Include adjacent cells whose body
+  // radii can cross the edge of the blast, then test exact distances.
+  for (const enemy of nearbyEnemies(state, x, y, radius + GRID_SIZE)) {
     if (enemy.dead || Math.hypot(enemy.x - x, enemy.y - y) > radius + enemy.radius) continue;
-    damageEnemy(state, enemy, damage, source);
-    hits += 1;
+    if (damageEnemy(state, enemy, damage, source) > 0) hits += 1;
   }
   return hits;
 }
@@ -3461,6 +3571,7 @@ function rejectManualAbility(state, ability, reason) {
 }
 
 function commitManualAbility(state, ability, payload = {}) {
+  armRelay(state);
   const definition = manualAbilityDefinition(state, ability);
   const entry = ensureManualAbilityBanks(state)[ability];
   const cooldown = manualAbilityCooldownDuration(state, ability);
@@ -3496,7 +3607,12 @@ function applySwordAbilityArea(state, x, y, radius, damage, source, executeOrdin
 }
 
 function pushSwordManualEffect(state, type, x, y, radius, life, extra = {}) {
-  if (state.swordManualAbilities.length >= 12) state.swordManualAbilities.shift();
+  if (state.swordManualAbilities.length >= 12) {
+    // A late NOX verdict may arrive after a tag. Never evict an armed
+    // Heavenfall charge before its scheduled damage has been delivered.
+    const disposable = state.swordManualAbilities.findIndex(effect => effect.type !== "heavenfallExecution" || effect.detonated);
+    if (disposable >= 0) state.swordManualAbilities.splice(disposable, 1);
+  }
   const effect = {
     id: ++state.nextEntityId,
     type,
@@ -3513,12 +3629,22 @@ function pushSwordManualEffect(state, type, x, y, radius, life, extra = {}) {
   return effect;
 }
 
+// Permanent guard earned by the reserve while Null Appeal is active
+// must still be present when the temporary portion expires.
+function retainGuardCapacity(player, minimum) {
+  if (player.noxGuard) {
+    player.noxGuard.extra = Math.min(player.noxGuard.extra, Math.max(0, player.shieldMax - minimum));
+  }
+  player.shieldMax = Math.max(player.shieldMax, minimum);
+}
+
 function applyMikaHeartGuard(state, hits) {
+  if (hits > 0) state.player.prismWindow = { until: state.time + 4, phase: state.phase, confirmed: false };
   const rank = state.build.skills.heartGuard || 0;
   if (rank <= 0 || hits <= 0) return 0;
   const guardMax = 18 + rank * 14;
   const restored = 6 + rank * 5 + Math.min(6, hits) * 2;
-  state.player.shieldMax = Math.max(state.player.shieldMax, guardMax);
+  retainGuardCapacity(state.player, guardMax);
   const before = state.player.shield;
   state.player.shield = Math.min(state.player.shieldMax, state.player.shield + restored);
   state.player.shieldDelay = Math.min(state.player.shieldDelay, 0.35);
@@ -3531,10 +3657,34 @@ function triggerSpectralSwordArray(state) {
   const radius = 350;
   const damage = 260 * state.player.damageMultiplier * state.player.weaponDamageMultiplier;
   const hits = applySwordAbilityArea(state, state.player.x, state.player.y, radius, damage, "spectralSwordArray");
+  if (hits > 0) primeMoonlitStrike(state);
   pushSwordManualEffect(state, "spectralSwordArray", state.player.x, state.player.y, radius, 0.95, { hits });
   state.shake = Math.max(state.shake, 9);
   emit(state, "swordManualAbility", { ability: "spectralSwordArray", x: state.player.x, y: state.player.y, radius, hits });
   return commitManualAbility(state, "empPulse", { hits, radius });
+}
+
+function primeMoonlitStrike(state) {
+  state.player.moonlitUntil = state.time + 3;
+  state.player.moonlitPhase = state.phase;
+}
+
+function moveThroughStrike(state, direction, distance, manual = false) {
+  const { player, aim } = state;
+  const startX = player.x, startY = player.y;
+  const arena = activeArena(state);
+  player.x = clamp(startX + direction.x * distance, arena.left + player.radius, arena.right - player.radius);
+  player.y = clamp(startY + direction.y * distance, arena.top + player.radius, arena.bottom - player.radius);
+  clampPlayerToFloor(player, state.expedition);
+  constrainTerrainActor(state, player, startX, startY);
+  if (manual && beginHelioReturn(state,startX,startY)) {
+    state.shockwaves.push({type:'helioReturn',x:startX,y:startY,maxRadius:80,life:.36,maxLife:.36,color:'#87ffe4',width:5});
+    emit(state,'helioReturn',{character:player.characterId,x:startX,y:startY});
+    addText(state,'반격 복귀',startX,startY-65,'#aaffec',.75);
+  }
+  // A dash can cross the aim point. Face the target before the same
+  // frame's automatic attack instead of shooting away from it.
+  if (Math.hypot(aim.x - player.x, aim.y - player.y) > 1) player.angle = Math.atan2(aim.y - player.y, aim.x - player.x);
 }
 
 function triggerPhantomRend(state) {
@@ -3542,10 +3692,16 @@ function triggerPhantomRend(state) {
   const direction = normalize(state.aim.x - player.x, state.aim.y - player.y, Math.cos(player.angle), Math.sin(player.angle));
   const startX = player.x;
   const startY = player.y;
-  const arena = activeArena(state);
-  player.x = clamp(startX + direction.x * 290, arena.left + player.radius, arena.right - player.radius);
-  player.y = clamp(startY + direction.y * 290, arena.top + player.radius, arena.bottom - player.radius);
-  clampPlayerToFloor(player, state.expedition);
+  const mission = state.expedition?.mission;
+  const pad = mission?.keyOps?.socket;
+  const aimed = state.phase === 'swarm' && pad?.kind === 'sync' && pad.open && !pad.done
+    && Math.hypot(state.aim.x-pad.x,state.aim.y-pad.y) <= pad.radius;
+  const range = aimed ? Math.min(290, Math.hypot(state.aim.x-startX,state.aim.y-startY)) : 290;
+  moveThroughStrike(state, direction, range, true);
+  if (aimed) {
+    const counter = counterAtSocket(mission,player);
+    if (counter) resolveMissionSignal(state,{...counter,rend:true});
+  }
   player.invulnerability = Math.max(player.invulnerability, 0.32);
   const damage = 420 * player.damageMultiplier * player.weaponDamageMultiplier;
   let hits = 0;
@@ -3561,6 +3717,7 @@ function triggerPhantomRend(state) {
       if (damageEnemy(state, enemy, damage, "phantomRend") > 0) hits += 1;
     }
   }
+  if (hits > 0) primeMoonlitStrike(state);
   pushSwordManualEffect(state, "phantomRend", (startX + player.x) * 0.5, (startY + player.y) * 0.5, 320, 0.72, {
     startX, startY, endX: player.x, endY: player.y, angle: Math.atan2(direction.y, direction.x), hits,
   });
@@ -3582,6 +3739,7 @@ function triggerImperialSwordDomain(state) {
 function triggerHeavenfallExecution(state) {
   const radius = 720;
   const effect = pushSwordManualEffect(state, "heavenfallExecution", state.player.x, state.player.y, radius, 1.65, {
+    power: state.player.damageMultiplier * state.player.weaponDamageMultiplier,
     phase: "warning",
     warning: 0.68,
     warningMax: 0.68,
@@ -3592,6 +3750,13 @@ function triggerHeavenfallExecution(state) {
 }
 
 function updateSwordManualAbilities(state, dt) {
+  const { player } = state;
+  if (player.noxGuard && state.time + 1e-8 >= player.noxGuard.until) {
+    const rank = state.build.skills.edgeGuard;
+    player.shieldMax = Math.max(rank ? 16 + rank * 12 : 0, player.shieldMax - player.noxGuard.extra);
+    player.shield = Math.min(player.shield, player.shieldMax);
+    player.noxGuard = null;
+  }
   for (const effect of state.swordManualAbilities) {
     effect.life -= dt;
     if (effect.type !== "heavenfallExecution" || effect.detonated) continue;
@@ -3599,7 +3764,7 @@ function updateSwordManualAbilities(state, dt) {
     if (effect.warning > 0) continue;
     effect.detonated = true;
     effect.phase = "impact";
-    const bossDamage = 1900 * state.player.damageMultiplier * state.player.weaponDamageMultiplier;
+    const bossDamage = 1900 * effect.power;
     const hits = applySwordAbilityArea(state, effect.x, effect.y, effect.radius, bossDamage, effect.type, true);
     effect.hits = hits;
     state.shake = Math.max(state.shake, 28);
@@ -3654,10 +3819,7 @@ function triggerCometDuet(state) {
   const direction = normalize(state.aim.x - player.x, state.aim.y - player.y, Math.cos(player.angle), Math.sin(player.angle));
   const startX = player.x;
   const startY = player.y;
-  const arena = activeArena(state);
-  player.x = clamp(player.x + direction.x * 360, arena.left + player.radius, arena.right - player.radius);
-  player.y = clamp(player.y + direction.y * 360, arena.top + player.radius, arena.bottom - player.radius);
-  clampPlayerToFloor(player, state.expedition);
+  moveThroughStrike(state, direction, 360, true);
   player.invulnerability = Math.max(player.invulnerability, 0.44);
   const damage = 620 * player.damageMultiplier * player.weaponDamageMultiplier;
   let hits = 0;
@@ -3716,13 +3878,14 @@ function triggerVectorStep(state) {
   const direction = normalize(state.aim.x - player.x, state.aim.y - player.y, Math.cos(player.angle), Math.sin(player.angle));
   const startX = player.x;
   const startY = player.y;
-  const arena = activeArena(state);
-  player.x = clamp(startX + direction.x * 330, arena.left + player.radius, arena.right - player.radius);
-  player.y = clamp(startY + direction.y * 330, arena.top + player.radius, arena.bottom - player.radius);
-  clampPlayerToFloor(player, state.expedition);
+  moveThroughStrike(state, direction, 330, true);
   player.invulnerability = Math.max(player.invulnerability, 0.48);
   const damage = 330 * player.damageMultiplier * player.weaponDamageMultiplier;
   const hits = applyVesperLineDamage(state, startX, startY, player.x, player.y, 58, damage, "vectorStep");
+  if (hits > 0) {
+    player.vectorFocus = { until: state.time + 2.4, arena: state.phase, confirmed: false };
+    player.vesperVectorSequence = 3;
+  }
   pushSwordManualEffect(state, "phantomRend", (startX + player.x) * 0.5, (startY + player.y) * 0.5, 350, 0.72, {
     atlas: "vesper", startX, startY, endX: player.x, endY: player.y, angle: Math.atan2(direction.y, direction.x), hits,
   });
@@ -3747,10 +3910,11 @@ function triggerZeroMark(state) {
       enemy.hitStun = Math.max(finite(enemy.hitStun), 0.32);
     }
   }
-  const visualDuration = 1.05;
+  const visualDuration = 4;
   state.empPulses.push({
     id: ++state.nextEntityId,
     type: "zeroMark",
+    arena: state.phase,
     x,
     y,
     radius,
@@ -3811,14 +3975,14 @@ function triggerCensorGrid(state) {
   let hits = 0;
   if (state.phase === "boss") {
     hits = applySwordAbilityArea(state, x, y, radius, damage * 1.7, "censorGrid");
-    if (hits > 0) applyNoxWarrantHit(state, { kind: "noxWarrantThread" });
+    if (hits > 0) applyNoxWarrantHit(state, { kind: "noxWarrantThread", manual: true });
   } else {
     for (const enemy of state.enemies) {
       if (enemy.dead || finite(enemy.spawnDelay) > 0 || Math.hypot(enemy.x - x, enemy.y - y) > radius + enemy.radius) continue;
       if (damageEnemy(state, enemy, damage, "censorGrid") > 0) hits += 1;
       enemy.hitStun = Math.max(finite(enemy.hitStun), 0.34);
       enemy.slow = Math.max(finite(enemy.slow), 1.55);
-      applyNoxWarrantHit(state, { kind: "noxWarrantThread" }, enemy);
+      applyNoxWarrantHit(state, { kind: "noxWarrantThread", manual: true }, enemy);
     }
   }
   pushSwordManualEffect(state, "censorGrid", x, y, radius, 1.08, { atlas: "nox", hits });
@@ -3831,17 +3995,20 @@ function triggerCensorGrid(state) {
 function triggerNullAppeal(state) {
   const player = state.player;
   const radius = 220;
-  const shield = 112 + player.level * 2;
+  const shield = Math.min(120, 82 + player.level * 2);
+  const duration = 5;
   player.stunTimer = 0;
   player.hitStun = 0;
-  player.shieldMax = Math.max(finite(player.shieldMax), shield);
+  const extra = Math.max(0, shield - player.shieldMax);
+  player.noxGuard = { until: state.time + duration, extra };
+  player.shieldMax += extra;
   player.shield = Math.min(player.shieldMax, finite(player.shield) + shield);
-  player.shieldDelay = 0;
+  player.shieldDelay = duration;
   player.invulnerability = Math.max(finite(player.invulnerability), 0.36);
   pushSwordManualEffect(state, "nullAppeal", player.x, player.y, radius, 1.15, { atlas: "nox", shield });
   state.shockwaves.push({ type: "nullAppeal", x: player.x, y: player.y, maxRadius: radius, life: 0.68, maxLife: 0.68, color: "#ff7b89", width: 12 });
-  emit(state, "noxManualAbility", { ability: "nullAppeal", x: player.x, y: player.y, radius, shield });
-  return commitManualAbility(state, "aegisWard", { shield, radius });
+  emit(state, "noxManualAbility", { ability: "nullAppeal", x: player.x, y: player.y, radius, shield, duration });
+  return commitManualAbility(state, "aegisWard", { shield, radius, duration });
 }
 
 function triggerRedWarrant(state) {
@@ -3855,12 +4022,12 @@ function triggerRedWarrant(state) {
   const damage = 820 * player.damageMultiplier * player.weaponDamageMultiplier;
   const hits = applyVesperLineDamage(state, startX, startY, endX, endY, halfWidth, damage, "redWarrant");
   if (state.phase === "boss" && hits > 0) {
-    applyNoxWarrantHit(state, { kind: "noxWarrantThread" });
+    applyNoxWarrantHit(state, { kind: "noxWarrantThread", manual: true });
   } else if (state.phase !== "boss") {
     for (const enemy of state.enemies) {
       if (enemy.dead || finite(enemy.spawnDelay) > 0
         || pointLineDistance(enemy.x, enemy.y, startX, startY, endX, endY) > halfWidth + enemy.radius) continue;
-      applyNoxWarrantHit(state, { kind: "noxWarrantThread" }, enemy);
+      applyNoxWarrantHit(state, { kind: "noxWarrantThread", manual: true }, enemy);
     }
   }
   pushSwordManualEffect(state, "redWarrant", (startX + endX) * 0.5, (startY + endY) * 0.5, 570, 0.86, {
@@ -3910,11 +4077,23 @@ function triggerEmpPulse(state) {
   });
   let affected = 0;
   let eliteAffected = 0;
+  const charge = {
+    until: state.time + disableDuration,
+    power: state.player.damageMultiplier * state.player.weaponDamageMultiplier,
+    confirmed: false,
+  };
+  // Bosses can conduct the charge without losing their scripted actions.
+  const boss = state.boss;
+  if (state.phase === "boss" && boss.active && !boss.dead && Math.hypot(boss.x - x, boss.y - y) <= radius + boss.radius) {
+    boss.empCharge = charge;
+    affected += 1;
+  }
   for (const enemy of state.enemies) {
     if (enemy.dead || finite(enemy.spawnDelay) > 0) continue;
     const distance = Math.hypot(enemy.x - x, enemy.y - y);
     if (distance > radius + enemy.radius) continue;
     const duration = enemy.elite ? disableDuration * 0.5 : disableDuration;
+    enemy.empCharge = charge;
     enemy.disabledTimer = Math.max(finite(enemy.disabledTimer), duration);
     enemy.attackCooldown = Math.max(finite(enemy.attackCooldown), duration);
     enemy.shootCooldown = Math.max(finite(enemy.shootCooldown), duration);
@@ -4150,13 +4329,13 @@ function updateStratosRuns(state, dt) {
     if (state.phase === "boss") {
       const boss = state.boss;
       if (!lane.bossHit && boss.active && !boss.dead && intersectsSweep(boss.x, boss.y, boss.radius)) {
-        damageBoss(state, lane.damage, lane.source || "stratosRun");
+        directedHit(state, boss, lane.damage, lane.source || "stratosRun");
         lane.bossHit = true;
       }
     } else {
       for (const enemy of state.enemies) {
         if (enemy.dead || lane.hitIds.includes(enemy.id) || !intersectsSweep(enemy.x, enemy.y, enemy.radius)) continue;
-        damageEnemy(state, enemy, lane.damage, lane.source || "stratosRun");
+        directedHit(state, enemy, lane.damage, lane.source || "stratosRun");
         lane.hitIds.push(enemy.id);
       }
     }
@@ -4213,6 +4392,10 @@ function updateHelixTempests(state, dt) {
 }
 
 function updateManualAbilityEntities(state, dt) {
+  if (state.yunaEffects.length) {
+    updateYunaEffects(state, dt, YUNA_API);
+    compact(state.yunaEffects, keepPositiveLife);
+  }
   updateEmpPulses(state, dt);
   updateAegisWards(state, dt);
   updateStratosRuns(state, dt);
@@ -4222,20 +4405,21 @@ function updateManualAbilityEntities(state, dt) {
 
 function updateManualAbilities(state, input, dt) {
   const activeAbilities = ensureManualAbilityBanks(state);
+  const recharge = noxChargeTime(state) > 0 ? 2 * dt : dt;
   // Every operative recovers while tagged out, but their clocks never
   // merge. This preserves the old continuously-ticking cooldown behavior.
-  for (const characterId of ["aegis", "mika", "vesper", "nox"]) {
+  for (const characterId of OPERATIVE_IDS) {
     const bank = state.manualAbilityBanks[characterId];
     for (const ability of MANUAL_ABILITY_KEYS) {
       const entry = bank[ability];
-      entry.cooldown = Math.max(0, finite(entry.cooldown) - dt);
+      entry.cooldown = Math.max(0, finite(entry.cooldown) - recharge);
       if (entry.cooldown <= 0) entry.maxCooldown = manualAbilityDefinitionFor(state, characterId, ability).baseCooldown;
     }
   }
   for (let index = 0; index < MANUAL_ABILITY_KEYS.length; index += 1) {
     const ability = MANUAL_ABILITY_KEYS[index];
-    const active = input?.[MANUAL_INPUT_FIELDS[index]];
-    if (!active) continue;
+    const pressed = input?.[MANUAL_INPUT_FIELDS[index]];
+    if (!pressed && state.bufferedActions[ability] === undefined) continue;
     const entry = activeAbilities[ability];
     if (!isManualAbilityUnlocked(state, ability)) {
       rejectManualAbility(state, ability, "locked");
@@ -4246,14 +4430,31 @@ function updateManualAbilities(state, input, dt) {
       continue;
     }
     if (state.player.stunTimer > 0) {
+      delete state.bufferedActions[ability];
       rejectManualAbility(state, ability, "stunned");
       continue;
     }
+    const wait = entry.cooldown - Math.min(noxChargeTime(state), entry.cooldown / 2);
+    if (!takeAction(state, ability, pressed, wait)) continue;
     if (entry.cooldown > 0) {
       rejectManualAbility(state, ability, "cooldown");
       continue;
     }
-    if (state.player.characterId === "mika") {
+    // Arm this specific warning, never a later one or damage already ticking
+    // from a cast before the warning. The actual impact consumes the bonus.
+    if (ability === "helixTempest" && midBossActive(state)) {
+      const guardian = state.enemies.find(enemy => enemy.isMidBoss && !enemy.dead);
+      if (guardian?.specialState === "windup") {
+        guardian.activePattern.armedUltimate = manualAbilityDefinition(state, ability).id;
+      }
+    }
+    if (state.player.characterId === "yuna") {
+      if (ability === "helixTempest" && !hasManualCombatTarget(state)) {
+        rejectManualAbility(state, ability, "no-target");
+        continue;
+      }
+      castYunaSkill(state, ability, activeArena(state), YUNA_API);
+    } else if (state.player.characterId === "mika") {
       if (ability === "empPulse") triggerPrismRicochet(state);
       else if (ability === "aegisWard") triggerRibbonVortex(state);
       else if (ability === "stratosRun") triggerCometDuet(state);
@@ -4558,7 +4759,8 @@ function applyReward(state, id, requestedRanks = 1) {
   } else if (definition.category === "skill") {
     for (let level = currentRank + 1; level <= finalRank; level += 1) {
       state.build.skills[id] = level;
-      if (id === "damage") state.player.damageMultiplier *= 1.25;
+      // Add 25 percentage points per rank to the build, preserving external multipliers.
+      if (id === "damage") state.player.damageMultiplier *= (4 + level) / (3 + level);
       if (id === "fireRate") state.player.fireRateMultiplier *= 0.84;
       if (id === "multishot") state.player.multishot = Math.min(5, state.player.multishot + 1);
       if (id === "shield") {
@@ -4623,11 +4825,18 @@ export function chooseLevelReward(state, id) {
 }
 
 function startBossPhase(state) {
+  state.yunaEffects.length = 0;
+  state.bufferedActions = {};
+  state.player.yunaShield = state.player.yunaShieldTimer = 0;
   state.phase = "boss";
   state.phaseTime = 0;
   state.phaseTransition = 0;
   state.boss.active = true;
   state.boss.patternCooldown = 1.45;
+  if (state.regionId === 'eclipse-relay') {
+    const relay = state.expedition?.mission?.relay;
+    state.boss.relayCharges = Math.min(3, Math.floor((relay?.isolatedCount || 0) / 2));
+  }
   state.player.hp = Math.min(state.player.maxHp, state.player.hp + state.player.maxHp * 0.4 * state.player.healingMultiplier);
   state.player.shield = state.player.shieldMax;
   state.enemyProjectiles.length = 0;
@@ -4756,8 +4965,78 @@ function updateRouteClearTransition(state, dt) {
   });
 }
 
+function resolveMissionSignal(state, event) {
+  const player = state.player;
+  if (event.kind === 'returnGate') {
+    if (event.key === 'a') {
+      for (const skill of Object.values(state.manualAbilities)) skill.cooldown = Math.max(0, skill.cooldown - 3);
+    } else if (event.key === 'b') {
+      player.hp = Math.min(player.maxHp,player.hp+player.maxHp*.08);
+    } else chargeResonance(state,30,emit);
+  }
+  if (event.kind === 'syncCounter') {
+    // Drop only rounds threatening the hub. Keep melee pressure and the
+    // player's own dodge timing intact, even inside the counter flash.
+    const hub = state.expedition.mission.hub;
+    const radius = event.precise ? 420 : 315;
+    let suppressed = 0;
+    for (const b of state.enemyProjectiles) {
+      if (Math.hypot(b.x-hub.x,b.y-hub.y) <= radius) b.dead = true;
+    }
+    if (event.precise) {
+      player.dashCooldown = Math.max(0,player.dashCooldown-.8);
+      for (const e of state.enemies) {
+        if (e.dead || e.spawnDelay>0 || e.isMidBoss || e.combatRole==='suicideDrone') continue;
+        if (Math.hypot(e.x-hub.x,e.y-hub.y)>960) continue;
+        cancelSniperAim(state,e);
+        e.fieldAim = e.volley = null;
+        e.burstShots = 0;
+        e.disabledTimer = Math.max(e.disabledTimer||0,1.25);
+        e.shootCooldown = Math.max(e.shootCooldown||0,1.35);
+        suppressed++;
+      }
+    }
+    event.suppressed = suppressed;
+    state.shockwaves.push({ type:'syncCounter',x:hub.x,y:hub.y,maxRadius:radius,
+      life:.42,maxLife:.42,color:'#79ffe2',width:7 });
+  }
+  emit(state,'missionSignal',event);
+}
+
+function midBossActive(state) {
+  const mid = state.expedition?.midBoss;
+  return mid?.spawned && !mid.defeated;
+}
+
 function updateSwarmSpawning(state, dt) {
   const mission = state.expedition?.mission;
+  const mid = state.expedition?.midBoss;
+  if (state.fieldReversal > 0) state.fieldReversal = Math.max(0, state.fieldReversal - dt);
+  if (midBossActive(state)) return;
+  if (mid && !mid.spawned && !mission?.failed) {
+    const threshold = mid.definition.triggerProgress;
+    // A vault can be partially decoded and left for later. Only delivered
+    // keys count for this encounter, so it always starts on a handoff.
+    const secured = mission?.kind === 'keys' ? mission.deposited / 4 : mission?.progress;
+    const ready = mission ? (secured >= threshold && !mission.carrying) || mission.complete
+      : state.killedEnemies >= state.enemyBudget * threshold && !state.activeSurge &&
+        !state.surgeQueued && !state.surgeWarning && !hasLivingEnemy(state.enemies);
+    if (ready) {
+      // Hold objective time while the guardian intercepts the team. Do not let
+      // a frozen hazard or a stranded transport punish a successful diversion.
+      if (mission) {
+        mission.hazards.length = 0;
+        mission.nextSpawn = Math.max(1.6, mission.nextSpawn);
+        if (mission.ark) mission.ark.moving = false;
+        if (state.terrain?.tactics) {
+          state.terrain.tactics.marker = null;
+          state.terrain.tactics.returning = false;
+        }
+      }
+      spawnRouteMidBoss(state);
+      return;
+    }
+  }
   if (mission) {
     if (mission.failed) return;
     if (mission.complete) {
@@ -4769,15 +5048,16 @@ function updateSwarmSpawning(state, dt) {
     }
     mission.nextSpawn -= dt;
     if (mission.nextSpawn <= 0) {
-      mission.nextSpawn = 2.4;
+      const [size, interval] = missionReinforcements(mission);
+      mission.nextSpawn = interval;
       const cap = Math.min(getEnemyPressureCap(state), 24 + Math.floor(mission.elapsed / 20));
-      for (let i = 0; i < 4 && state.enemies.length < cap && state.spawnedEnemies < state.enemyBudget; i++) spawnEnemy(state);
+      for (let i = 0; i < size && state.enemies.length < cap && state.spawnedEnemies < state.enemyBudget; i++) spawnEnemy(state);
     }
     state.stats.peakEnemies = Math.max(state.stats.peakEnemies, state.enemies.length);
     return;
   }
-  const wave = SURGE_WAVES[state.surgeIndex];
-  const routeAnchor = null;
+  const wave = state.activeSurge || state.surgeQueued > 0 ? null
+    : fieldWave(state, SURGE_WAVES[state.surgeIndex], state.surgeIndex === SURGE_WAVES.length - 1);
   const triggerReached = state.expedition
     ? !hasLivingEnemy(state.enemies)
     : state.time >= finite(wave?.warnAt, Infinity);
@@ -4816,12 +5096,16 @@ function updateSwarmSpawning(state, dt) {
     });
   }
   if (wave && state.surgeWarning?.index === state.surgeIndex) {
+    if (state.expedition) state.surgeWarning.direction = GATE_DIRECTIONS[deploymentGate(state, state.spawnedEnemies)];
     const startAt = finite(state.surgeWarning.startAt, wave.startAt);
     state.surgeWarning.startsIn = Math.max(0, startAt - state.time);
     if (state.time >= startAt) {
       const deploymentCount = Math.max(0, finite(state.surgeWarning.count));
       state.surgeQueued += deploymentCount;
-      state.activeSurge = { index: state.surgeIndex, label: wave.label, count: deploymentCount, remaining: state.surgeQueued, rate: wave.rate };
+      state.currentFormation = wave.label;
+      state.activeSurge = { index: state.surgeIndex, label: wave.label, count: deploymentCount, remaining: state.surgeQueued, rate: wave.rate,
+        packet: wave.packet, rest: wave.rest, restLeft: 0 };
+      state.surgeSpawnAccumulator = 0;
       state.surgeWarning = null;
       state.surgeIndex += 1;
       emit(state, "surgeStart", { wave: state.surgeIndex, label: wave.label, count: deploymentCount });
@@ -4830,9 +5114,18 @@ function updateSwarmSpawning(state, dt) {
   }
 
   if (state.surgeQueued > 0 && state.spawnedEnemies < state.enemyBudget) {
+    const surge = state.activeSurge;
+    if (surge?.restLeft > 0) {
+      surge.restLeft = Math.max(0, surge.restLeft - dt);
+      return;
+    }
     const rate = state.activeSurge?.rate || 20;
+    // Divide reinforcements into readable bursts while preserving each wave's budget.
+    const paced = state.expedition && !state.signalRun && state.surgeIndex > 2 && state.surgeIndex <= 8 && rate <= 44;
+    const baseCadence = paced ? Math.min(rate, 6 + 2.5 * state.surgeIndex) : rate;
+    const cadence = surge?.packet && state.surgeIndex >= 2 ? baseCadence * (state.signalRun ? 1.26 : 1.53) : baseCadence;
     const pressureCap = getEnemyPressureCap(state);
-    state.surgeSpawnAccumulator = Math.min(12, state.surgeSpawnAccumulator + dt * rate);
+    state.surgeSpawnAccumulator = Math.min(12, state.surgeSpawnAccumulator + dt * cadence);
     let spawnedThisStep = 0;
     while (state.surgeSpawnAccumulator >= 1
       && spawnedThisStep < 5
@@ -4843,6 +5136,10 @@ function updateSwarmSpawning(state, dt) {
       if (!spawnEnemy(state)) break;
       state.surgeQueued -= 1;
       spawnedThisStep += 1;
+      if (surge?.packet && (surge.count - state.surgeQueued) % surge.packet === 0) {
+        surge.restLeft = surge.rest;
+        break;
+      }
     }
     if (state.activeSurge) state.activeSurge.remaining = state.surgeQueued;
     if (state.surgeQueued <= 0 && state.activeSurge) {
@@ -4915,215 +5212,14 @@ function beginBossPattern(state) {
   const patterns = boss.patterns ?? BOSS_PATTERNS;
   const type = patterns[boss.patternIndex % patterns.length];
   boss.patternIndex += 1;
-  const playerAngle = Math.atan2(state.player.y - boss.y, state.player.x - boss.x);
-  const warningScale = boss.stage === 3 ? 0.68 : boss.stage === 2 ? 0.82 : 1;
   let pattern;
-  if (type === "radial") {
-    pattern = { type, phase: "warning", x: boss.x, y: boss.y, angle: playerAngle, radius: 120, width: 12, life: 0.95 * warningScale, maxLife: 0.95 * warningScale, fired: false };
-  } else if (type === "prismLattice" || type === "refractionSweep") {
-    const centerX = clamp(state.player.x + state.player.vx * 0.24, arena.left + 80, arena.right - 80);
-    const centerY = clamp(state.player.y + state.player.vy * 0.24, arena.top + 80, arena.bottom - 80);
-    const range = state.expedition ? 1450 : 980;
-    const beamHalfWidth = 22 + boss.stage * 3;
-    const collisionHalfWidth = beamHalfWidth + state.player.radius;
-    const sweep = type === "refractionSweep";
-    const laneOffsets = sweep ? [-170, 0, 170] : [0, 0];
-    const angles = sweep
-      ? [playerAngle + Math.PI * 0.5, playerAngle + Math.PI * 0.5, playerAngle + Math.PI * 0.5]
-      : [playerAngle, playerAngle + Math.PI * 0.5];
-    const lanes = angles.map((angle, index) => {
-      const offset = laneOffsets[index];
-      const normalX = -Math.sin(angle) * offset;
-      const normalY = Math.cos(angle) * offset;
-      return {
-        index,
-        angle,
-        startX: centerX + normalX - Math.cos(angle) * range,
-        startY: centerY + normalY - Math.sin(angle) * range,
-        endX: centerX + normalX + Math.cos(angle) * range,
-        endY: centerY + normalY + Math.sin(angle) * range,
-        beamHalfWidth,
-        collisionHalfWidth,
-      };
-    });
-    pattern = {
-      type, phase: "warning", x: centerX, y: centerY, angle: playerAngle,
-      radius: 96, width: beamHalfWidth, life: (sweep ? 1.08 : 0.98) * warningScale, maxLife: (sweep ? 1.08 : 0.98) * warningScale,
-      fired: false, hit: false,
-      geometry: {
-        kind: type,
-        centerX,
-        centerY,
-        laneCount: lanes.length,
-        beamHalfWidth,
-        collisionHalfWidth,
-        lanes,
-      },
-    };
-  } else if (type === "sweep") {
-    const startAngle = playerAngle - 0.9;
-    const radius = state.expedition ? 1450 : 980;
-    const beamHalfWidth = 28 + boss.stage * 3;
-    const dual = boss.stage >= 3;
-    pattern = {
-      type, phase: "warning", x: boss.x, y: boss.y, angle: startAngle,
-      startAngle, endAngle: playerAngle + 1.05, radius, width: beamHalfWidth,
-      life: 1.1 * warningScale, maxLife: 1.1 * warningScale,
-      activeLife: Math.max(0.82, 1.32 - boss.stage * 0.14), dual, fired: false, hit: false,
-      geometry: {
-        kind: "sweep",
-        originX: boss.x,
-        originY: boss.y,
-        radius,
-        beamHalfWidth,
-        collisionHalfWidth: beamHalfWidth + state.player.radius,
-        angle: startAngle,
-        primaryEndX: boss.x + Math.cos(startAngle) * radius,
-        primaryEndY: boss.y + Math.sin(startAngle) * radius,
-        secondary: dual,
-        secondaryEndX: boss.x - Math.cos(startAngle) * radius,
-        secondaryEndY: boss.y - Math.sin(startAngle) * radius,
-      },
-    };
-  } else if (type === "solarFlare" || type === "mirrorShards" || type === "archiveEcho") {
-    const centerX = clamp(state.player.x + state.player.vx * 0.3, arena.left + 90, arena.right - 90);
-    const centerY = clamp(state.player.y + state.player.vy * 0.3, arena.top + 90, arena.bottom - 90);
-    const mirror = type === "mirrorShards";
-    const echo = type === "archiveEcho";
-    const count = mirror ? 5 + boss.stage : echo ? 4 + boss.stage : 3 + boss.stage;
-    const targetRadius = echo ? 76 + boss.stage * 5 : 68 + boss.stage * 6;
-    const targets = Array.from({ length: count }, (_, index) => {
-      const orbit = echo
-        ? index * 112
-        : index === 0 ? 0 : 145 + (index % 2) * 78;
-      const angle = echo
-        ? Math.atan2(-state.player.vy || -Math.sin(playerAngle), -state.player.vx || -Math.cos(playerAngle))
-        : playerAngle + index * (TAU / Math.max(1, count - 1));
-      return {
-        x: clamp(centerX + Math.cos(angle) * orbit, arena.left + targetRadius, arena.right - targetRadius),
-        y: clamp(centerY + Math.sin(angle) * orbit, arena.top + targetRadius, arena.bottom - targetRadius),
-        radius: targetRadius,
-        delay: index * (echo ? 0.18 : mirror ? 0.06 : 0.08),
-        hit: false,
-      };
-    });
-    pattern = {
-      type, phase: "warning", x: centerX, y: centerY, angle: playerAngle,
-      radius: targetRadius, width: 6, targets,
-      life: 1.08 * warningScale, maxLife: 1.08 * warningScale, fired: false, hit: false,
-      geometry: {
-        kind: type,
-        centerX,
-        centerY,
-        targetCount: targets.length,
-        targets,
-      },
-    };
-  } else if (type === "bombs") {
-    const targets = [];
-    const count = 4 + boss.stage * 2;
-    for (let index = 0; index < count; index += 1) {
-      const lead = index * 0.12;
-      targets.push({
-        x: clamp(state.player.x + state.player.vx * lead + (state.random() - 0.5) * 210, arena.left + 50, arena.right - 50),
-        y: clamp(state.player.y + state.player.vy * lead + (state.random() - 0.5) * 170, arena.top + 50, arena.bottom - 50),
-        radius: 58 + boss.stage * 5,
-        hit: false,
-      });
-    }
-    pattern = { type, phase: "warning", x: boss.x, y: boss.y, angle: playerAngle, radius: 65, width: 5, targets, life: 1.15 * warningScale, maxLife: 1.15 * warningScale, fired: false };
-  } else if (type === "memorySpiral") {
-    const armCount = 2 + boss.stage;
-    const innerRadius = boss.radius * 0.72;
-    const outerRadius = state.expedition ? 1320 : 880;
-    const beamHalfWidth = 18 + boss.stage * 3;
-    const collisionHalfWidth = beamHalfWidth + state.player.radius;
-    const baseAngle = playerAngle;
-    const rotations = 0.72 + boss.stage * 0.12;
-    const segments = Array.from({ length: armCount }, (_, index) => {
-      const angle = baseAngle + index * TAU / armCount;
-      return {
-        index,
-        angle,
-        startX: boss.x + Math.cos(angle) * innerRadius,
-        startY: boss.y + Math.sin(angle) * innerRadius,
-        endX: boss.x + Math.cos(angle) * outerRadius,
-        endY: boss.y + Math.sin(angle) * outerRadius,
-        collisionHalfWidth,
-      };
-    });
-    pattern = {
-      type, phase: "warning", x: boss.x, y: boss.y, angle: baseAngle,
-      radius: outerRadius, width: beamHalfWidth,
-      life: 1.02 * warningScale, maxLife: 1.02 * warningScale,
-      activeLife: Math.max(1.05, 1.62 - boss.stage * 0.12), fired: false, hit: false,
-      geometry: {
-        kind: "memorySpiral",
-        centerX: boss.x,
-        centerY: boss.y,
-        armCount,
-        innerRadius,
-        outerRadius,
-        beamHalfWidth,
-        collisionHalfWidth,
-        baseAngle,
-        rotations,
-        segments,
-      },
-    };
-  } else if (type === "depthCollapse" || type === "undertow") {
-    const undertow = type === "undertow";
-    const ringCount = 3 + boss.stage;
-    const bandHalfWidth = 17 + boss.stage * 2;
-    const collisionHalfWidth = bandHalfWidth + state.player.radius;
-    const outerRadius = state.expedition ? 940 : 550;
-    const spacing = state.expedition ? 180 : 130;
-    const endRadius = boss.radius * 0.62;
-    const startRadii = Array.from({ length: ringCount }, (_, index) => outerRadius + index * spacing);
-    pattern = {
-      type, phase: "warning", x: boss.x, y: boss.y, angle: 0,
-      radius: outerRadius, width: bandHalfWidth,
-      life: 1.08 * warningScale, maxLife: 1.08 * warningScale,
-      activeLife: Math.max(1.35, (undertow ? 2.35 : 2.05) - boss.stage * 0.13), fired: false,
-      geometry: {
-        kind: type,
-        centerX: boss.x,
-        centerY: boss.y,
-        ringCount,
-        bandHalfWidth,
-        collisionHalfWidth,
-        startRadii,
-        radii: [...startRadii],
-        endRadius,
-        maxTravel: startRadii[startRadii.length - 1] - endRadius,
-        pullStrength: undertow ? 250 + boss.stage * 55 : 0,
-      },
-    };
-  } else if (type === "rings") {
-    const rings = 2 + boss.stage * 2;
-    const bandHalfWidth = 15 + boss.stage * 2;
-    const startRadius = 76;
-    const spacing = state.expedition ? 190 : 150;
-    pattern = {
-      type, phase: "warning", x: boss.x, y: boss.y, angle: 0, radius: startRadius,
-      width: bandHalfWidth, life: 1.05 * warningScale, maxLife: 1.05 * warningScale,
-      rings, fired: false,
-      geometry: {
-        kind: "rings",
-        centerX: boss.x,
-        centerY: boss.y,
-        ringCount: rings,
-        bandHalfWidth,
-        collisionHalfWidth: bandHalfWidth + state.player.radius,
-        startRadius,
-        spacing,
-        maxTravel: state.expedition ? 1250 : 830,
-        radii: Array.from({ length: rings }, (_, index) => startRadius - index * spacing),
-      },
-    };
+  if (type !== "charge" && type !== "multiCharge") {
+    pattern = createRegionalPattern(state, type, arena);
   } else {
     const multi = type === "multiCharge";
     const openingAssist = openingWrongEngineChargeAssist(state);
+    const warning = multi ? 0.92 - (boss.stage - 1) * 0.08
+      : openingAssist ? 1.05 : 0.72 * (boss.stage >= 2 ? 0.82 : 1);
     const direction = normalize(state.player.x - boss.x, state.player.y - boss.y);
     const boundary = rayToEllipseBoundary(activeBossFloor(state), boss.x, boss.y, direction, boss.radius * 0.72);
     pattern = {
@@ -5142,8 +5238,8 @@ function beginBossPattern(state) {
       angle: Math.atan2(direction.y, direction.x),
       radius: boundary.distance,
       width: boss.radius,
-      life: (openingAssist ? multi ? 0.92 : 1.05 : multi ? 0.66 : 0.72) * warningScale,
-      maxLife: (openingAssist ? multi ? 0.92 : 1.05 : multi ? 0.66 : 0.72) * warningScale,
+      life: warning,
+      maxLife: warning,
       activeLife: openingAssist ? multi ? 0.46 : 0.68 : multi ? 0.34 : 0.52,
       openingAssist,
       chargeCount: multi ? 2 + boss.stage : 1,
@@ -5160,7 +5256,10 @@ function beginBossPattern(state) {
   boss.animationState = "windup";
   boss.animationTimer = pattern.maxLife;
   state.telegraphs.push(pattern);
-  emit(state, "bossPatternTelegraph", { pattern: type, duration: pattern.maxLife });
+  pattern.advice ??= type === "multiCharge"
+    ? "돌진마다 방향을 확인하고 옆으로 피하세요."
+    : "돌진선을 비운 뒤 벽에 부딪힌 코어를 공격하세요.";
+  emit(state, "bossPatternTelegraph", { pattern: type, duration: pattern.maxLife, advice: pattern.advice });
 }
 
 function bossParryFrequency(boss) {
@@ -5186,6 +5285,7 @@ function beginBossParryWindow(state, pattern) {
     pattern: pattern.type,
     life: BOSS_PARRY_WINDOW,
     duration: BOSS_PARRY_WINDOW,
+    perfectStart: PERFECT_PARRY,
     progress: 0,
     key: "Shift",
   };
@@ -5202,7 +5302,7 @@ function beginBossParryWindow(state, pattern) {
   return true;
 }
 
-function resolveBossParry(state, success) {
+function resolveBossParry(state, success, escape = false) {
   const boss = state.boss;
   const window = boss.parryWindow;
   if (!window) return false;
@@ -5212,8 +5312,18 @@ function resolveBossParry(state, success) {
   boss.vx = 0;
   boss.vy = 0;
   state.telegraphs.length = 0;
+  if (escape) {
+    state.stats.parryEscapes++;
+    boss.patternCooldown = 1.05;
+    addText(state, "긴급 회피", state.player.x, state.player.y - 75, "#8ef3de", .85);
+    emit(state, "bossParryEscape", { pattern: window.pattern });
+    return true;
+  }
   if (success) {
-    const duration = 1.8;
+    const perfect = window.life <= PERFECT_PARRY + 1e-6;
+    const duration = perfect ? 2.55 : 1.8;
+    if (perfect) grantPerfectParry(state);
+    boss.exposureDuration = duration;
     boss.weakness = Math.max(boss.weakness, duration);
     boss.damageMultiplier = 2;
     boss.patternCooldown = duration + 0.35;
@@ -5224,6 +5334,7 @@ function resolveBossParry(state, success) {
     boss.attackTimer = duration;
     state.enemyProjectiles.length = 0;
     state.stats.bossParries += 1;
+    chargeResonance(state, 40, emit);
     state.flash = Math.max(state.flash, 0.82);
     state.shake = Math.max(state.shake, 22);
     burst(state, state.player.x, state.player.y, "#d8ffff", 38, 410, 0.72, 8);
@@ -5238,8 +5349,8 @@ function resolveBossParry(state, success) {
       color: "#d7ffff",
       width: 18,
     });
-    addText(state, "패링 성공 · 공격 반사", state.player.x, state.player.y - 82, "#e8ffff", 1.25);
-    emit(state, "bossParrySuccess", { pattern: window.pattern, duration, multiplier: 2 });
+    addText(state, perfect ? "정밀 반격 · 대시 회복" : "패링 성공 · 공격 반사", state.player.x, state.player.y - 82, "#e8ffff", 1.25);
+    emit(state, "bossParrySuccess", { pattern: window.pattern, duration, multiplier: 2, perfect });
     return true;
   }
 
@@ -5263,9 +5374,20 @@ function resolveBossParry(state, success) {
 
 function updateBossParryWindow(state, input, dt) {
   const window = state.boss.parryWindow;
-  if (!window) return 1;
-  if (input?.parryPressed) {
+  if (!window) {
+    const p = state.boss.activePattern;
+    // Bind early input to this windup only. Never carry it into another cast.
+    if (input?.parryPressed && p?.phase === "warning" && !p.parryOffered &&
+      BOSS_PARRY_ELIGIBLE.has(p.type) && p.life <= PARRY_BUFFER + 1e-6) p.parryQueued = true;
+    return 1;
+  }
+  if (input?.parryPressed || state.boss.activePattern?.parryQueued) {
     resolveBossParry(state, true);
+    return 1;
+  }
+  if (input?.dashPressed && window.life <= PERFECT_PARRY + 1e-6 &&
+    state.player.dashCooldown <= 0 && state.player.stunTimer <= 0) {
+    resolveBossParry(state, false, true);
     return 1;
   }
   window.life = Math.max(0, window.life - dt);
@@ -5287,17 +5409,13 @@ function fireBossPattern(state, pattern) {
   boss.animationState = "attack";
   boss.animationTimer = boss.attackTimer;
   boss.recoil = pattern.type === "charge" || pattern.type === "multiCharge" ? 1.25 : 1;
-  emit(state, "bossPatternFire", { pattern: pattern.type });
+  emit(state, "bossPatternFire", { pattern: pattern.type, advice: pattern.advice, duration: pattern.activeLife || 0 });
   if (pattern.type === "radial") {
-    const count = 20 + boss.stage * 10;
-    const offset = boss.patternIndex * 0.21;
-    const volleys = boss.stage;
-    for (let volley = 0; volley < volleys; volley += 1) {
-      for (let index = 0; index < count; index += 1) {
-        pushEnemyProjectile(state, boss.x, boss.y, offset + volley * 0.095 + (index / count) * TAU, 225 + boss.stage * 38 + volley * 28, 7 + boss.stage * 3, "bossRadial", 8, 5.2);
-      }
+    const { centerX, centerY, rays } = pattern.geometry;
+    for (const ray of rays) {
+      pushEnemyProjectile(state, centerX, centerY, ray.angle, ray.speed, 7 + boss.stage * 3, "bossRadial", ray.radius, 5.2);
     }
-    burst(state, boss.x, boss.y, "#ff3f60", 26, 260, 0.6, 6);
+    burst(state, centerX, centerY, "#ff3f60", 26, 260, 0.6, 6);
     boss.activePattern = null;
   } else if (pattern.type === "prismLattice" || pattern.type === "refractionSweep") {
     const hitLane = pattern.geometry.lanes.find((lane) => (
@@ -5320,43 +5438,18 @@ function fireBossPattern(state, pattern) {
       burst(state, (lane.startX + lane.endX) * 0.5, (lane.startY + lane.endY) * 0.5, "#8df8ff", 18, 270, 0.52, 6);
     }
     boss.activePattern = null;
-  } else if (pattern.type === "sweep") {
-    pattern.phase = "active";
-    pattern.life = pattern.activeLife;
-    pattern.maxLife = pattern.activeLife;
-    pattern.angle = pattern.startAngle;
-  } else if (pattern.type === "solarFlare" || pattern.type === "mirrorShards" || pattern.type === "archiveEcho") {
+  } else if (pattern.targets) {
     pattern.phase = "active";
     pattern.elapsed = 0;
     pattern.nextTarget = 0;
-    pattern.life = pattern.targets[pattern.targets.length - 1].delay + 0.12;
-    pattern.maxLife = pattern.life;
-  } else if (pattern.type === "bombs") {
-    let anyHit = false;
-    for (const target of pattern.targets) {
-      if (Math.hypot(state.player.x - target.x, state.player.y - target.y) <= target.radius + state.player.radius) {
-        if (damagePlayer(state, 18 + boss.stage * 3, "bossBomb")) anyHit = true;
-      }
-      burst(state, target.x, target.y, "#ff5b55", 12, 240, 0.55, 6);
-    }
-    if (!anyHit) state.stats.bossPatternsDodged += 1;
-    boss.activePattern = null;
-  } else if (pattern.type === "memorySpiral") {
+    pattern.life = pattern.maxLife = pattern.activeLife;
+  } else if (pattern.type === "sweep" || pattern.type === "memorySpiral") {
     pattern.phase = "active";
-    pattern.life = pattern.activeLife;
-    pattern.maxLife = pattern.activeLife;
-    pattern.hit = false;
-  } else if (pattern.type === "depthCollapse" || pattern.type === "undertow") {
+    pattern.life = pattern.maxLife = pattern.activeLife;
+    pattern.angle = pattern.startAngle ?? pattern.geometry.baseAngle;
+  } else if (pattern.type === "rings" || pattern.type === "depthCollapse" || pattern.type === "undertow") {
     pattern.phase = "active";
-    pattern.life = pattern.activeLife;
-    pattern.maxLife = pattern.activeLife;
-    pattern.hitRings = new Set();
-  } else if (pattern.type === "rings") {
-    pattern.phase = "active";
-    pattern.life = Math.max(1.42, 2.38 - boss.stage * 0.28);
-    pattern.maxLife = pattern.life;
-    pattern.startRadius = pattern.geometry.startRadius;
-    pattern.radius = pattern.geometry.startRadius;
+    pattern.life = pattern.maxLife = pattern.activeLife;
     pattern.hitRings = new Set();
   } else if (pattern.type === "charge" || pattern.type === "multiCharge") {
     pattern.phase = "active";
@@ -5393,7 +5486,7 @@ function queueNextMultiCharge(state, pattern) {
   pattern.radius = boundary.distance;
   pattern.width = boss.radius;
   const openingAssist = openingWrongEngineChargeAssist(state);
-  pattern.life = openingAssist ? 0.46 : 0.32;
+  pattern.life = openingAssist ? 0.77 : 0.65;
   pattern.maxLife = pattern.life;
   pattern.activeLife = openingAssist ? 0.46 : 0.34;
   pattern.openingAssist = openingAssist;
@@ -5451,7 +5544,7 @@ function exposeBossCore(state, pattern) {
     color: "#ffe06b",
     width: groggy ? 13 : 9,
   });
-  addText(state, groggy ? "벽 충돌 · 그로기 ×2.5" : "CORE EXPOSED ×2", boss.x, boss.y - 92, "#ffe371", 1.3);
+  addText(state, groggy ? "벽 충돌 · 그로기 ×2.5" : "벽 충돌 · 코어 노출 ×2", boss.x, boss.y - 92, "#ffe371", 1.3);
   if (groggy) {
     emit(state, "bossGroggy", {
       duration,
@@ -5465,13 +5558,32 @@ function exposeBossCore(state, pattern) {
   emit(state, "bossWeakness", { duration, multiplier, reason: groggy ? "wallImpact" : "coreExposure" });
 }
 
+function terminalBossEvent(state, type, payload) {
+  const {player, boss} = state;
+  if (type === 'bossParrySuccess' && payload.terminal) {
+    state.stats.bossParries++;
+    if (payload.perfect) grantPerfectParry(state);
+    addText(state, payload.perfect ? '정밀 반사 · 대시 회복' : payload.order+'차 반사',
+      player.x, player.y-81, payload.perfect ? '#ffe277' : '#8ffff3', .82);
+  } else if (type === 'helioEvade') {
+    state.stats.perfectDodges++;
+    addText(state,'정밀 회피',player.x,player.y-80,'#93fff5',.8);
+  } else if (type === 'helioOpening') {
+    boss.animationState = 'stagger';
+    boss.attackTimer = boss.animationTimer = payload.duration;
+    if (payload.linked) addText(state,'중계 방전 · 기술 −1.5초',player.x,player.y-85,'#a3ffe1',1.05);
+  }
+  emit(state,type,payload);
+}
+
 function updateBossPattern(state, dt) {
   const boss = state.boss;
   if (boss.activePattern?.terminal) {
-    stepTerminalBossPattern(state, dt, (amount, source) => damagePlayer(state, amount, source), (type, payload) => emit(state, type, payload));
+    stepTerminalBossPattern(state, dt, (amount, source) => damagePlayer(state, amount, source), (type, payload) => terminalBossEvent(state,type,payload));
     return;
   }
-  let pattern = boss.activePattern;
+  recordArchivePath(state);
+  const pattern = boss.activePattern;
   if (!pattern) {
     boss.patternCooldown -= dt;
     if (boss.patternCooldown <= 0) beginBossPattern(state);
@@ -5480,48 +5592,44 @@ function updateBossPattern(state, dt) {
   if (pattern.phase === "parry") return;
   pattern.life -= dt;
   if (pattern.phase === "warning") {
-    if (pattern.life <= 0) fireBossPattern(state, pattern);
-    return;
+    if (pattern.life > 1e-8) return;
+    fireBossPattern(state, pattern);
+    if (!boss.activePattern) {
+      // Instant shots and lattice beams need the same recovery beat as
+      // sustained attacks. Previously they started a fresh warning at once.
+      boss.patternCooldown = Math.max(0.65, 1.64 - boss.stage * 0.27);
+      return;
+    }
+    if (pattern.phase !== "active" || !pattern.lockOrigin) return;
+    // Resolve the advertised first frame, including the first detonation
+    // and unrotated spiral, before advancing the attack on the next tick.
+    dt = 0;
   }
-  if (pattern.type === "solarFlare" || pattern.type === "mirrorShards" || pattern.type === "archiveEcho") {
+  if (pattern.targets) {
     pattern.elapsed += dt;
     while (pattern.nextTarget < pattern.targets.length
-      && pattern.targets[pattern.nextTarget].delay <= pattern.elapsed) {
-      const target = pattern.targets[pattern.nextTarget];
+      && pattern.targets[pattern.nextTarget].delay <= pattern.elapsed + 1e-8) {
+      const target = pattern.targets[pattern.nextTarget++];
       target.detonated = true;
       if (Math.hypot(state.player.x - target.x, state.player.y - target.y) <= target.radius + state.player.radius) {
-        const source = pattern.type === "mirrorShards"
-          ? "bossMirrorShards"
-          : pattern.type === "archiveEcho" ? "bossArchiveEcho" : "bossSolarFlare";
-        if (damagePlayer(state, 24 + boss.stage * 5, source)) {
+        const bomb = pattern.type === "bombs";
+        const source = bomb ? "bossBomb" : pattern.type === "mirrorShards"
+          ? "bossMirrorShards" : pattern.type === "archiveEcho" ? "bossArchiveEcho" : "bossSolarFlare";
+        if (damagePlayer(state, bomb ? 18 + boss.stage * 3 : 24 + boss.stage * 5, source)) {
           target.hit = true;
           pattern.hit = true;
           state.stats.bossPatternsHit += 1;
         }
       }
-      burst(state, target.x, target.y, "#ffd86a", 18, 280, 0.58, 7);
-      pattern.nextTarget += 1;
+      burst(state, target.x, target.y, pattern.type === "bombs" ? "#ff5b55" : "#ffd86a", 16, 265, 0.55, 6);
     }
     if (pattern.life <= 0) {
       if (!pattern.hit) state.stats.bossPatternsDodged += 1;
       boss.activePattern = null;
     }
   } else if (pattern.type === "memorySpiral") {
-    const progress = clamp(1 - pattern.life / pattern.maxLife, 0, 1);
     const geometry = pattern.geometry;
-    geometry.centerX = boss.x;
-    geometry.centerY = boss.y;
-    pattern.x = boss.x;
-    pattern.y = boss.y;
-    pattern.angle = geometry.baseAngle + progress * TAU * geometry.rotations;
-    for (const segment of geometry.segments) {
-      const angle = pattern.angle + segment.index * TAU / geometry.armCount;
-      segment.angle = angle;
-      segment.startX = boss.x + Math.cos(angle) * geometry.innerRadius;
-      segment.startY = boss.y + Math.sin(angle) * geometry.innerRadius;
-      segment.endX = boss.x + Math.cos(angle) * geometry.outerRadius;
-      segment.endY = boss.y + Math.sin(angle) * geometry.outerRadius;
-    }
+    pattern.angle = positionSpiral(geometry, clamp(1 - pattern.life / pattern.maxLife, 0, 1));
     if (!pattern.hit && geometry.segments.some((segment) => (
       pointLineDistance(
         state.player.x,
@@ -5541,31 +5649,37 @@ function updateBossPattern(state, dt) {
       if (!pattern.hit) state.stats.bossPatternsDodged += 1;
       boss.activePattern = null;
     }
-  } else if (pattern.type === "depthCollapse" || pattern.type === "undertow") {
+  } else if (pattern.hitRings) {
     const progress = clamp(1 - pattern.life / pattern.maxLife, 0, 1);
-    const geometry = pattern.geometry;
-    geometry.centerX = boss.x;
-    geometry.centerY = boss.y;
-    pattern.x = boss.x;
-    pattern.y = boss.y;
-    const playerDistance = Math.hypot(state.player.x - boss.x, state.player.y - boss.y);
-    if (pattern.type === "undertow" && playerDistance > boss.radius * 0.75) {
-      const pull = normalize(boss.x - state.player.x, boss.y - state.player.y);
-      const pullStrength = finite(geometry.pullStrength, 300) * (0.35 + progress * 0.65);
-      state.player.x += pull.x * pullStrength * dt;
-      state.player.y += pull.y * pullStrength * dt;
-      clampPlayerToFloor(state.player, state.expedition);
+    const { player } = state;
+    const ring = pattern.geometry;
+    const dx = ring.centerX - player.x, dy = ring.centerY - player.y;
+    const gap = isRingGap(ring, player.x, player.y);
+    let distance = Math.hypot(dx, dy);
+    if (ring.pullStrength && !gap && player.dashTimer <= 0) {
+      // Undertow must not drag a player through the contact damage radius.
+      const clearance = Math.max(0, distance - boss.radius - player.radius - 42);
+      const travel = Math.min(clearance, ring.pullStrength * (0.4 + progress * 0.6) * dt);
+      if (travel > 0) {
+        player.x += dx * travel / distance;
+        player.y += dy * travel / distance;
+        distance = Math.hypot(ring.centerX - player.x, ring.centerY - player.y);
+      }
     }
-    for (let ring = 0; ring < geometry.ringCount; ring += 1) {
-      const radius = geometry.startRadii[ring]
-        + (geometry.endRadius - geometry.startRadii[ring]) * progress;
-      geometry.radii[ring] = radius;
-      if (pattern.hitRings.has(ring)) continue;
-      if (Math.abs(playerDistance - radius) <= geometry.collisionHalfWidth) {
-        if (damagePlayer(state, 18 + boss.stage * 4, pattern.type === "undertow" ? "bossUndertow" : "bossDepthCollapse")) {
-          pattern.hitRings.add(ring);
-          state.stats.bossPatternsHit += 1;
-        }
+    const expanding = pattern.type === "rings";
+    const travel = ring.maxTravel * progress * (expanding ? 1 : -1);
+    pattern.radius = Math.max(0, ring.startRadius + travel);
+    for (let index = 0; index < ring.ringCount; index++) {
+      const radius = ring.startRadii[index] + travel;
+      // Keep equal spacing during collapse instead of overlapping all
+      // circles at the core. Hidden or spent rings cannot inflict damage.
+      const visible = radius >= (expanding ? ring.startRadius : ring.endRadius);
+      ring.radii[index] = visible ? radius : -1;
+      if (!visible || gap || pattern.hitRings.has(index) || Math.abs(distance - radius) > ring.collisionHalfWidth) continue;
+      const source = expanding ? "bossRing" : pattern.type === "undertow" ? "bossUndertow" : "bossDepthCollapse";
+      if (damagePlayer(state, expanding ? 15 + boss.stage * 3 : 18 + boss.stage * 4, source)) {
+        pattern.hitRings.add(index);
+        state.stats.bossPatternsHit += 1;
       }
     }
     if (pattern.life <= 0) {
@@ -5573,7 +5687,7 @@ function updateBossPattern(state, dt) {
       boss.activePattern = null;
     }
   } else if (pattern.type === "sweep") {
-    const progress = 1 - pattern.life / pattern.maxLife;
+    const progress = clamp(1 - pattern.life / pattern.maxLife, 0, 1);
     pattern.angle = pattern.startAngle + (pattern.endAngle - pattern.startAngle) * progress;
     const endX = boss.x + Math.cos(pattern.angle) * pattern.radius;
     const endY = boss.y + Math.sin(pattern.angle) * pattern.radius;
@@ -5589,32 +5703,13 @@ function updateBossPattern(state, dt) {
     pattern.geometry.secondaryEndY = oppositeY;
     const hitSecondary = pattern.dual && pointLineDistance(state.player.x, state.player.y, boss.x, boss.y, oppositeX, oppositeY) <= pattern.geometry.collisionHalfWidth;
     if (!pattern.hit && (hitPrimary || hitSecondary)) {
-      if (damagePlayer(state, 24 + boss.stage * 4, "bossSweep")) pattern.hit = true;
-    }
-    if (pattern.life <= 0) {
-      if (!pattern.hit) state.stats.bossPatternsDodged += 1;
-      boss.activePattern = null;
-    }
-  } else if (pattern.type === "rings") {
-    const progress = 1 - pattern.life / pattern.maxLife;
-    const maxRadius = pattern.geometry.maxTravel;
-    const spacing = pattern.geometry.spacing;
-    pattern.geometry.centerX = boss.x;
-    pattern.geometry.centerY = boss.y;
-    pattern.x = boss.x;
-    pattern.y = boss.y;
-    pattern.radius = pattern.startRadius + progress * maxRadius;
-    for (let ring = 0; ring < pattern.rings; ring += 1) {
-      const ringRadius = pattern.radius - ring * spacing;
-      pattern.geometry.radii[ring] = ringRadius;
-      if (ringRadius < 0 || pattern.hitRings.has(ring)) continue;
-      const distance = Math.hypot(state.player.x - boss.x, state.player.y - boss.y);
-      if (Math.abs(distance - ringRadius) < pattern.geometry.collisionHalfWidth) {
-        if (damagePlayer(state, 15 + boss.stage * 3, "bossRing")) pattern.hitRings.add(ring);
+      if (damagePlayer(state, 24 + boss.stage * 4, "bossSweep")) {
+        pattern.hit = true;
+        state.stats.bossPatternsHit += 1;
       }
     }
     if (pattern.life <= 0) {
-      if (pattern.hitRings.size === 0) state.stats.bossPatternsDodged += 1;
+      if (!pattern.hit) state.stats.bossPatternsDodged += 1;
       boss.activePattern = null;
     }
   } else if (pattern.type === "charge" || pattern.type === "multiCharge") {
@@ -5698,6 +5793,7 @@ function startBossBombSequence(state, tier) {
     progress: 0,
     bombs,
   };
+  boss.rageWarning = null;
   boss.siren = {
     active: true,
     tier: tier + 1,
@@ -5820,6 +5916,7 @@ function completeBossBombSequence(state, sequence) {
   boss.bombArmorTimer = 0;
   boss.bombArmorDuration = 0;
   boss.weakness = Math.max(boss.weakness, duration);
+  boss.exposureDuration = boss.weakness;
   boss.damageMultiplier = 2;
   boss.patternCooldown = duration + 0.4;
   boss.hitStun = Math.max(boss.hitStun, duration);
@@ -5853,8 +5950,11 @@ function updateBossBombSequence(state, input, dt) {
     && boss.transformTimer <= 0
     && boss.bombSequenceTier < BOSS_BOMB_THRESHOLDS.length) {
     const hpRatio = boss.maxHp > 0 ? boss.hp / boss.maxHp : 0;
-    const tier = boss.bombSequenceTier;
-    if (hpRatio <= BOSS_BOMB_THRESHOLDS[tier]) {
+    const outerTier = OUTER_DEFUSAL[state.regionId];
+    const tier = outerTier ?? boss.bombSequenceTier;
+    const due = outerTier == null ? hpRatio <= BOSS_BOMB_THRESHOLDS[tier]
+      : !boss.bombSequenceTier && hpRatio <= .46 && !boss.activePattern && !boss.rageWarning && !boss.weakness;
+    if (due) {
       startBossBombSequence(state, tier);
       sequence = boss.bombSequence;
     }
@@ -5946,6 +6046,67 @@ function updateBossBombSequence(state, input, dt) {
   return true;
 }
 
+// Rage is a separate beat. Its origin and exit stay locked until release.
+// Never steal a punish window or stack this volley on another telegraph.
+function updateBossRage(state, input, dt) {
+  const { boss, player } = state;
+  if (!boss.rageWarning) {
+    boss.rageBurstCooldown -= dt;
+    if (boss.stage < 2 || boss.rageBurstCooldown > 0 || boss.activePattern || boss.dead ||
+      boss.weakness > 0 || boss.groggy > 0 || boss.rageAfterPattern === boss.patternIndex) return false;
+    boss.rageWarning = planRage(boss, player, activeArena(state));
+    boss.attackState = "rageWarning";
+    boss.attackTimer = boss.animationTimer = boss.rageWarning.duration;
+    boss.animationState = "windup";
+    emit(state, "bossRageWarning", { ...boss.rageWarning, stage: boss.stage });
+    return true;
+  }
+  const w = boss.rageWarning;
+  if (input?.parryPressed && w.life <= w.parryStart + PARRY_BUFFER && player.stunTimer <= 0) w.queued = true;
+  const counter = w.queued && w.life <= w.parryStart + 1e-6;
+  const perfect = w.life <= w.perfectStart + 1e-6;
+  w.life -= dt;
+  if (!counter && w.life > 1e-6) return true;
+
+  boss.rageWarning = null;
+  boss.rageVolley++;
+  boss.rageAfterPattern = boss.patternIndex;
+  boss.rageBurstCooldown = boss.stage === 3 ? 3.1 : 4.7;
+  if (counter) {
+    const duration = perfect ? 2.1 : 1.15;
+    boss.weakness = boss.exposureDuration = duration;
+    boss.damageMultiplier = 2;
+    boss.patternCooldown = duration + 0.35;
+    boss.attackState = "parried";
+    boss.animationState = "stagger";
+    boss.attackTimer = boss.animationTimer = duration;
+    state.stats.rageCounters++;
+    state.stats.bossParries++;
+    if (perfect) grantPerfectParry(state);
+    chargeResonance(state, perfect ? 32 : 18, emit);
+    burst(state, boss.x, boss.y, "#81faff", 32, 370, .64, 7);
+    state.shake = Math.max(state.shake, perfect ? 18 : 9);
+    addText(state, perfect ? "정밀 반격 · 대시 회복" : "분노 차단", player.x, player.y - 82, "#afffff", .95);
+    emit(state, "bossRageCounter", { perfect, x: boss.x, y: boss.y, playerX: player.x, playerY: player.y, duration });
+  } else {
+    const angles = rageAngles(w);
+    for (const angle of angles) {
+      pushEnemyProjectile(state, w.x, w.y, angle, 310 + boss.stage * 44, 10 + boss.stage * 3, "bossRage", 8, 4.2);
+    }
+    boss.patternCooldown = .8;
+    boss.animationState = boss.attackState = "attack";
+    boss.animationTimer = boss.attackTimer = .35;
+    state.shake = Math.max(state.shake, 9);
+    emit(state, "bossRageBurst", { stage: boss.stage, count: angles.length });
+  }
+  return true;
+}
+
+function grantPerfectParry(state) {
+  state.player.dashCooldown = 0;
+  state.stats.perfectParries++;
+}
+
 function updateBoss(state, dt, input, mechanicDt = dt) {
   const boss = state.boss;
   if (TERMINAL_COMBAT_CONFIGS[state.regionId]) recordTerminalBossHistory(state, dt);
@@ -5957,6 +6118,10 @@ function updateBoss(state, dt, input, mechanicDt = dt) {
   boss.contactCooldown = Math.max(0, boss.contactCooldown - dt);
   boss.orbitHitCooldown = Math.max(0, boss.orbitHitCooldown - dt);
   boss.weakness = Math.max(0, boss.weakness - dt);
+  if (!boss.weakness) {
+    boss.breach = false;
+    boss.helioOpening = null;
+  }
   boss.groggy = Math.max(0, boss.groggy - dt);
   boss.bombArmorTimer = Math.max(0, boss.bombArmorTimer - dt);
   boss.phaseFlash = Math.max(0, boss.phaseFlash - dt * 0.72);
@@ -5987,7 +6152,7 @@ function updateBoss(state, dt, input, mechanicDt = dt) {
   }
   const charging = (boss.activePattern?.type === "charge" || boss.activePattern?.type === "multiCharge")
     && boss.activePattern?.phase === "active";
-  const warning = boss.activePattern?.phase === "warning";
+  const warning = boss.activePattern?.phase === "warning" || (boss.activePattern?.lockOrigin && !charging) || boss.rageWarning;
   if (!charging && !warning && !boss.activePattern?.terminal && boss.weakness <= 0 && boss.transformTimer <= 0) {
     const arena = activeArena(state);
     const desiredX = (state.expedition ? WORLD_WIDTH : GAME_WIDTH) * 0.76
@@ -6009,7 +6174,16 @@ function updateBoss(state, dt, input, mechanicDt = dt) {
     const direction = normalize(state.player.x - boss.x, state.player.y - boss.y, Math.cos(boss.angle), Math.sin(boss.angle));
     const swordEquipped = state.player.mainWeaponId === "beam-sword";
     const separation = boss.radius + state.player.radius + 10;
-    if (swordEquipped) {
+    if (!swordEquipped && state.resonance.dodgeWindow > 0 && state.player.invulnerability > 0) {
+      // A short dash cannot traverse the full boss diameter. Catch the
+      // edge on a perfect dodge, then give the player time to disengage.
+      perfectDodge(state, emit, addText);
+      state.player.x = boss.x + direction.x * separation;
+      state.player.y = boss.y + direction.y * separation;
+      state.player.dashTimer = 0;
+      clampPlayerToFloor(state.player, state.expedition);
+      boss.contactCooldown = .55;
+    } else if (swordEquipped) {
       state.player.x = boss.x + direction.x * separation;
       state.player.y = boss.y + direction.y * separation;
       state.player.vx = direction.x * 74;
@@ -6038,18 +6212,14 @@ function updateBoss(state, dt, input, mechanicDt = dt) {
     }
   }
   if (boss.transformTimer <= 0) {
-    boss.rageBurstCooldown -= dt;
-    if (boss.stage >= 2 && boss.rageBurstCooldown <= 0 && !boss.activePattern) {
-      const count = boss.stage === 3 ? 20 : 12;
-      const offset = state.phaseTime * 0.65;
-      for (let index = 0; index < count; index += 1) {
-        pushEnemyProjectile(state, boss.x, boss.y, offset + (index / count) * TAU, 310 + boss.stage * 44, 10 + boss.stage * 3, "bossRage", 8, 4.2);
-      }
-      boss.rageBurstCooldown = boss.stage === 3 ? 3.1 : 4.7;
-      state.shake = Math.max(state.shake, 9);
-      emit(state, "bossRageBurst", { stage: boss.stage, count });
+    const previous = boss.weakness;
+    if (input?.parryPressed && boss.activePattern?.helio) pressHelioParry(state);
+    if (!updateBossRage(state, input, dt)) updateBossPattern(state, dt);
+    if (boss.weakness > previous) {
+      boss.exposureDuration = boss.weakness;
+      boss.damageMultiplier = (boss.groggy > 0 ? boss.groggyMultiplier : 2)
+        * (boss.bombArmorTimer > 0 ? boss.bombArmorDamageMultiplier : 1);
     }
-    updateBossPattern(state, dt);
   }
   const speed = Math.hypot(boss.vx, boss.vy);
   boss.moveBlend += (Math.min(1, speed / 520) - boss.moveBlend) * (1 - Math.exp(-dt * 8));
@@ -6128,15 +6298,19 @@ export function stepSwarm(state, input, dt) {
     state.phase = "defeat";
     state.status = "defeat";
     state.player.dead = true;
+    state.stats.defeatSource = "timeout";
     emit(state, "loss", { reason: "timeout", kills: state.stats.kills });
     return state;
   }
 
   const terrainPlayerX = state.player.x, terrainPlayerY = state.player.y;
   updatePlayer(state, input, worldDelta);
-  if (state.expedition?.mission && state.phase === 'swarm') {
+  if (state.expedition?.mission && state.phase === 'swarm' && !midBossActive(state)) {
     const mission = state.expedition.mission;
     stepTerminalObjective(state, worldDelta, (amount, source) => damagePlayer(state, amount, source));
+    if (state.player.dead) return state;
+    for (const event of mission.signals) resolveMissionSignal(state,event);
+    mission.signals.length = 0;
     for (const text of mission.milestones.splice(0)) {
       gainXp(state, state.player.nextXp * 2.2);
       emit(state, 'objectiveCheckpoint', { text });
@@ -6144,6 +6318,7 @@ export function stepSwarm(state, input, dt) {
       state.player.hp = Math.min(state.player.maxHp, state.player.hp + state.player.maxHp * .08);
     }
     if (mission.failed) {
+      state.stats.defeatSource = 'ark-destroyed';
       state.status = 'defeat'; state.phase = 'defeat';
       emit(state, 'loss', { reason: 'ark-destroyed', kills: state.stats.kills });
       return state;
@@ -6153,6 +6328,11 @@ export function stepSwarm(state, input, dt) {
   updateManualAbilities(state, input, worldDelta);
   constrainTerrainActor(state, state.player, terrainPlayerX, terrainPlayerY);
   updateOverdrive(state, worldDelta);
+  // Center the support blast on the real landing point after obstacles
+  // constrain movement. A held dash cannot replay a spent pulse.
+  if (state.resonance.pulsePending && state.player.dashTimer <= 0) {
+    releaseYunaPulse(state, damageArea, emit, addText);
+  }
   updateAutoWeapons(state, worldDelta);
   updateAllies(state, worldDelta);
 
@@ -6164,6 +6344,7 @@ export function stepSwarm(state, input, dt) {
     updateSupportSkills(state, worldDelta);
     updateProjectiles(state, worldDelta);
     updateEnemyProjectiles(state, worldDelta);
+    stepTerrainInteractions(state, worldDelta, damageEnemy, emit);
     updatePickups(state, worldDelta);
     updateHealingKits(state, worldDelta);
     updateSwarmSpawning(state, worldDelta);
@@ -6291,7 +6472,7 @@ export function getSwarmHud(state) {
       rank: unlock.unlocked ? 1 : 0,
       upgradeRank: unlock.grade,
       base: true,
-      cooldown: Math.max(0, entry.cooldown),
+      cooldown: Math.max(0, entry.cooldown) - Math.min(noxChargeTime(state), Math.max(0, entry.cooldown) / 2),
       maxCooldown,
       cooldownMax: maxCooldown,
       ready: unlock.unlocked && entry.cooldown <= 0.05,
@@ -6299,6 +6480,8 @@ export function getSwarmHud(state) {
       maxRank: 3,
       manual: true,
       ultimate: definition.key === "R",
+      amplified: definition.id === "tidalTow" && unlock.unlocked && entry.cooldown <= 0
+        && sonarTarget(state, activeArena(state)).amplified,
       key: definition.key,
       locked: !unlock.unlocked,
       requiredGrade: unlock.requiredGrade,
@@ -6346,6 +6529,7 @@ export function getSwarmHud(state) {
         enemyId: state.expedition.midBoss.enemyId,
       } : null,
     } : null,
+    field: fieldReadout(state),
     enemiesRemaining: remaining,
     remainingEnemies: remaining,
     totalEnemies: state.enemyBudget,
@@ -6362,6 +6546,8 @@ export function getSwarmHud(state) {
       nextWave: state.surgeIndex < SURGE_WAVES.length ? state.surgeIndex + 1 : null,
     },
     openingProtection: getOpeningProtection(state),
+    resonance: resonanceHud(state),
+    relay: { ...state.relay },
     kills: state.stats.kills,
     level: player.level,
     xp: player.xp,
@@ -6374,6 +6560,10 @@ export function getSwarmHud(state) {
       tagCooldownMax: player.tagCooldownMax,
       tagReady: Boolean(player.reserveCharacterId) && !player.dead && player.stunTimer <= 0 && player.tagCooldown <= 0,
       mainWeaponId: player.mainWeaponId,
+      yunaEcho: player.yunaEcho,
+      yunaEchoMax: player.yunaEchoMax,
+      yunaShield: player.yunaShield,
+      yunaShieldTimer: player.yunaShieldTimer,
       hp: player.hp,
       maxHp: player.maxHp,
       shield: player.shield,
@@ -6384,7 +6574,7 @@ export function getSwarmHud(state) {
       aegisWardDuration: player.aegisWardDuration,
       aegisWardDamageReduction: player.aegisWardDamageReduction,
       statusImmune: player.aegisWardTimer > 0,
-      dashCooldown: player.dashCooldown,
+      dashCooldown: resonanceCooldown(state.resonance, "vesper", player.dashCooldown),
       dashMax: player.dashMax,
       dashInvulnerability: player.dashInvulnerability + state.build.skills.dash * 0.05,
       invulnerability: player.invulnerability,
@@ -6405,6 +6595,8 @@ export function getSwarmHud(state) {
       maxHp: state.boss.maxHp,
       stage: state.boss.stage,
       pattern: state.boss.activePattern?.type ?? null,
+      cue: bossCue(state.boss, player),
+      relayCharges: state.boss.relayCharges,
       terminalAdvice: state.boss.activePattern?.terminal ? state.boss.activePattern.advice : null,
       weakness: state.boss.weakness,
       groggy: state.boss.groggy,

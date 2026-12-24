@@ -1,3 +1,6 @@
+import { YunaWelcome, YUNA_KIT } from './ui/campaign/YunaWelcome.jsx';
+import { LastEcho } from './operations/LastEcho.jsx';
+import { HorizonWordmark } from './ui/HorizonWordmark.jsx';
 import { resolveSortieRoster } from './game/content/sortieFormation.js';
 import { getRegionalTerrain } from './game/content/regionalTerrain.js';
 import { NpcPortraitImage } from './ui/portrait/NpcPortraitImage.jsx';
@@ -5,9 +8,12 @@ import { OperativePortraitImage } from './ui/portrait/InteractivePortrait.jsx';
 import { StorySceneScreen, StoryArchiveScreen } from './ui/campaign/StoryScreens.jsx';
 import { STORY_ART, STORY_EPISODES, isStoryAvailable } from './game/content/storyEpisodes.js';
 import { ExpeditionCombatDock } from './ui/combat/ExpeditionCombatDock.jsx';
+import { GuardianCue, FieldCue } from './ui/combat/FieldCue.jsx';
+import { BossCue } from './ui/combat/BossCue.jsx';
 import { TerminalMissionReadout } from './ui/combat/TerminalMissionReadout.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  CaretDoubleRight, GameController, Waveform, X,
   ArrowCounterClockwise,
   ArrowLeft,
   ArrowRight,
@@ -67,6 +73,7 @@ import { resolveCharacterDialogueLine } from "./game/content/characterDialogue.j
 import { getFlightPlans } from "./game/content/flightOperations.js";
 import { getDefenseStage, getDefenseStages } from "./defense/content.js";
 import {
+  recordEchoVictory,
   canLaunchRegion,
   canLaunchDefenseStage,
   consumeCampaignPostVictoryStep,
@@ -135,7 +142,7 @@ const BASE_NPC_DOM_ASSET_KEYS = Object.freeze([
   "nightjarPilot",
   "rheaControlOfficer",
 ]);
-const REGION_MAP_DOM_ASSET_KEYS = Object.freeze(["airshipRegionMap", "innerNetworkRegionMap", "outerFrontierRegionMap", "player", "mikaPortrait", "vesperPortrait", "noxPortrait"]);
+const REGION_MAP_DOM_ASSET_KEYS = Object.freeze(["airshipRegionMap", "innerNetworkRegionMap", "outerFrontierRegionMap", "player", "mikaPortrait", "vesperPortrait", "noxPortrait", "yunaPortrait"]);
 const GUIDE_DOM_ASSET_KEYS = Object.freeze([
   "rheaControlOfficer",
   "tutorialEmpPulse",
@@ -154,11 +161,12 @@ function characterPortraitAssetKey(characterId) {
   if (characterId === "mika") return "mikaPortrait";
   if (characterId === "vesper") return "vesperPortrait";
   if (characterId === "nox") return "noxPortrait";
+  if (characterId === "yuna") return "yunaPortrait";
   return "player";
 }
 
 function baseSurfaceAssetKeys(characterId) {
-  return ["havenLobby", characterPortraitAssetKey(characterId), ...BASE_NPC_DOM_ASSET_KEYS];
+  return ["dawn", characterPortraitAssetKey(characterId), ...BASE_NPC_DOM_ASSET_KEYS];
 }
 
 const BASE_BONUS_LABELS = Object.freeze({
@@ -277,8 +285,8 @@ const REWARD_COPY = Object.freeze({
   titanEdge: "검신이 일정 시간 거대해지며 주변 전장을 한 번에 휩씁니다.",
   flashRend: "조준 방향으로 빠르게 돌진해 긴 경로의 적을 베어냅니다.",
   bladeStorm: "주변을 여러 차례 회전 베기해 포위한 적을 밀어냅니다.",
-  damage: "모든 무기와 동료가 주는 피해가 25% 증가합니다.",
-  fireRate: "전체 무기의 공격 주기가 19% 빨라집니다.",
+  damage: "모든 무기와 동료의 기본 피해가 등급마다 25%씩 증가합니다.",
+  fireRate: "연사 속도 +19%. 한계에 도달하면 초과 속도의 일부가 피해로 바뀝니다.",
   multishot: "기본 펄스 사격에 추가 투사체 한 발을 결합합니다.",
   shield: "피격 후 다시 충전되는 내구도 40의 보호막을 얻습니다.",
   dash: "대시 재사용 시간이 줄고 무적 시간이 길어집니다.",
@@ -364,75 +372,75 @@ function triggerTouchFeedback(pattern = 12, enabled = true) {
   navigator.vibrate(pattern);
 }
 
-function IntroScreen({ assets, assetError, onStart, musicPlaying, onToggleMusic, onOpenSettings }) {
+function IntroScreen({ assets, assetError, onStart, onEcho, musicPlaying, onToggleMusic, onOpenSettings }) {
+  const [manual, setManual] = useState(false);
+  const manualRef = useRef(null);
+  const root = useRef(null);
+  useDialogFocusTrap(manualRef, manual);
+  useEffect(() => {
+    const handleTitleKey = event => {
+      if (event.repeat || event.defaultPrevented || root.current?.inert) return;
+      if (manual && event.key === "Escape") setManual(false);
+      if (!manual && event.key === "Enter" && event.target === document.body) onStart();
+    };
+    window.addEventListener("keydown", handleTitleKey);
+    return () => window.removeEventListener("keydown", handleTitleKey);
+  }, [manual, onStart]);
   return (
-    <main className="overload-intro intro-cinematic">
-      {assets?.intro && (
-        <img
-          className="intro-key-art"
-          src={assets.intro.src}
-          alt="끊어진 고가선 너머 소버린의 하얀 성채를 바라보는 이지스"
-          fetchPriority="high"
-          decoding="async"
-          draggable="false"
-        />
-      )}
+    <main className="horizon-title" ref={root}>
+      <img className="intro-key-art" src={assets?.intro.src} alt="무너진 궤도 아래 새벽의 도시를 지키는 이지스" fetchPriority="high" draggable="false" />
+      <div className="dawn-haze" aria-hidden="true" />
+      <div className="ember-field" aria-hidden="true">
+        {Array.from({length: 24}, (_, i) => <i key={i} style={{ left: (i * 17.7) % 85 + "%", bottom: (i * 13) % 48 + "%", animationDelay: -(i * 2.7 % 11) + "s", animationDuration: 5 + i % 7 + "s" }} />)}
+      </div>
+      <div className="title-system">
+        <span className="haven-mark"><ShieldChevron weight="duotone"/> HAVEN <i/> 09</span>
+        <nav aria-label="시작 화면 도구">
+          <button type="button" className="intro-music-toggle" onClick={onToggleMusic} title={musicPlaying ? "타이틀 음악 끄기" : "타이틀 음악 재생"} aria-label={musicPlaying ? "타이틀 음악 끄기" : "타이틀 음악 재생"} aria-pressed={musicPlaying}>
+            {musicPlaying ? <SpeakerHigh weight="fill"/> : <SpeakerSlash weight="bold"/>}
+          </button>
+          <button type="button" className="intro-settings-toggle" onClick={onOpenSettings} title="환경 설정" aria-label="환경 설정 열기"><GearSix weight="bold"/></button>
+        </nav>
+      </div>
       <section className="intro-minimal-content" aria-labelledby="game-title">
-        <small>소버린 점령지 · 기지 캠페인</small>
         <h1 id="game-title"><span>HUMAN</span><em>OVERRIDE</em><b>OVERLOAD</b></h1>
-        <p>헤이븐-09에서 대원들과 작전을 준비하고, 세계를 지배한 초지능 AI의 기계 군단과 지역 추론핵을 파괴하세요.</p>
-        <button
-          className="primary-cta intro-start command-ui-button"
-          type="button"
-          data-ui-sound="uiConfirm"
-          onClick={onStart}
-          disabled={!assets && !assetError}
-        >
-          <span>{assets || assetError ? "게임 시작 · 헤이븐-09" : "작전 자료 불러오는 중"}</span>
-          {assets || assetError ? <Play weight="fill" /> : <i className="loading-ring" />}
-        </button>
-        <small className="intro-start-note">저장 슬롯 선택 후 기지에서 첫 작전을 안내합니다.</small>
-        <button
-          className={`intro-music-toggle${musicPlaying ? " is-playing" : ""}`}
-          type="button"
-          data-ui-sound="uiConfirm"
-          onClick={onToggleMusic}
-          aria-label={musicPlaying ? "타이틀 음악 끄기" : "타이틀 음악 재생"}
-        >
-          {musicPlaying ? <SpeakerHigh weight="fill" /> : <SpeakerSlash />}
-          <span>{musicPlaying ? "타이틀 음악 재생 중" : "타이틀 음악 재생"}</span>
-        </button>
-        <button
-          className="intro-settings-toggle"
-          type="button"
-          data-ui-sound="uiConfirm"
-          onClick={onOpenSettings}
-          aria-label="환경 설정 열기"
-        >
-          <GearSix weight="fill" />
-          <span>환경 설정</span>
-        </button>
-        {assetError && <p className="asset-warning"><Warning /> 일부 이미지 대신 안전 렌더링을 사용합니다.</p>}
-        <div className="intro-minimal-controls" aria-label="게임 조작">
-          <span><kbd>WASD</kbd> 이동</span>
-          <span><kbd>마우스</kbd> 조준</span>
-          <span><kbd>스페이스</kbd> 대시</span>
-          <span><kbd>Q/E/F/R</kbd> 액티브</span>
-          <strong><Pulse weight="fill" /> 기본 공격 상시 자동</strong>
+        <HorizonWordmark />
+        <div className="title-commands">
+          <button className="intro-start" type="button" data-ui-sound="uiConfirm" onClick={onStart}>
+            <Play weight="fill" /><span>게임 시작</span><CaretDoubleRight weight="bold"/>
+          </button>
+          <button type="button" className="echo-entry" onClick={onEcho} data-ui-sound="uiConfirm">
+            <Waveform weight="bold"/><span>잔향 구조전</span><small>체험 출격</small>
+          </button>
         </div>
-        <div className="intro-mobile-controls" aria-label="모바일 게임 조작">
-          <span><NavigationArrow weight="fill" /><b>화면을 누른 채 드래그</b><small>이동</small></span>
-          <span><Crosshair weight="fill" /><b>가까운 적 자동 추적</b><small>조준·사격</small></span>
-          <strong><Lightning weight="fill" /> 하단 스킬 아이콘을 눌러 능력 사용</strong>
-        </div>
+        {assetError && <p className="asset-warning"><Warning /> 타이틀 이미지를 불러오지 못했습니다.</p>}
       </section>
+      <footer className="title-baseline">
+        <button type="button" onClick={() => setManual(true)}><GameController weight="duotone" /> 조작 안내</button>
+        <i aria-hidden="true" />
+        <span>HUMAN OVERRIDE <b>//</b> OVERLOAD</span>
+      </footer>
+      {manual && <section className="horizon-manual" role="dialog" aria-modal="true" aria-labelledby="control-title" ref={manualRef}>
+        <article>
+          <header><h2 id="control-title">전투 조작</h2><button type="button" onClick={() => setManual(false)} aria-label="조작 안내 닫기"><X weight="bold" /></button></header>
+          <dl aria-label="모바일 게임 조작">
+            <dt>이동</dt><dd>WASD · 방향키 / 빈 곳을 드래그</dd>
+            <dt>자동 공격</dt><dd>마우스로 조준 / 터치 시 가까운 적 추적</dd>
+            <dt>위상 대시</dt><dd>Space / 대시 버튼</dd>
+            <dt>전술 스킬</dt><dd>Q · E · F · R / 해금한 스킬을 터치</dd>
+            <dt>교대</dt><dd>T / 예비 전투원 터치 · 스킬 후 3초 안에 교대하면 5초간 지원</dd>
+            <dt>일시 정지</dt><dd>Esc / 우측 상단 정지 버튼</dd>
+          </dl>
+          <strong>공명 대시</strong>
+          <p>적을 연달아 처치하거나 피격 직전에 대시해 공명을 채우세요. 보스 타격과 패링도 공명을 충전합니다. 100%에서 대시하면 주변 탄막이 사라지고 6초 동안 공격 피해가 30% 증가합니다.</p>
+          <p>유나를 먼저 조작하려면 잔향 구조전에서 체험 출격하세요. ‘게임 시작’으로 들어간 기지에서 세 구간을 완수하면 유나가 정식으로 합류합니다.</p>
+        </article>
+      </section>}
     </main>
   );
 }
 
 function CombatAbilityTutorialOverlay({ ability, stepIndex, totalSteps, portrait, onNext, onBack, onSkip }) {
-  const modalRef = useRef(null);
-  useDialogFocusTrap(modalRef, Boolean(ability));
 
   useEffect(() => {
     if (!ability) return undefined;
@@ -456,20 +464,20 @@ function CombatAbilityTutorialOverlay({ ability, stepIndex, totalSteps, portrait
   if (!ability) return null;
   const portraitSource = portrait?.src || portrait || "";
   return (
-    <div className="combat-tutorial-layer" role="dialog" aria-modal="true" aria-labelledby="combat-tutorial-title">
+    <div className="combat-tutorial-layer">
       <div className="combat-tutorial-scrim" aria-hidden="true" />
-      <section className={`combat-tutorial-card tutorial-${ability.id}`} ref={modalRef} tabIndex={-1}>
+      <section className={`combat-tutorial-card tutorial-${ability.id}`}>
         {portraitSource && <div className="combat-tutorial-npc"><NpcPortraitImage source={portraitSource} npcId="rhea" alt="전술 관제관 레아" /></div>}
         <div className="combat-tutorial-copy">
           <small>레아 · 실전 인터페이스 {stepIndex + 1} / {totalSteps}</small>
           <header><kbd>{ability.key}</kbd><div><h2 id="combat-tutorial-title">{ability.koreanName}</h2><span>{ability.name}</span></div></header>
           <p>{ability.overlayPrompt}</p>
-          <b><kbd>SPACE</kbd> 또는 빛나는 실제 {ability.key} 버튼으로 다음 설명을 확인합니다.</b>
+          <b><kbd>SPACE</kbd> 또는 강조된 {ability.key} 버튼을 눌러 {stepIndex === totalSteps - 1 ? "전투를 시작하세요." : "다음 설명으로 이동하세요."}</b>
         </div>
         <footer>
           <button type="button" onClick={onBack} disabled={stepIndex === 0}><ArrowLeft weight="bold" /> 이전</button>
           <button type="button" className="combat-tutorial-skip" onClick={onSkip}>건너뛰기 <kbd>Esc</kbd></button>
-          <button type="button" className="combat-tutorial-next" onClick={onNext}>{stepIndex === totalSteps - 1 ? "실전 시작" : "다음"} <ArrowRight weight="bold" /></button>
+          <button type="button" className="combat-tutorial-next" data-dialog-initial-focus onClick={onNext}>{stepIndex === totalSteps - 1 ? "실전 시작" : "다음"} <ArrowRight weight="bold" /></button>
         </footer>
       </section>
     </div>
@@ -477,6 +485,7 @@ function CombatAbilityTutorialOverlay({ ability, stepIndex, totalSteps, portrait
 }
 
 const TAG_CUTSCENE_COPY = Object.freeze({
+  yuna: Object.freeze({ assetKey: "yunaPortrait", name: "유나", callout: "YUNA // DEEP RESCUE" }),
   nox: Object.freeze({ assetKey: "noxPortrait", name: "녹스", callout: "NOX // RED WARRANT" }),
   aegis: Object.freeze({ assetKey: "player", name: "이지스", callout: "AEGIS // LINK SHIFT" }),
   mika: Object.freeze({ assetKey: "mikaPortrait", name: "미카", callout: "MIKA // PRISM LINK" }),
@@ -496,13 +505,13 @@ function TagCutsceneOverlay({ cutscene }) {
       <div>
         <small>{cutscene.callout}</small>
         <strong>{cutscene.name}</strong>
-        <b>COMBAT LINK</b>
+        <b>{cutscene.effect || "COMBAT LINK"}</b>
       </div>
     </aside>
   );
 }
 
-function PauseOverlay({ audioSettings, settingsSaved, onAudioSettingsChange, onResume, onRestart, onBase }) {
+function PauseOverlay({ echoReturnLabel, audioSettings, settingsSaved, onAudioSettingsChange, onResume, onRestart, onBase }) {
   const modalRef = useRef(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
@@ -526,13 +535,13 @@ function PauseOverlay({ audioSettings, settingsSaved, onAudioSettingsChange, onR
     <div className="expedition-pause" role="dialog" aria-modal="true" aria-labelledby="pause-title" data-pause-confirmation={pendingAction || undefined}>
       <section className="expedition-pause-card" ref={modalRef} tabIndex={-1}>
         <small>HAVEN-09 · OPERATION PAUSED</small>
-        <h2 id="pause-title">{pendingAction ? pendingAction === "restart" ? "처음부터 다시 시작할까요?" : "기지로 돌아갈까요?" : "일시 정지"}</h2>
+        <h2 id="pause-title">{!pendingAction ? "일시 정지" : pendingAction === "restart" ? (echoReturnLabel ? "이 구간을 다시 시작할까요?" : "처음부터 다시 시작할까요?") : (echoReturnLabel ? "구조전을 종료할까요?" : "기지로 돌아갈까요?")}</h2>
         {pendingAction ? (
           <>
-            <p>이번 출격의 레벨과 증강은 사라집니다. 이전에 저장한 해방 기록과 기지 강화는 유지됩니다.</p>
+            <p>{echoReturnLabel ? (pendingAction === "restart" ? "이전 구간에서 얻은 신호와 지원 효과는 유지됩니다." : "진행 중인 구조전은 저장되지 않습니다. 완료한 구조 기록은 유지됩니다.") : "이번 출격의 레벨과 증강은 사라집니다. 이전에 저장한 해방 기록과 기지 강화는 유지됩니다."}</p>
             <div className="pause-confirm-actions">
               <button type="button" className="pause-resume" onClick={() => setPendingAction(null)} autoFocus><ArrowLeft weight="bold" /><span>전투 메뉴로</span></button>
-              <button type="button" className="pause-confirm-leave" onClick={pendingAction === "restart" ? onRestart : onBase}><ArrowCounterClockwise weight="bold" /><span>{pendingAction === "restart" ? "출격 다시 시작" : "기지로 복귀"}</span></button>
+              <button type="button" className="pause-confirm-leave" onClick={pendingAction === "restart" ? onRestart : onBase}><ArrowCounterClockwise weight="bold" /><span>{pendingAction === "restart" ? (echoReturnLabel ? "구간 다시 시작" : "출격 다시 시작") : echoReturnLabel || "기지로 복귀"}</span></button>
             </div>
           </>
         ) : (
@@ -541,8 +550,8 @@ function PauseOverlay({ audioSettings, settingsSaved, onAudioSettingsChange, onR
             <div>
               <button type="button" className="pause-resume" onClick={onResume} autoFocus><Play weight="fill" /><span>계속</span><kbd>ESC</kbd></button>
               <button type="button" onClick={() => setSettingsOpen(true)}><GearSix weight="fill" /><span>게임 설정</span></button>
-              <button type="button" onClick={() => setPendingAction("restart")}><ArrowCounterClockwise weight="bold" /><span>처음부터</span></button>
-              <button type="button" onClick={() => setPendingAction("base")} disabled={!onBase}><MapTrifold weight="fill" /><span>{onBase ? "헤이븐-09 기지로" : "기지 잠김"}</span></button>
+              <button type="button" onClick={() => setPendingAction("restart")}><ArrowCounterClockwise weight="bold" /><span>{echoReturnLabel ? "구간 다시 시작" : "처음부터"}</span></button>
+              <button type="button" onClick={() => setPendingAction("base")} disabled={!onBase}><MapTrifold weight="fill" /><span>{echoReturnLabel || (onBase ? "헤이븐-09 기지로" : "기지 잠김")}</span></button>
             </div>
           </>
         )}
@@ -760,7 +769,7 @@ function NarrativePortrait({ portrait }) {
         />
       ) : portrait.npcId || portrait.variant === "operator" ? (
         <NpcPortraitImage source={portrait.source} npcId={portrait.npcId || "rhea"} alt={portrait.alt} />
-      ) : ['hero', 'mika', 'vesper', 'nox'].includes(portrait.variant) ? (
+      ) : ['hero', 'mika', 'vesper', 'nox', 'yuna'].includes(portrait.variant) ? (
         <OperativePortraitImage source={portrait.source} characterId={portrait.variant === 'hero' ? 'aegis' : portrait.variant} alt={portrait.alt} />
       ) : (
         <img src={portrait.source} alt={portrait.alt} draggable="false" decoding="async" fetchPriority="high" />
@@ -822,9 +831,14 @@ function clampMapRatio(value, fallback = 0.5) {
   return Number.isFinite(number) ? Math.max(0, Math.min(1, number)) : fallback;
 }
 
+function levelProgress(hud) {
+  return clampMapRatio(Number(hud?.xp || 0) / Math.max(1,Number(hud?.nextXp || 1)),0);
+}
+
 function RouteMinimap({ hud, region }) {
   const expedition = hud?.expedition;
   if (!expedition) return null;
+  const xpRatio = levelProgress(hud);
   const bossRoom = Boolean(hud?.boss || expedition.bossRoom);
   const routeLength = Math.max(1, Number(expedition.routeLength) || 1);
   const progress = bossRoom ? 0.94 : clampMapRatio(expedition.progress, 0);
@@ -890,11 +904,14 @@ function RouteMinimap({ hud, region }) {
           style={{ left: `${playerX * 100}%`, top: `${playerY * 100}%` }}
         ><NavigationArrow weight="fill" /></span>
       </div>
+      {expedition.mission && <div className="expedition-xp" role="progressbar" aria-label="레벨 경험치" aria-valuenow={Math.round(xpRatio * 100)}>
+        <i style={{ width: `${xpRatio * 100}%` }} />
+      </div>}
     </aside>
   );
 }
 
-function PhaserArenaScreen({ assets, regionId, region, combatBonuses, characterSkillRanks, mainWeaponId, characterId, partyCharacterIds, mikaUnlocked = false, vesperUnlocked = false, noxUnlocked = false, soundEnabled, audioSettings, settingsSaved, sfx, onToggleSound, onAudioSettingsChange, onFinish, onBase, showCombatTutorial = false, skipOpeningNarrative = false, onCombatTutorialComplete, preparing = false, onRuntimeProgress, onRuntimeReady }) {
+function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBonuses, characterSkillRanks, mainWeaponId, characterId, partyCharacterIds, mikaUnlocked = false, vesperUnlocked = false, noxUnlocked = false, yunaUnlocked = false, soundEnabled, audioSettings, settingsSaved, sfx, onToggleSound, onAudioSettingsChange, onFinish, onBase, showCombatTutorial = false, skipOpeningNarrative = false, onCombatTutorialComplete, preparing = false, onRuntimeProgress, onRuntimeReady }) {
   const hostRef = useRef(null);
   const frameRef = useRef(null);
   const controllerRef = useRef(null);
@@ -988,6 +1005,7 @@ function PhaserArenaScreen({ assets, regionId, region, combatBonuses, characterS
     if (mikaUnlocked) availableCombatPortraitKeys.add("mikaPortrait");
     if (vesperUnlocked) availableCombatPortraitKeys.add("vesperPortrait");
     if (noxUnlocked) availableCombatPortraitKeys.add("noxPortrait");
+    if (yunaUnlocked) availableCombatPortraitKeys.add("yunaPortrait");
     const combatDomReady = preloadDomImages(domAssetSources([...availableCombatPortraitKeys]));
 
     const reportRuntimeReady = () => {
@@ -1001,11 +1019,17 @@ function PhaserArenaScreen({ assets, regionId, region, combatBonuses, characterS
     };
 
     const showBanner = (event) => {
-      let copy = event.type === "bossPatternTelegraph"
-        ? SIGNATURE_PATTERN_BANNERS[event.pattern]
-        : event.type === "ultimateWarning"
-          ? ULTIMATE_WARNING_BANNERS[event.skill] || EVENT_BANNERS.ultimateWarning
-          : EVENT_BANNERS[event.type];
+      // The timing lane uses the simulation clock. Avoid stale timed banners over it.
+      if (event.type === "bossPatternTelegraph" || event.type === "bossRageWarning"
+        || event.type === "bossSiren" || event.type === "bossBombSequenceArmed" || event.type === "bossBombSequenceCleared") {
+        window.clearTimeout(bannerTimeout);
+        setBanner(null);
+        return;
+      }
+      if (event.type === "bossGroggy" || event.type === "bossWeakness" || event.type === "surgeWarning" || event.type === "surgeStart") return;
+      let copy = event.type === "ultimateWarning"
+        ? ULTIMATE_WARNING_BANNERS[event.skill] || EVENT_BANNERS.ultimateWarning
+        : EVENT_BANNERS[event.type];
       if (event.type === "swarmCleared" && event.objectiveDriven) {
         copy = ["작전 목표 달성", "확보한 항로를 통해 추론핵으로 진입합니다."];
       }
@@ -1042,6 +1066,9 @@ function PhaserArenaScreen({ assets, regionId, region, combatBonuses, characterS
         },
         onEvent: (event) => {
           if (stopped) return;
+          if (event.type === "bossRageCounter" || event.type === "bossParrySuccess") {
+            triggerTouchFeedback(event.perfect ? [26, 24, 42] : 22, audioSettings?.hapticsEnabled !== false);
+          }
           if (event.type === "playerHit") triggerTouchFeedback(event.critical ? [26, 18, 34] : 18, audioSettings?.hapticsEnabled !== false);
           if (event.type === "manualAbilityActivated" && (event.ability === "stratosRun" || event.ability === "helixTempest")) {
             agentVoiceRef.current?.play(event.ability);
@@ -1053,6 +1080,7 @@ function PhaserArenaScreen({ assets, regionId, region, combatBonuses, characterS
             window.clearTimeout(tagCutsceneTimeoutRef.current);
             setTagCutscene({
               ...copy,
+              effect: event.linked ? event.effect : "",
               characterId,
               source,
               key: `${characterId}-${event.time}`,
@@ -1103,6 +1131,7 @@ function PhaserArenaScreen({ assets, regionId, region, combatBonuses, characterS
         mikaUnlocked,
         vesperUnlocked,
         noxUnlocked,
+        yunaUnlocked,
         startSuspended: preparingRef.current,
         qualityPreference: audioSettings?.graphicsQuality,
         screenShakeEnabled: audioSettings?.screenShakeEnabled !== false,
@@ -1122,7 +1151,7 @@ function PhaserArenaScreen({ assets, regionId, region, combatBonuses, characterS
       controllerRef.current = null;
       controller?.destroy();
     };
-  }, [assets, characterId, characterSkillRanksSignature, combatBonusesSignature, mainWeaponId, partyCharacterIds, mikaUnlocked, noxUnlocked, regionId, runRevision, sfx, vesperUnlocked]);
+  }, [assets, characterId, characterSkillRanksSignature, combatBonusesSignature, mainWeaponId, partyCharacterIds, mikaUnlocked, noxUnlocked, yunaUnlocked, regionId, runRevision, sfx, vesperUnlocked]);
 
   const selectReward = useCallback((id) => {
     controllerRef.current?.chooseReward(id);
@@ -1177,6 +1206,12 @@ function PhaserArenaScreen({ assets, regionId, region, combatBonuses, characterS
   const combatTutorialAbilities = useMemo(() => MANUAL_ABILITY_GUIDE.filter((ability) => {
     const state = hud?.abilities?.[ability.id];
     return Boolean(state) && !state.locked && Number(state.rank || 0) > 0;
+  }).map(ability => {
+    const actual = hud.abilities[ability.id];
+    const skill = YUNA_KIT.find(entry => entry.id === actual.id);
+    if (!skill) return ability;
+    return { id: actual.id, key: actual.key, name: actual.name, koreanName: actual.nameKo,
+      overlayPrompt: skill.description };
   }), [hud?.abilities]);
 
   const pauseCombat = useCallback(() => {
@@ -1287,16 +1322,22 @@ function PhaserArenaScreen({ assets, regionId, region, combatBonuses, characterS
     return () => window.removeEventListener("keydown", handleEscape, true);
   }, [dialogue, paused, preparing, resumeCombat, rewardOpen]);
 
-  const xpRatio = Math.max(0, Math.min(1, Number(hud?.xp || 0) / Math.max(1, Number(hud?.nextXp || 1))));
-  const routeRatio = hud?.boss
+  const xpRatio = levelProgress(hud);
+  const field = hud?.field;
+  const guardian = field?.kind === 'guardian' ? field : null;
+  const mission = hud?.expedition?.mission;
+  const routeRatio = guardian ? Math.max(0, guardian.hp / guardian.maxHp) : hud?.boss
     ? Math.max(0, Math.min(1, Number(hud.boss.hp || 0) / Math.max(1, Number(hud.boss.maxHp || 1))))
     : Math.max(0, Math.min(1, Number(hud?.expedition?.progress || 0)));
   const playerStunTime = Math.max(0, Number(hud?.player?.stunTimer ?? hud?.player?.stun ?? hud?.player?.stunnedFor ?? 0) || 0);
   const playerStunned = Boolean(hud?.player?.stunned) || playerStunTime > 0;
   const parry = hud?.boss?.parry;
   const parryActive = Boolean(parry?.life > 0);
-  const parryProgress = parryActive
-    ? Math.max(0, Math.min(1, Number(parry.life || 0) / Math.max(0.001, Number(parry.duration || 1))))
+  const cue = hud?.boss?.cue;
+  const parryReady = parryActive || (cue?.optional && (cue.phase === 'parry' || cue.phase === 'perfect'));
+  const precise = cue?.phase === 'perfect';
+  const parryProgress = parryReady
+    ? Math.min(1, (cue?.life ?? parry.life) / (cue?.parryStart || parry.duration))
     : 0;
   const bossSiren = Boolean(hud?.boss?.siren?.active);
   const bombSequence = hud?.boss?.bombSequence;
@@ -1335,6 +1376,10 @@ function PhaserArenaScreen({ assets, regionId, region, combatBonuses, characterS
   const combatTutorialAbility = combatTutorialStep >= 0
     ? combatTutorialAbilities[combatTutorialStep] || null
     : null;
+  // The highlighted skill is a live part of the tutorial, so trap focus around
+  // both the instruction card and its button, leaving the arena suspended.
+  const tutorialSurface = useRef(null);
+  useDialogFocusTrap(tutorialSurface, Boolean(combatTutorialAbility));
 
   return (
     <main
@@ -1355,9 +1400,9 @@ function PhaserArenaScreen({ assets, regionId, region, combatBonuses, characterS
             />
             {tagCutscene && <TagCutsceneOverlay key={tagCutscene.key} cutscene={tagCutscene} />}
             <div className="expedition-hud" aria-label="필수 전투 정보">
-              <div className={`route-objective${hud?.boss ? ' is-boss' : ''}${hud?.expedition?.mission ? ' has-mission' : ''}`}>
-                <span>{hud?.boss ? `${hud.boss.stage || 1}단계` : hud?.expedition?.mission ? `작전 목표 ${Math.floor(routeRatio * 100)}%` : `${hud?.expedition?.bossRoom ? 4 : Math.min(3, (hud?.expedition?.checkpoint || 0) + 1)} / 4 구간`}</span>
-                <strong>{hud?.boss ? localizeBossName(hud.boss.name) : localizeObjective(hud?.expedition?.objective, hud)}</strong>
+              <div className={`route-objective${guardian ? ' is-boss is-guardian' : hud?.boss ? ' is-boss' : field ? ' is-field' : ''}${mission || hud?.boss || field ? ' has-mission' : ''}`}>
+                <span>{guardian ? (mission ? '중간 보스 · 임무 정지' : '중간 보스') : combatBonuses?.signalStage ? `잔향 구조전 · ${combatBonuses.signalStage} / 3` : hud?.boss ? `${hud.boss.stage || 1}단계` : mission ? `${mission.kind === 'keys' ? '인증' : mission.kind === 'escort' ? '호송' : '중계'} ${Math.floor(routeRatio * 100)}%` : `${hud?.expedition?.bossRoom ? 4 : Math.min(3, (hud?.expedition?.checkpoint || 0) + 1)} / 4 구간`}</span>
+                <strong>{hud?.boss ? localizeBossName(hud.boss.name) : field && (!mission || guardian) ? field.label : localizeObjective(hud?.expedition?.objective, hud)}</strong>
                 <div><i style={{ width: `${routeRatio * 100}%` }} /></div>
                 {openingProtection?.active && (
                   <em className="combat-entry-shield" aria-hidden="true">
@@ -1367,8 +1412,11 @@ function PhaserArenaScreen({ assets, regionId, region, combatBonuses, characterS
                       : `피해 완화 ${Math.ceil(openingProtection.remaining)}초`}
                   </em>
                 )}
-                <b>{hud?.boss ? `체력 ${Math.ceil(hud.boss.hp || 0)}` : hud?.expedition?.mission ? '목표 방향을 따라 이동' : `남은 적 ${hud?.enemiesRemaining ?? 0}기`}</b>
-                <TerminalMissionReadout mission={hud?.expedition?.mission} boss={hud?.boss} />
+                <b>{guardian ? `체력 ${Math.ceil(routeRatio * 100)}%` : hud?.boss ? `체력 ${Math.ceil(hud.boss.hp || 0)}` : hud?.expedition?.mission ? '목표 방향을 따라 이동' : `남은 적 ${hud?.enemiesRemaining ?? 0}기`}</b>
+                {hud?.boss ? <BossCue boss={hud.boss} /> : guardian ? <GuardianCue field={guardian} ultimate={hud.abilities?.helixTempest} /> : <>
+                  {!mission && <FieldCue field={field} />}
+                  <TerminalMissionReadout mission={mission} />
+                </>}
               </div>
               <div className="expedition-hud-actions" aria-label="전투 편의 기능">
                 <button
@@ -1404,6 +1452,10 @@ function PhaserArenaScreen({ assets, regionId, region, combatBonuses, characterS
               </div>
             </div>
             <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{combatAccessibilityNotice}</p>
+            <div ref={tutorialSurface} style={{ display: "contents" }}
+              role={combatTutorialAbility ? "dialog" : undefined}
+              aria-modal={combatTutorialAbility ? true : undefined}
+              aria-labelledby={combatTutorialAbility ? "combat-tutorial-title" : undefined}>
             {!dialogue && !rewardOpen ? (
               <ExpeditionCombatDock
                 hud={hud}
@@ -1426,31 +1478,31 @@ function PhaserArenaScreen({ assets, regionId, region, combatBonuses, characterS
                 onSkip={finishCombatTutorial}
               />
             )}
-            {banner && (
+            </div>
+            {banner && !bombSequence && !parryReady && guardian?.phase !== 'windup' && field?.kind !== 'volley' && (!mission || (mission.nextImpact == null && !mission.channeling)) && (
               <div key={banner.key} className={`expedition-alert banner-${banner.type}`} aria-live="assertive">
                 <strong>{banner.title}</strong><span>{banner.subtitle}</span>
               </div>
             )}
-            {parryActive && (
+            {parryReady && (
               <button
                 className="boss-parry-prompt"
+                data-precision={precise}
+                data-optional={Boolean(cue?.optional)}
                 type="button"
                 onPointerDown={(event) => {
-                  if (event.pointerType === "mouse") return;
                   event.preventDefault();
                   event.stopPropagation();
-                  triggerTouchFeedback(18, audioSettings?.hapticsEnabled !== false);
                   controllerRef.current?.parry?.();
                 }}
                 onClick={(event) => {
-                  if (event.detail !== 0 && event.nativeEvent?.pointerType !== "mouse") return;
-                  controllerRef.current?.parry?.();
+                  if (event.detail === 0) controllerRef.current?.parry?.();
                 }}
                 style={{ "--parry-progress": `${Math.round(parryProgress * 360)}deg` }}
                 aria-label="지금 보스 공격 패링"
               >
-                <span><kbd>SHIFT</kbd><strong>지금 패링</strong></span>
-                <small>공격이 닿기 전에 반사</small>
+                <span><kbd>SHIFT</kbd><strong>{precise ? '정밀 반격' : cue?.helio ? '이번 공격 반사' : cue?.optional ? '분노 차단' : '지금 패링'}</strong></span>
+                <small>{precise ? cue?.helio ? '대시 회복 · 무피격 시 노출 연장' : '코어 노출 연장 · 대시 회복' : '금색 구간에서 정밀 반격'}</small>
               </button>
             )}
             {bombSequence && (
@@ -1472,19 +1524,19 @@ function PhaserArenaScreen({ assets, regionId, region, combatBonuses, characterS
             )}
             {(parryActive || bombSlowMotion || bombRetaliation) && <div className="boss-crisis-screen" aria-hidden="true"><i /><i /></div>}
             {playerStunned && <div className="stun-screen-effect" aria-hidden="true"><i /><i /><i /><i /></div>}
-            {!dialogue && <RouteMinimap hud={hud} region={region} />}
+            {!dialogue && !hud?.boss && <RouteMinimap hud={hud} region={region} />}
             {!dialogue && <RouteClearTransition transition={hud?.expedition?.clearTransition} mission={hud?.expedition?.mission} />}
-            <div className="expedition-xp"><i style={{ width: `${xpRatio * 100}%` }} /></div>
+            {!mission && <div className="expedition-xp"><i style={{ width: `${xpRatio * 100}%` }} /></div>}
             <div className="transient-controls">
               <span>이동: WASD</span>
-              <span>{mainWeaponId === "beam-sword" ? "포인터 방향 · 빔 소드 자동 베기" : "포인터로 조준 · 소총 자동 발사"}</span>
+              <span>{hud?.player?.characterId === "yuna" ? "작살 4회 적중 · 해류 메아리" : hud?.player?.characterId !== "aegis" ? "포인터 방향으로 자동 공격" : mainWeaponId === "beam-sword" ? "포인터 방향 · 빔 소드 자동 베기" : "포인터로 조준 · 소총 자동 발사"}</span>
             </div>
             <div className="touch-controls expedition-touch-controls" aria-label="화면 어디서나 드래그하여 이동">
               <FloatingTouchJoystick surfaceRef={frameRef} onMove={setTouchMovement} disabled={mobileBossPatternActive} />
               <span className="portrait-touch-hint">빈 곳을 누른 채 드래그해 이동 · 가까운 적 자동 조준</span>
             </div>
             <NarrativePanel dialogue={dialogue} assets={assets} region={region} bossStage={hud?.boss?.stage} characterId={hud?.player?.characterId || characterId} onAdvance={advanceDialogue} />
-            {paused && <PauseOverlay audioSettings={audioSettings} settingsSaved={settingsSaved} onAudioSettingsChange={onAudioSettingsChange} onResume={resumeCombat} onRestart={restartCombat} onBase={onBase ? returnToBase : null} />}
+            {paused && <PauseOverlay echoReturnLabel={echoReturnLabel} audioSettings={audioSettings} settingsSaved={settingsSaved} onAudioSettingsChange={onAudioSettingsChange} onResume={resumeCombat} onRestart={restartCombat} onBase={onBase ? returnToBase : null} />}
           </div>
       </section>
 
@@ -1506,6 +1558,34 @@ function ResultScreen({ result, assets, region, onRestart, onBase, onContinue })
     : null;
   const bossName = region?.bossName || region?.boss?.name || "SOVEREIGN CORE";
   const bossDisplayName = localizeBossName(bossName);
+  const backdrop = region?.assets?.dom?.thumbnail?.path || assets?.map?.src;
+  const bossArt = region?.assets?.dom?.bossPortrait?.path;
+  const bossFrame = victory ? 2 : Math.max(0, Math.min(2, (result?.boss?.stage || 1) - 1));
+  const missionReport = {
+    relays: "중계기 세 곳이 가동됐습니다. 지상과 궤도 사이의 통신이 복구됐습니다.",
+    escort: "방주가 도킹 베이에 도착했습니다. 생존자 전원이 안전하게 하선했습니다.",
+    keys: "인증 키 세 개로 소버린의 판결권을 차단했습니다. 방주의 통제권을 되찾았습니다.",
+  }[region?.missionKind];
+  const lastHit = String(stats.defeatSource || "").split(":")[0];
+  const recoveryHint = {
+    suicideDrone: "자폭 드론이 멈추면 폭발 범위가 고정됩니다. 붉은 원 밖으로 대시해 다음 무리를 노리세요.",
+    sniper: "저격선이 고정되면 옆으로 빠지세요. 같은 방향으로 계속 물러나면 사선에 남게 됩니다.",
+    rifleman: "소총병의 연사가 시작되면 탄막을 가로질러 대시하세요. 공명이 가득 찼다면 주변 탄환도 사라집니다.",
+    bossParryFail: "파란 구간부터 Shift 또는 패링 버튼으로 막을 수 있습니다. 금색 구간에 대시하면 반격 없이 빠져나옵니다.",
+    bossRage: "분노 탄막은 첫 조준 방향에 고정됩니다. 빈 부채꼴로 빠지거나 파란 신호에 맞춰 Shift로 차단하세요.",
+    bossSweep: "광선 회전 방향을 확인하고, 닿기 직전에 광선을 가로질러 대시하세요.",
+    boss: ({
+      eclipseShelter:'큰 피난 원이나 보스 앞 작은 원에 몸 전체가 들어가야 합니다. 파란 신호에 패링하면 한 차례 막을 수 있습니다.',
+      relayCrossfire:'세로 사선은 좌우로, 가로 사선은 상하로 피하세요. 패링은 연속 포격 중 한 번만 사용할 수 있습니다.',
+      solarSweep:'회전 광선이 닿기 전에 안쪽으로 파고드세요. 보스 바로 앞의 작은 원에서 0.4초 버티면 반격 시간이 늘어납니다.',
+    })[String(stats.defeatSource).split(':')[1]] || SIGNATURE_PATTERN_BANNERS[String(stats.defeatSource).split(':')[1]]?.[1],
+    bossContact: "보스와 충돌했습니다. 이동 방향이 보이면 옆으로 대시한 뒤 다시 거리를 좁히세요.",
+    "ark-destroyed": "방주 선체가 파괴됐습니다. 방주 곁의 적을 먼저 없애고 수리가 가능한 안전 항로를 이용하세요.",
+    timeout: "작전 시간이 끝났습니다. 공격력과 연사 속도를 함께 강화해 보스전 시간을 확보하세요.",
+  }[lastHit];
+  const retryTip = recoveryHint || region?.tip || (stats.resonanceBursts
+    ? "적이 공격하기 직전에 대시하면 완벽 회피가 발동해 다음 대시를 0.8초 더 빨리 쓸 수 있습니다."
+    : "연속 처치로 공명을 100% 채운 뒤 대시하세요. 주변 탄환을 지우고 6초 동안 공격 피해가 30% 증가합니다.");
   const campaignRewards = result?.campaignRewards;
   const previousBestTime = Number(result?.previousBestTime) || 0;
   const runTime = Number(result?.time) || 0;
@@ -1519,13 +1599,16 @@ function ResultScreen({ result, assets, region, onRestart, onBase, onContinue })
   return (
     <main className={victory ? "overload-result is-victory" : "overload-result is-defeat"}>
       <div className="ambient-grid" aria-hidden="true" />
-      {assets?.map && <img className="result-map" src={assets.map.src} alt="" />}
+      {backdrop && <img className="result-map" src={backdrop} alt="" />}
       <section className="result-card">
         <div className="result-emblem">{victory ? <Trophy weight="fill" /> : <Warning weight="fill" />}</div>
-        <div className="result-kicker">{victory ? `${bossDisplayName} 파괴 완료` : "이지스 신호 소실"}</div>
+        <div className="result-kicker">{victory ? `${bossDisplayName} 격파` : mixedRegionName(region)}</div>
         <h1>{victory ? "작전 성공" : "작전 실패"}</h1>
-        <p>{victory ? `${mixedRegionName(region)}의 군단과 지역 추론핵을 파괴했습니다. 작전 기록을 기지에 저장합니다.` : "소버린이 이번 전투 방식을 학습했습니다. 다음 출격에서는 이동 경로와 성장 방향을 바꿔 보세요."}</p>
-        {(assets?.bossPhase3 || assets?.boss) && <img className="result-boss" src={(assets.bossPhase3 || assets.boss).src} alt={`${bossDisplayName} 최종 광폭화 형상`} />}
+        <p>{victory ? missionReport || `${mixedRegionName(region)}의 지역 추론핵을 파괴했습니다. 작전 기록을 기지에 저장합니다.` : retryTip}</p>
+        {bossArt && <span className="result-boss" aria-hidden="true" style={{
+          backgroundImage: `url("${bossArt}")`, backgroundPosition: `${bossFrame * 50}% center`,
+          backgroundSize: "300% 100%", aspectRatio: "1",
+        }} />}
         <div className="result-stats">
           <span><small>처치한 적</small><b>{result?.kills || result?.stats?.kills || 0}</b></span>
           <span><small>최종 레벨</small><b>LV.{result?.level || 1}</b></span>
@@ -1536,14 +1619,27 @@ function ResultScreen({ result, assets, region, onRestart, onBase, onContinue })
           <div className="result-evidence" aria-label="작전 분석 결과">
             <span><small>개인 기록</small><b>{!previousBestTime ? "첫 기록" : pbImprovement > 0 ? `${formatTime(pbImprovement)} 단축` : `PB ${formatTime(result?.bestTime || previousBestTime)}`}</b></span>
             <span><small>완성 빌드</small><b>무기 {rankTotal("weapons")} · 스킬 {rankTotal("skills")} · 동료 {rankTotal("allies")}</b></span>
-            <span><small>보스 대응</small><b>패링 {stats.bossParries || 0} · 폭탄 {stats.bossBombsDefused || 0}</b><em>실패 {Number(stats.bossParryFailures || 0) + Number(stats.bossBombFailures || 0)}회</em></span>
+            <span>
+              <small>보스 대응</small>
+              <b>패링 {stats.bossParries || 0} · {region?.missionKind === "relays" ? <>돌파 {stats.bossBreaches || 0}</>
+                : region?.missionKind ? <>분노 차단 {stats.rageCounters || 0}</> : <>폭탄 {stats.bossBombsDefused || 0}</>}</b>
+              <em>정밀 {stats.perfectParries || 0} · {region?.missionKind ? <>완벽 회피 {stats.perfectDodges || 0}</>
+                : <>실패 {Number(stats.bossParryFailures || 0) + Number(stats.bossBombFailures || 0)}회</>}</em>
+            </span>
           </div>
         )}
+        <div className="resonance-summary">
+          <span>최고 연속 처치 <b>{stats.bestChain || 0}</b></span>
+          <span>완벽 회피 <b>{stats.perfectDodges || 0}</b></span>
+          <span>공명 대시 <b>{stats.resonanceBursts || 0}</b></span>
+        </div>
         <p className="result-kill-breakdown" aria-label="처치 기여 분석">
           <span>직접 {stats.directKills || 0}</span>
           <span>스킬 {stats.abilityKills || 0}</span>
           <span>지원 {stats.supportKills || 0}</span>
           <span>자폭·환경 {stats.environmentKills || 0}</span>
+          {stats.skillCombos > 0 && <span>스킬 연계 {stats.skillCombos}회</span>}
+          {stats.tags > 0 && <span>연계 교대 {stats.relayBursts || 0}/{stats.tags}회</span>}
         </p>
         {victory && campaignRewards && (
           <div className="result-rewards" aria-label="이번 작전 획득 자원">
@@ -1571,6 +1667,7 @@ function ResultScreen({ result, assets, region, onRestart, onBase, onContinue })
 export function App() {
   const { assets, error: assetError, progress: assetProgress } = useGameAssets();
   const [screen, setScreen] = useState("intro");
+  const [echoBattle, setEchoBattle] = useState(null);
   const [storyEpisodeId, setStoryEpisodeId] = useState("prologue");
   const [storyReplay, setStoryReplay] = useState(false);
   const [audioSettings, setAudioSettings] = useState(loadGameSettings);
@@ -1624,20 +1721,20 @@ export function App() {
   const playableCharacters = useMemo(
     () => playableCharacterDefinitions.map((character) => ({
       ...character,
-      unlocked: isCharacterUnlocked(character.id, activeSlot?.completedRegionIds || []),
+      unlocked: isCharacterUnlocked(character.id, activeSlot?.completedRegionIds || [], activeSlot?.echoRecord),
     })),
-    [activeSlot?.completedRegionIds, playableCharacterDefinitions],
+    [activeSlot?.completedRegionIds, activeSlot?.echoRecord, playableCharacterDefinitions],
   );
-  const unlockedPlayableCharacters = useMemo(
-    () => playableCharacters.filter((character) => character.unlocked),
-    [playableCharacters],
-  );
+
   const mikaUnlocked = isCharacterUnlocked("mika", activeSlot?.completedRegionIds || []);
   const vesperUnlocked = isCharacterUnlocked("vesper", activeSlot?.completedRegionIds || []);
   const noxUnlocked = isCharacterUnlocked("nox", activeSlot?.completedRegionIds || []);
+  const yunaUnlocked = isCharacterUnlocked("yuna", activeSlot?.completedRegionIds || [], activeSlot?.echoRecord);
   const beamSwordUnlocked = isMainWeaponUnlocked("beam-sword", activeSlot?.completedRegionIds || []);
   const activeRegion = useMemo(() => getRegion(activeRegionId) || getRegion(DEFAULT_REGION_ID), [activeRegionId]);
-  const activeBgmPath = useMemo(() => resolveMusicTrack(screen, activeRegionId), [screen, activeRegionId]);
+  const activeBgmPath = useMemo(() => screen === "last-echo"
+    ? resolveMusicTrack(echoBattle ? "game" : "story", echoBattle)
+    : resolveMusicTrack(screen, activeRegionId), [screen, activeRegionId, echoBattle]);
   const slotIndex = activeSlotId ? Math.max(0, Number(activeSlotId.split("-")[1] || 1) - 1) : 0;
   const campaignView = activeSlot ? { ...activeSlot, slotIndex } : null;
   const larkAlert = Boolean(
@@ -1694,9 +1791,9 @@ export function App() {
       const skillLoadout = upgrade.characterId ? getCharacterSkillLoadout(upgrade.characterId) : null;
       const currentRanks = upgrade.ranks.slice(0, rank);
       const nextRanks = upgrade.ranks.slice(0, Math.min(upgrade.ranks.length, rank + 1));
-      const characterLockedReason = status.reason === "character-locked" ? "전투원 해금 필요" : null;
+      const characterLockedReason = status.reason === "character-locked" ? status.requirementLabel || "전투원 해금 필요" : null;
       const lockedReason = status.reason === "rank-locked"
-        ? `${status.requiredCompletedRegions}개 지역 해방 필요`
+        ? status.requirementLabel || `${status.requiredCompletedRegions}개 지역 해방 필요`
         : status.reason === "insufficient-funds" ? `${currency?.koreanName || "재화"} 부족`
           : status.reason === "base-locked" ? "헤이븐-09 잠김" : null;
       return {
@@ -1766,7 +1863,7 @@ export function App() {
       equipmentRanks: progression.equipmentRanks || {},
       characters: facility.id === "augmentation" ? playableCharacters.map((character) => ({
         ...character,
-        weaponName: character.id === "mika" || character.id === "vesper" || character.id === "nox"
+        weaponName: character.id !== "aegis"
           ? character.weaponName
           : mainWeapons.find((weapon) => weapon.id === activeMainWeaponId)?.koreanName || character.weaponName,
         portraitSource: assets?.[character.portraitAssetKey] || assets?.player,
@@ -1777,6 +1874,8 @@ export function App() {
         aegisSpeed: Math.round(245 * (combatBonuses?.moveSpeedMultiplier || 1)),
         mikaSpeed: Math.round(245 * 1.08 * (combatBonuses?.moveSpeedMultiplier || 1)),
         vesperSpeed: Math.round(245 * 1.12 * (combatBonuses?.moveSpeedMultiplier || 1)),
+        yunaSpeed: Math.round(245 * 1.04 * (combatBonuses?.moveSpeedMultiplier || 1)),
+        yunaLink: combatBonuses?.yunaLink || 0,
         noxSpeed: Math.round(245 * 1.06 * (combatBonuses?.moveSpeedMultiplier || 1)),
         fireRate: Math.round((combatBonuses?.fireRateMultiplier || 1) * 100),
         completedRegions: activeSlot.completedRegionIds?.length || 0,
@@ -1787,6 +1886,7 @@ export function App() {
   }, [activeFacilityId, activeSlotId, activeSlot, campaign, assets, activeCharacterId, activeMainWeaponId, playableCharacters, mainWeapons, combatBonuses]);
   const campaignAssets = useMemo(() => ({
     homeBase: assets?.havenLobby || assets?.havenBase,
+    dawn: assets?.dawn, lastEcho: assets?.lastEcho,
     researchLab: assets?.hanaResearchLab,
     equipmentWorkshop: assets?.ilyaEquipmentWorkshop,
     characterSyncChamber: assets?.characterSyncChamber,
@@ -1800,6 +1900,7 @@ export function App() {
     mikaPortrait: assets?.mikaPortrait,
     vesperPortrait: assets?.vesperPortrait,
     noxPortrait: assets?.noxPortrait,
+    yunaPortrait: assets?.yunaPortrait,
     tutorialEmpPulse: assets?.tutorialEmpPulse,
     tutorialAegisWard: assets?.tutorialAegisWard,
     tutorialStratosRun: assets?.tutorialStratosRun,
@@ -1941,6 +2042,20 @@ export function App() {
     setScreen("base");
   }, [prepareSurface]);
 
+  const openEcho = useCallback((guest = false) => {
+    if (guest) setActiveSlotId(null);
+    setEchoBattle(null);
+    sfx.start();
+    prepareSurface("심해 신호 수신 중", domAssetSources(["lastEcho"]), () => setScreen("last-echo"));
+  }, [prepareSurface, sfx]);
+
+  const saveEchoRecord = useCallback(record => {
+    if (!activeSlotId) return;
+    const updated = recordEchoVictory(campaign, activeSlotId, record);
+    setCampaign(updated);
+    return saveCampaign(updated);
+  }, [activeSlotId, campaign]);
+
   const openSaveSlots = useCallback(() => {
     sfx.start();
     sfx.play("start");
@@ -1975,7 +2090,7 @@ export function App() {
     if (!slot || !canLaunchRegion(slot, regionId)) return;
     const party = Array.isArray(requestedParty) ? requestedParty : sortieCharacterIds || [activeCharacterId];
     setSortieCharacterIds(resolveSortieRoster({ characterId: party[0] || activeCharacterId,
-      partyCharacterIds: party, mikaUnlocked, vesperUnlocked, noxUnlocked }));
+      partyCharacterIds: party, mikaUnlocked, vesperUnlocked, noxUnlocked, yunaUnlocked }));
     setActiveNpc(null);
     setActiveFacilityId(null);
     setActiveRegionId(regionId);
@@ -1986,7 +2101,7 @@ export function App() {
       return;
     }
     beginSortieCinematic(regionId);
-  }, [activeSlotId, activeCharacterId, sortieCharacterIds, mikaUnlocked, vesperUnlocked, noxUnlocked, beginSortieCinematic, campaign, debugGuideBypass, prepareSurface]);
+  }, [activeSlotId, activeCharacterId, sortieCharacterIds, mikaUnlocked, vesperUnlocked, noxUnlocked, yunaUnlocked, beginSortieCinematic, campaign, debugGuideBypass, prepareSurface]);
 
   const selectSaveSlot = useCallback((index) => {
     setSortieCharacterIds(null);
@@ -1998,8 +2113,8 @@ export function App() {
     saveCampaign(nextCampaign);
     setActiveSlotId(slotId);
     setActiveRegionId(nextSlot?.lastRegionId || DEFAULT_REGION_ID);
-    const isFreshSlot = !existing;
-    setActiveNpc(isFreshSlot ? BASE_NPCS.rhea : null);
+    // Rhea already briefs the player in the prologue. Leave the deck interactive.
+    setActiveNpc(null);
     setNpcLineIndex(0);
     setActiveFacilityId(null);
     setResult(null);
@@ -2026,9 +2141,11 @@ export function App() {
     const completed = consumeCampaignPostVictoryStep(sourceCampaign, activeSlotId, step);
     setCampaign(completed);
     saveCampaign(completed);
-    openPostVictoryStep(getCampaignPostVictorySteps(completed, activeSlotId)[0]);
+    if (step === "yuna-recruit") {
+      prepareSurface("유나의 교신 연결 중", domAssetSources(["yunaPortrait", "dawn"]), () => setScreen("yuna-welcome"));
+    } else openPostVictoryStep(getCampaignPostVictorySteps(completed, activeSlotId)[0]);
     return completed;
-  }, [activeSlotId, campaign, openPostVictoryStep]);
+  }, [activeSlotId, campaign, openPostVictoryStep, prepareSurface]);
 
   const finish = useCallback((nextResult) => {
     const status = nextResult?.status || nextResult?.phase;
@@ -2124,7 +2241,9 @@ export function App() {
 
   const closeFacility = useCallback(() => setActiveFacilityId(null), []);
 
-  const openRegionSelect = useCallback(() => {
+  const [initialRegionId, setInitialRegionId] = useState(null);
+  const openRegionSelect = useCallback((requestedRegion) => {
+    setInitialRegionId(typeof requestedRegion === "string" ? requestedRegion : null);
     closeNpc();
     closeFacility();
     prepareSurface(
@@ -2313,15 +2432,33 @@ export function App() {
   } else if (screen === "loading") {
     content = <InitialAssetLoadingScreen progress={transitionProgress} label={transitionLabel} />;
   } else if (screen === "save") {
-    content = <SaveSlotScreen slots={campaign.slots} onSelect={selectSaveSlot} onBack={() => setScreen("intro")} />;
+    content = <SaveSlotScreen slots={campaign.slots} assets={assets} onSelect={selectSaveSlot} onBack={() => setScreen("intro")} />;
+  } else if (screen === "last-echo") {
+    content = <LastEcho
+      key={activeSlotId || "guest"} slotId={activeSlotId} artwork={assets.lastEcho.src} sfx={sfx}
+      records={activeSlot?.echoRecord} onRecordsChange={activeSlot ? saveEchoRecord : undefined}
+      onBattleChange={setEchoBattle}
+      onBase={() => activeSlot ? openPostVictoryStep(getCampaignPostVictorySteps(campaign, activeSlotId)[0]) : setScreen("intro")}
+      renderCombat={props => <PhaserArenaScreen
+        assets={assets} region={getRegion(props.regionId)}
+        soundEnabled={soundEnabled} audioSettings={audioSettings} settingsSaved={settingsSaved}
+        sfx={sfx} onToggleSound={toggleSound} onAudioSettingsChange={updateAudioSettings}
+        {...props} />}
+    />;
+  } else if (screen === "yuna-welcome" && activeSlot) {
+    content = <YunaWelcome portrait={assets.yunaPortrait.src} deck={assets.dawn.src}
+      onContinue={lead => {
+        if (lead) selectCharacter("yuna");
+        openPostVictoryStep(getCampaignPostVictorySteps(campaign, activeSlotId)[0]);
+      }} />;
   } else if (screen === "story") {
     content = <StorySceneScreen key={`${storyReplay}:${storyEpisodeId}`} episodeId={storyEpisodeId} replay={storyReplay} onComplete={() => {
       if (storyReplay) setScreen("story-archive");
       else consumePostVictoryScene(storyEpisodeId);
     }} />;
   } else if (screen === "story-archive" && activeSlot) {
-    content = <StoryArchiveScreen completedRegionIds={activeSlot.completedRegionIds} onBack={() => setScreen("base")} onReplay={id => {
-      if (!isStoryAvailable(id, activeSlot.completedRegionIds)) return;
+    content = <StoryArchiveScreen initialId={storyReplay ? storyEpisodeId : undefined} echoRecord={activeSlot.echoRecord} completedRegionIds={activeSlot.completedRegionIds} onBack={() => setScreen("base")} onReplay={id => {
+      if (!isStoryAvailable(id, activeSlot.completedRegionIds, activeSlot.echoRecord)) return;
       setStoryEpisodeId(id);
       setStoryReplay(true);
       prepareSurface("작전 기록 불러오는 중", [STORY_ART[STORY_EPISODES[id].lines[0].art]], () => setScreen("story"));
@@ -2369,6 +2506,7 @@ export function App() {
         onOpenSwordGuide={() => openSwordAbilityGuide("base")}
         onCloseFacility={closeFacility}
         onBoard={openRegionSelect}
+        onEcho={() => openEcho(false)}
         onDefense={openDefenseSelect}
         onOpenSettings={() => setSettingsOpen(true)}
         onArchive={() => { closeNpc(); closeFacility(); setScreen("story-archive"); }}
@@ -2388,7 +2526,7 @@ export function App() {
       />
     );
   } else if (screen === "regions" && campaignView) {
-    content = <RegionSelectScreen regions={regions} clusters={regionClusters} campaign={campaignView} assets={campaignAssets} weapons={mainWeapons} equippedWeaponId={activeMainWeaponId} characters={unlockedPlayableCharacters} selectedCharacterId={activeCharacterId} onCharacterChange={selectCharacter} onSelect={launchCombat} onBack={() => setScreen("base")} />;
+    content = <RegionSelectScreen initialRegionId={initialRegionId} regions={regions} clusters={regionClusters} campaign={campaignView} assets={campaignAssets} weapons={mainWeapons} equippedWeaponId={activeMainWeaponId} characters={playableCharacters} selectedCharacterId={activeCharacterId} onCharacterChange={selectCharacter} onSelect={launchCombat} onBack={() => setScreen("base")} />;
   } else if (screen === "defense-select" && campaignView) {
     content = <DefenseStageSelectScreen stages={defenseStages} campaign={campaignView} assets={campaignAssets} onSelect={launchDefense} onBack={() => setScreen("base")} />;
   } else if (screen === "defense") {
@@ -2410,6 +2548,7 @@ export function App() {
           mikaUnlocked={mikaUnlocked}
           vesperUnlocked={vesperUnlocked}
           noxUnlocked={noxUnlocked}
+          yunaUnlocked={yunaUnlocked}
           soundEnabled={soundEnabled}
           audioSettings={audioSettings}
           settingsSaved={settingsSaved}
@@ -2450,6 +2589,7 @@ export function App() {
         assets={assets}
         assetError={assetError}
         onStart={openSaveSlots}
+        onEcho={() => openEcho(true)}
         musicPlaying={bgmPlaying}
         onToggleMusic={startTitleMusic}
         onOpenSettings={() => setSettingsOpen(true)}

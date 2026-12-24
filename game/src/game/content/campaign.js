@@ -123,7 +123,7 @@ export const BASE_NPCS = deepFreeze({
   },
 });
 
-export const CAMPAIGN_REGIONS = deepFreeze({
+const authoredRegions = {
   ...TERMINAL_CAMPAIGN,
   "wrong-engine-core": {
     id: "wrong-engine-core",
@@ -190,7 +190,7 @@ export const CAMPAIGN_REGIONS = deepFreeze({
     bossName: "MIRROR TYRANT",
     prerequisiteRegionIds: ["wrong-engine-core"],
     unlockRegionIds: [],
-    enemyBudget: 1000,
+    enemyBudget: 800,
     threatProfile: {
       label: "장거리 저격 플랫폼이 주력",
       composition: "DRONE 20→10% · RIFLE 30% · SNIPER 50→60%",
@@ -203,7 +203,7 @@ export const CAMPAIGN_REGIONS = deepFreeze({
     boss: {
       id: "mirror-tyrant",
       name: "MIRROR TYRANT",
-      maxHp: 960000,
+      maxHp: 1200000,
       phaseThresholds: [0.7, 0.38],
       patterns: REGION_BOSS_PATTERNS["glass-dune"],
     },
@@ -254,7 +254,7 @@ export const CAMPAIGN_REGIONS = deepFreeze({
     boss: {
       id: "drowned-oracle",
       name: "DROWNED ORACLE",
-      maxHp: 1120000,
+      maxHp: 1500000,
       phaseThresholds: [0.7, 0.38],
       patterns: REGION_BOSS_PATTERNS["abyssal-archive"],
     },
@@ -294,17 +294,17 @@ export const CAMPAIGN_REGIONS = deepFreeze({
     unlockRegionIds: [],
     enemyBudget: 1100,
     enemyVisualSet: "neon-foundry",
-    midBoss: { ...REGION_MID_BOSS_PROFILES["neon-foundry"], trigger: "route-budget-cleared" },
+
     threatProfile: {
       label: "중장갑 생산 병기 군단",
       composition: "WELDER 35% · ENFORCER 45% · RAIL WALKER 20%",
       bossSignatures: "FURNACE SWEEP · PRESS CHARGE · MELTDOWN",
     },
     victoryRewards: {
-      firstClear: { researchData: 18, equipmentParts: 18, augmentationCores: 5 },
-      repeatClear: { researchData: 6, equipmentParts: 6, augmentationCores: 3 },
+      firstClear: { researchData: 17, equipmentParts: 18, augmentationCores: 4 },
+      repeatClear: { researchData: 6, equipmentParts: 6, augmentationCores: 2 },
     },
-    boss: { id: "forge-colossus", name: "FORGE COLOSSUS", maxHp: 1180000, phaseThresholds: [0.7, 0.38], patterns: REGION_BOSS_PATTERNS["neon-foundry"] },
+    boss: { id: "forge-colossus", name: "FORGE COLOSSUS", maxHp: 1780000, phaseThresholds: [0.7, 0.38], patterns: REGION_BOSS_PATTERNS["neon-foundry"] },
     assets: {
       dom: {
         thumbnail: { key: "overload-neon-foundry-route", path: "./assets/overload/regions/neon-foundry/route.webp" },
@@ -336,17 +336,17 @@ export const CAMPAIGN_REGIONS = deepFreeze({
     unlockRegionIds: [],
     enemyBudget: 1150,
     enemyVisualSet: "storm-spire",
-    midBoss: { ...REGION_MID_BOSS_PROFILES["storm-spire"], trigger: "route-budget-cleared" },
+
     threatProfile: {
       label: "고속 비행·장거리 방전 군단",
       composition: "INTERCEPTOR 45% · GUN WING 25% · NEEDLE GLIDER 30%",
       bossSignatures: "CHAIN STORM · WYRM DIVE · TEMPEST COIL",
     },
     victoryRewards: {
-      firstClear: { researchData: 22, equipmentParts: 17, augmentationCores: 6 },
-      repeatClear: { researchData: 7, equipmentParts: 6, augmentationCores: 4 },
+      firstClear: { researchData: 18, equipmentParts: 18, augmentationCores: 4 },
+      repeatClear: { researchData: 7, equipmentParts: 6, augmentationCores: 2 },
     },
-    boss: { id: "tempest-wyrm", name: "TEMPEST WYRM", maxHp: 1260000, phaseThresholds: [0.7, 0.38], patterns: REGION_BOSS_PATTERNS["storm-spire"] },
+    boss: { id: "tempest-wyrm", name: "TEMPEST WYRM", maxHp: 2040000, phaseThresholds: [0.7, 0.38], patterns: REGION_BOSS_PATTERNS["storm-spire"] },
     assets: {
       dom: {
         thumbnail: { key: "overload-storm-spire-route", path: "./assets/overload/regions/storm-spire/route.webp" },
@@ -378,17 +378,17 @@ export const CAMPAIGN_REGIONS = deepFreeze({
     unlockRegionIds: [],
     enemyBudget: 1200,
     enemyVisualSet: "gene-vault",
-    midBoss: { ...REGION_MID_BOSS_PROFILES["gene-vault"], trigger: "route-budget-cleared" },
+
     threatProfile: {
       label: "생체기계 추적·포위 군단",
       composition: "SEED 30% · SYNTHETIC 45% · BIO RAIL 25%",
       bossSignatures: "CHIMERA RUSH · GENE RUPTURE · ARCHON HUNT",
     },
     victoryRewards: {
-      firstClear: { researchData: 24, equipmentParts: 20, augmentationCores: 8 },
-      repeatClear: { researchData: 8, equipmentParts: 7, augmentationCores: 5 },
+      firstClear: { researchData: 19, equipmentParts: 20, augmentationCores: 4 },
+      repeatClear: { researchData: 8, equipmentParts: 7, augmentationCores: 2 },
     },
-    boss: { id: "pale-archon", name: "PALE ARCHON", maxHp: 1340000, phaseThresholds: [0.7, 0.38], patterns: REGION_BOSS_PATTERNS["gene-vault"] },
+    boss: { id: "pale-archon", name: "PALE ARCHON", maxHp: 2310000, phaseThresholds: [0.7, 0.38], patterns: REGION_BOSS_PATTERNS["gene-vault"] },
     assets: {
       dom: {
         thumbnail: { key: "overload-gene-vault-route", path: "./assets/overload/regions/gene-vault/route.webp" },
@@ -404,7 +404,13 @@ export const CAMPAIGN_REGIONS = deepFreeze({
       },
     },
   },
-});
+};
+
+// The same mandatory encounter appears in map previews and in combat.
+export const CAMPAIGN_REGIONS = deepFreeze(Object.fromEntries(Object.entries(authoredRegions).map(([id, region]) =>
+  [id, { ...region, midBoss: { ...REGION_MID_BOSS_PROFILES[id], trigger: region.missionKind ? 'objective' : 'wave-clear',
+    triggerProgress: region.missionKind ? .45 : .4 } }]
+)));
 
 export const CAMPAIGN_CHAPTERS = deepFreeze([
   {

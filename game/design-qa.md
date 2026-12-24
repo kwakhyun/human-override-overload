@@ -1,5 +1,25 @@
 # Design QA — HUMAN OVERRIDE: OVERLOAD
 
+## ArtCraft 전투·환경·UI 확장 · 2026-10-16
+
+- 실제 VectorCraft 0.11.0 CLI로 전투 아틀라스 7종(208 시간 프레임 셀, 기존 승인 원화+새 벡터층), 지역 소재 10종, UI 판 3종을 추가했다. 네이티브 편집본과 SVG/PNG 재료·해시를 private reference에 보존한다. 기존 20 심볼도 공유 파이프라인 최종본으로 재생성했다.
+- 전투는 기존 pool/cap/culling을 사용하고 eight retired sheets는 preload에서 제외했다. 검기 실제수명, 방어장·헬릭스 활성포즈/종료포즈를 맞췄다. 피해·쿨다운·충돌·적 경고는 변경하지 않았다.
+- 9개 route와 9개 boss room 실제 렌더에서 지역별 floor+metal loaded2를 확인했다. 생성 이미지가 로드돼도 이전 fallback GPU 저장 공간이 남던 문제를 발견하여 이미지 크기 변경 직전 한 번 해제하는 방식으로 고쳤다. 저사양/세로/가로, 소재 실패 procedural fallback, WebGL context restore, 모든 canvas cleanup을 검사했다.
+- 다섯 키트 모두 실제 Q/E/F/R 입력으로 발동과 새 texture/frame을 확인했다. 지속 효과와 pause 상태를 캡처했다. 보스방 진입은 검수용 조건을 설정한 장면 전환이며 캠페인 완주·난이도 증거는 아니다. 최종 evidence는 `qa/artcraft-visuals/evidence.json`, 이전 harness 실패 로그는 superseded 진단이다.
+- UI 주요9화면×3 viewport 27 capture, 실제 CSS 아트 적용, 가로넘침0, 오류0, high contrast 장식제거, 지도 hotspot 위치유지 확인. 낮은 가로화면 타이틀은 스크롤로 전체내용에 접근한다. 별도 roster/combat 10조합 및 fallback/recovery/tag/cooldown/reduced-motion 검수도 통과했다.
+- 관련 검사104개 이후 마지막 지속효과/준비상태7개 재검사 통과(중복 제외107개). TypeScript 통과, runtime assets297개 /145.85MiB /missing0 /unowned0, private-art Git 정책 통과. 최종 네 가족 CLI-free provenance check 통과. 전체 npm test/build·재배포·실물기기 FPS 측정은 수행하지 않았다.
+- 문서 PDF4종을 갱신하고 추가된 본문페이지를 렌더링해 글꼴·줄바꿈·여백을 확인했다. 전체 갤러리: `/tools/artcraft-visual-review.html`. 검수 스크립트: `artcraft:verify-visuals`, `artcraft:verify-skin`, `artcraft:verify-ui`.
+
+
+## ArtCraft 스킬 심볼 · 2026-10-16
+
+- VectorCraft 0.11.0 공식 배포본의 SHA-256을 검증한 CLI로 스킬 20종을 렌더링했다. 128×128 RGBA PNG 합계 40,281바이트, 투명 여백·원본/출력 해시 확인. 원본 SVG와 편집 문서·생성 로그는 비공개 경로에 보존한다.
+- 전투·전투원 정보·스킬 해금·안내가 실제 스킬 ID의 그림을 공유한다. 일반 명령 아이콘과 데스크톱 중앙 키 표시는 기존 계약을 유지한다. 녹스 체력 이름과 9개 구역 기준 진행률을 수정했다.
+- UI 관련 31개, 제작 파이프라인 10개, 에셋/문서 4개, 공개 이미지 정책 2개, 캠페인 안내/항공 지원 9개 집중 검사가 통과했다. TypeScript 통과. 런타임 에셋 270개, 누락·미등록 0개.
+- `verify-artcraft-ui.mjs`의 실제 Edge 검사: 5키트×1440×900/390×844, 80개 크기 표본, 이미지 오류/복원, 라이브 태그, 잠김·쿨다운·일시정지·모션 감소, 6/9=67%와 9/9=100%. 최종 근거 `qa/artcraft-ui/evidence.json`에 브라우저 오류 0건을 기록했다. 앞선 failure 파일은 테스트의 준비 상태/모바일 선택자 수정 전 진단이다.
+- 관련 프로젝트 PDF 4종을 재생성하고 갱신된 페이지를 렌더링해 확인했다. 이 기록은 해당 변경의 로컬 검증이며 전체 캠페인 재완주·전체 빌드·배포 기준선은 아니다.
+
+
 
 ## 종단 궤도 07–09 · 현행 검증
 

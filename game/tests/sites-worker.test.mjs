@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { access } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import test from "node:test";
 import worker from "../worker/index.js";
 
@@ -223,6 +223,13 @@ test("maps ranged CDN requests to the packaged Sites asset", async () => {
   assert.equal(response.status, 206);
   assert.equal(response.headers.get("content-range"), "bytes 0-6/7");
   assert.deepEqual(calls, [{ pathname: "/assets/overload/audio/dispatch.mp3", range: "bytes=0-99" }]);
+});
+
+test("Sites checkout and game build use the same project and storage bindings", async () => {
+  const manifest = async path => JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
+  const project = await manifest("../.openai/hosting.json");
+  assert.deepEqual(await manifest("../../.openai/hosting.json"), project);
+  assert.deepEqual(await manifest("../dist/.openai/hosting.json"), project);
 });
 
 test("emits the files required by Sites packaging", async () => {

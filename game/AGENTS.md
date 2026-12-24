@@ -1,5 +1,18 @@
 # Project Instructions
 
+## ArtCraft combat, environment and UI — 2026-10-16
+
+- Seven 8-column ArtCraft combat atlases supersede the eight previous manual/sword sheets. Keep the original sheets in `RETAINED_ABILITY_ARTWORK_ASSETS` without duplicate preload. Select weapon, party and full/performance exactly once; preserve existing pools, caps and simulation lifetime authority. No new hitboxes, damage or input timing.
+- `ARTCRAFT_ENVIRONMENT_PATHS` owns nine decks and shared metal used directly by Three. Only two images decode per active region, with cached surface variants, procedural failure fallback and one-time GPU release before swapping differently sized images. Preserve projection, context restore, cleanup and performance detail reduction.
+- `ARTCRAFT_UI_PATHS` owns three DOM-only transparent plates, applied by `artcraftTheme.js` and final `artcraft-visuals.css`. Preserve contrast mode, Korean readability, anchored map callouts and existing responsive/HUD geometry.
+- Use `artcraft:visuals:plan/build/check` for all four families; source recipes, SVGs, native files and provenance stay private. Runtime gallery: `/tools/artcraft-visual-review.html`. Browser evidence: `artcraft:verify-visuals`, `artcraft:verify-skin`, existing `artcraft:verify-ui`. No public artwork additions.
+
+
+## ArtCraft skill symbols — 2026-10-16
+
+- `src/ui/abilities/AbilityIcon.jsx` shares the twenty actual ability-ID symbols across combat, roster, skill upgrades and guides. Keep controller input slots and cooldown authority unchanged. Ordinary navigation/currency/menu icons stay Phosphor; image failures use semantic vector fallbacks and reset on source changes. Active HP labels resolve the current operative. Campaign progress counts distinct known regions against the live campaign registry.
+- `ABILITY_ICON_PATHS` in the asset manifest owns DOM-only 128px PNGs. Never add these to Phaser preload. `scripts/artcraft/` pins the official VectorCraft CLI and verifies the download SHA-256; source SVGs, native `.vectorcraft` documents and provenance remain under private `reference/source-assets/overload/artcraft/abilities/`. Run `artcraft:plan`, `artcraft:build`, `artcraft:check`; do not recreate missing private art from public scripts. The local review page is `/tools/ability-art-review.html`. See `docs/art/artcraft-workflow.md`.
+
 - Browser identity uses the current anime AEGIS icon via `index.html`: `aegis-anime-v2-icon.webp` (512), `aegis-anime-v2-favicon-32.png` and `aegis-anime-v2-apple-touch-180.png`. Keep the legacy semi-realistic icon in private reference only. `scripts/prepare-aegis-icon.py` reproduces encodings from the approved private source; `docs/art/aegis-icon-anime-v2.json` records provenance. The user approved these three encoded icons for public Git; the source master stays private.
 
 

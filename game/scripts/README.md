@@ -6,6 +6,10 @@
 
 | 작업 | 도구와 입력 |
 | --- | --- |
+| ArtCraft 스킬 심볼 | `artcraft/install-vectorcraft.ps1`, `npm run artcraft:plan`, `artcraft:build`, `artcraft:check`: 고정 버전·해시 검증 CLI와 비공개 SVG 원본에서 20개 PNG·편집 원본 생성. [안내](../docs/art/artcraft-workflow.md) |
+| ArtCraft 전체 비주얼 | `npm run artcraft:visuals:plan/build/check`: 심볼·전투 7시트·배경 10소재·UI 3판을 순차 처리. Python/Pillow 경로는 `ARTCRAFT_PYTHON` |
+| 전체 비주얼 검수 | `verify-artcraft-visuals.mjs`, `verify-artcraft-ui-skin.mjs`, `/tools/artcraft-visual-review.html`: 9개 지역·보스방·5키트·세 화면 형태와 소재 실패/복구 검사 |
+| 스킬 심볼 화면 검수 | `/tools/ability-art-review.html`, `verify-artcraft-ui.mjs`: 실제 공통 컴포넌트의 크기·대체 아이콘·진행률·HUD 확인 |
 | 종단 궤도 원본·런타임 인코딩 | `prepare-terminal-art.py`: 비공개 장면·8포즈 보스 원본을 4×2 동작/3×1 변신 시트와 경량 이미지로 정규화 |
 | 종단 궤도 엔진·앱 완주 검사 | `simulate-terminal-campaign.mjs`, `verify-terminal-campaign.mjs`: 실제 입력 기반 가속 검사, 기존 6구역 완료 테스트 저장 사용; `TERMINAL_QA_URL`로 개발 서버 지정 |
 | 이지스 대표 아이콘 | `prepare-aegis-icon.py`: 비공개 승인 원본에서 512px 대표 이미지·32px 파비콘·180px 홈 화면 아이콘 인코딩 |

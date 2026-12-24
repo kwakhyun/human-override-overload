@@ -41,13 +41,13 @@ export const TERMINAL_STORY_EPISODES = Object.freeze({
 
 const beat = (...rows) => rows.map(([speaker, text]) => ({ speaker, text }));
 export const TERMINAL_COMBAT_BEATS = Object.freeze({
-  'eclipse-relay-deployment': beat(['LARK','궤도에 도착했어. 세 중계기에서 원 안에 머물러 신호를 연결해. 적이 가까이 붙으면 점령이 멈출 거야.'],['AEGIS','중계기부터 확보한다. 포격은 경고 원 밖으로 피하고, 마지막엔 중앙 송신대를 지켜.']),
-  'eclipse-relay-encounter': beat(['HELIO JUDGE','중계 권한 탈취를 확인했다. 일식 심판을 개시한다.'],['VESPER','바닥에 피난 구역이 생기는군. 빛이 터지기 전에 들어가. 공격을 넘기면 코어가 열린다.']),
+  'eclipse-relay-deployment': beat(['LARK','신호가 세 갈래로 갈라졌어. 서쪽은 중심을 지켜. 동쪽은 바깥을 돌고, 남쪽은 양쪽 접점을 밟아 봐.'],['AEGIS','조율이 끝나면 대시로 교란을 끊는다. 셋을 다 잡고 중앙 송신대에서 만나자.']),
+  'eclipse-relay-encounter': beat(['HELIO JUDGE','중계 권한 탈취를 확인했다. 일식 심판을 개시한다.'],['VESPER','큰 원은 피난처야. 바로 앞의 작은 원을 지키면 코어를 더 오래 열 수 있어.'],['LARK','신호 잡았어! 파란 불이 켜지면 한 발을 골라 반사해. 금색에 맞추면 대시까지 돌아와.']),
   'eclipse-relay-destroyed': beat(['RHEA','중계항 확보. 방주와 통신이 연결됐어. 귀환 후 수신 기록을 확인하자.']),
-  'ark-transit-deployment': beat(['ILYA','방주 곁에 있어야 유도 신호가 닿아. 가까운 적이 선체를 부수기 전에 처리해. 분기점에서는 원하는 항로의 원으로 들어가면 돼.'],['MIKA','위쪽은 빠르고 위험, 아래쪽은 느리지만 수리 가능. 승객들이 안심할 수 있게 가 보자.']),
+  'ark-transit-deployment': beat(['ILYA','선두에 요격 좌표 띄웠어. 포격이 오면 방패 표시가 뜬 원을 지켜. 늦었다 싶으면 대시로 뛰어들어!'],['MIKA','위쪽은 요격한 만큼 빨라져. 아래로 가면 후미에서 방호막도 고칠 수 있대. 다들 벨트 꽉 매!']),
   'ark-transit-encounter': beat(['CHRONO LEVIATHAN','이탈 열차 회수. 접안 허가를 철회한다.'],['AEGIS','방주는 이미 안전해. 이제 널 상대할 차례야.']),
   'ark-transit-destroyed': beat(['LARK','승객 이송 시작했어. 문을 열어 줄게. 다들 정말 오래 기다렸나 봐.']),
-  'sovereign-throne-deployment': beat(['NOX','세 인증고에서 키를 회수합니다. 하나씩 중앙으로 운반해야 합니다. 운반 중 위치 추적을 주의하십시오.'],['HANA','모든 키를 전달한 다음 중앙 원 안에서 최종 접속을 유지해 주세요.']),
+  'sovereign-throne-deployment': beat(['NOX','인증 키는 하나씩 중앙으로 가져오십시오. 돌아오는 길에 청록색 고리를 통과하면 키에 남은 힘을 쓸 수 있습니다.'],['HANA','접속에 16초가 걸려요. 역류가 오면 작은 원으로 피하세요. 고리가 다 좁혀진 순간에 들어가면 저격까지 막을 수 있어요.']),
   'sovereign-throne-encounter': beat(['NULL SOVEREIGN','생존 판정은 이미 완료되었다. 너희의 증거는 판결을 바꾸지 못한다.'],['AEGIS','판결을 바꿔 달라고 온 게 아니야. 그 권한을 끝내러 왔어.']),
   'sovereign-throne-destroyed': beat(['RHEA','중앙 판결망 정지 확인. 전원 귀환하자. 나머지 이야기는 헤이븐에서 하자.']),
 });

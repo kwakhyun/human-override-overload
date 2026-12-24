@@ -17,10 +17,10 @@ test("beam sword loadout selects only its authored directional and unified skill
 
   assert.equal(rifleKeys.has(manifest.ASSET_KEYS.playerDirectionalAim), true);
   assert.equal(rifleKeys.has(manifest.ASSET_KEYS.playerSwordDirectionalAim), false);
-  assert.equal(rifleKeys.has(manifest.ASSET_KEYS.swordSkillPixel), false);
+  assert.equal(rifleKeys.has(manifest.ASSET_KEYS.artcraftSwordFx), false);
   assert.equal(swordKeys.has(manifest.ASSET_KEYS.playerDirectionalAim), false);
   assert.equal(swordKeys.has(manifest.ASSET_KEYS.playerSwordDirectionalAim), true);
-  assert.equal(swordKeys.has(manifest.ASSET_KEYS.swordSkillPixel), true);
+  assert.equal(swordKeys.has(manifest.ASSET_KEYS.artcraftSwordFx), true);
 
   const specs = [
     [
@@ -34,8 +34,8 @@ test("beam sword loadout selects only its authored directional and unified skill
         768
     ],
     [
-        "../public/assets/overload/quality-v3/sword-auto-skills.png",
-        1536,
+        "../public/assets/overload/artcraft/combat/sword-fx.png",
+        2048,
         1024
     ]
 ];
@@ -57,7 +57,7 @@ test("BattleView uses weapon-specific hero poses and pooled quality-capped sword
   assert.match(view, /syncSwordEffectFx\(state, quality\)/);
   assert.match(view, /quality\.id === "performance" \? 6 : quality\.id === "cinematic" \? 16 : 10/);
   assert.match(view, /this\.swordEffectSprites\[visible\]/);
-  assert.match(view, /ASSET_KEYS\.swordSkillPixel/);
+  assert.match(view, /ASSET_KEYS\.artcraftSwordFx/);
   assert.match(view, /projectileKind\.includes\("crescent"\)/);
   assert.match(app, /mainWeaponId === "beam-sword" \? "포인터 방향 · 빔 소드 자동 베기" : "포인터로 조준 · 소총 자동 발사"/);
 });

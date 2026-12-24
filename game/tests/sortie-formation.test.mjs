@@ -3,8 +3,8 @@ import test from 'node:test';
 import { defaultSortieParty, resolveSortieRoster } from '../src/game/content/sortieFormation.js';
 import { createSwarmState, createSwarmInput, stepSwarm, drainSwarmEvents, getSwarmHud } from '../src/swarm/engine.js';
 
-const unlocked = { mikaUnlocked: true, vesperUnlocked: true, noxUnlocked: true };
-const ids = ['aegis', 'mika', 'vesper', 'nox'];
+const unlocked = { mikaUnlocked: true, vesperUnlocked: true, noxUnlocked: true, yunaUnlocked: true };
+const ids = ['aegis', 'mika', 'vesper', 'nox', 'yuna'];
 
 test('preparation defaults to the chosen lead and one available reserve', () => {
   assert.deepEqual(defaultSortieParty('nox', ids), ['nox', 'aegis']);

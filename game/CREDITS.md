@@ -1,5 +1,15 @@
 # Assets, Tools, and Licenses
 
+## ArtCraft · 전투·환경·UI 시각 제작 · 2026-10-16
+
+VectorCraft 0.11.0의 실제 CLI로 기존 스킬 심볼 20종에 더해 전투 효과 시트 7종, 9개 지역 바닥·공통 금속 소재, 투명 UI 판 3종을 제작했습니다. 전투 효과는 기존 풀과 시뮬레이션 수명에 연결하고, 선택 무기·편성·화질에 맞는 시트만 불러옵니다. 지역별 소재는 이동 구간과 보스방에서 같은 크기 기준으로 사용하며, 로딩 실패 시 기존 절차형 소재로 대체됩니다. 타이틀·저장·로비·전투원·작전·설정·전투·방어전 UI에 공통 패널과 프레임을 적용했습니다. 피해량·쿨다운·충돌 규칙은 유지합니다. 원본·편집 문서·런타임 아트·검수 캡처는 비공개입니다.
+
+기존 승인된 전투 소재의 시각적 실루엣을 보존하는 합성에는 프로젝트의 비공개 원본만 사용합니다. 외부 아트 팩이나 ArtCraft 번들 예제는 포함하지 않습니다. 제작 경로는 `reference/source-assets/overload/artcraft/{abilities,combat,environments,ui}/`이며 `artcraft:visuals:build`와 `artcraft:visuals:check`로 재생성·해시 검증합니다.
+
+### 최초 스킬 심볼 제작
+
+Codex가 프로젝트 전용 SVG 심볼 20개를 작성하고, 공식 [VectorCraft v0.11.0](https://github.com/storytold/vectorcraft/releases/tag/v0.11.0)의 헤드리스 CLI로 128×128 투명 PNG와 편집 가능한 `.vectorcraft` 원본을 출력했습니다. 생성형 이미지 API·외부 아이콘 팩·번들 예제·폰트는 사용하지 않았습니다. 도구 소스는 MIT OR Apache-2.0이며 게임 런타임에 도구 바이너리를 포함하지 않습니다. 일반 메뉴와 이미지 실패 시 대체 심볼은 기존 Phosphor 라이브러리를 사용합니다. 비공개 원본·브리프·제작 스크립트·해시는 `reference/source-assets/overload/artcraft/abilities/`, 런타임은 `public/assets/overload/ui/abilities/`에 보관합니다. [설치·재생성·검수 절차](docs/art/artcraft-workflow.md)를 따릅니다.
+
 ## 종단 궤도 캠페인 에셋
 
 내장 OpenAI 이미지 생성 도구로 07–09구역의 장면 CG 3장과 보스 8포즈 원본 3장을 새로 제작했습니다. 특정 모델 버전은 도구가 보증하지 않아 표기하지 않습니다. [원문 프롬프트](docs/art/terminal-orbit-generation.json), [원본·출력 해시 및 셀 범위](docs/art/terminal-orbit-assets.json)를 기록했습니다. `scripts/prepare-terminal-art.py`는 승인된 Python 후처리 범위에서 투명 셀 분리, 위치·크기 정규화, 4×2 동작/3×1 변신 시트, 경량 PNG·WebP를 만듭니다. 원본은 `reference/source-assets/overload/terminal-orbit/`, 런타임은 `public/assets/overload/terminal-orbit/`에 보관하며 둘 다 공개 Git에서 제외합니다. 3D 구조물과 바닥·호위 방주·경고 도형은 프로젝트 코드로 제작했습니다. 세 지역은 기존 폭풍 첨탑·유리 사구·심해 기록고 BGM을 재사용하며 새 음원은 도입하지 않았습니다.

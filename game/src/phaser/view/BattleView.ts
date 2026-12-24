@@ -1,5 +1,18 @@
 import Phaser from "phaser";
 import { TerminalBattleView } from './TerminalBattleView';
+import { fieldMission } from './MissionField';
+import { TerrainInteractionView } from './TerrainInteractionView';
+import { MidBossView } from './MidBossView';
+import { midBossFraming, midBossRig } from './animation/midBossRig';
+import { fieldAimCue, sniperContinuation } from './animation/fieldCues';
+import { PhaseVisuals } from './PhaseVisuals';
+import { isPhaseWave, waveRadius } from './animation/phaseAnimation';
+import { YunaVisuals } from './YunaVisuals';
+import { BossFeedback } from './BossFeedback';
+import { BossHazards } from './BossHazards';
+import { incomingShot } from '../../swarm/shotThreat.js';
+import { BossImpactSampler, bossSignalRadius, impactTint, portraitOverscan } from './animation/bossFeedback';
+import { isSonarWave, YUNA_ATLAS, YUNA_ACTION } from './animation/yunaAnimation';
 import { getRegionalTerrain } from '../../game/content/regionalTerrain.js';
 import type { RegionalEnvironment } from '../../render/environment/RegionalEnvironment';
 import { ASSET_KEYS } from "../../game/assets/manifest";
@@ -17,7 +30,7 @@ import {
   selectActorClip,
   type ActorClipId,
 } from "./animation/actorAnimation";
-import { resolveManualAbilityAtlasFrame } from "./animation/manualAbilityAnimation";
+import { artcraftLifetimeFrame, artcraftStratosFrame, artcraftWardFrame, artcraftProjectileFrame, artcraftRotorFrame } from "./animation/artcraftCombatAnimation";
 import { resolveBossPatternAtlasFrame } from "./animation/bossPatternAnimation";
 import { resolveActorFacing } from "./animation/actorFacing";
 import { resolveRegionalEnemyFrame, resolveExpandedBossFrame } from "./animation/regionalActorAnimation";
@@ -229,7 +242,7 @@ function resolvePortraitBossCameraFocus(
     }
   }
 
-  const parryActive = finite(boss?.parry?.life) > 0;
+  const parryActive = finite(boss?.parryWindow?.life) > 0 || finite(boss?.rageWarning?.life) > 0;
   const terminalPattern = boss.activePattern?.terminal ? boss.activePattern : null;
   if (terminalPattern) for (const zone of terminalPattern.zones) {
     const age = terminalPattern.elapsed - zone.start;
@@ -355,6 +368,10 @@ function actorAngle(entity: any) {
 }
 
 function enemyRoleIndex(enemy: any) {
+  if (enemy?.isMidBoss) {
+    const body = midBossRig(enemy.midBossId).body;
+    return body === 'drone' ? 0 : body === 'sniper' ? 2 : body === 'rifleman' ? 1 : 3;
+  }
   const type = String(enemy?.type ?? "hunter").toLowerCase();
   const combatRole = String(enemy?.combatRole ?? "").toLowerCase();
   if (type.includes("siegewalker") || combatRole.includes("siegewalker")) return 3;
@@ -375,6 +392,7 @@ function enemyMotionTexture(enemy: any) {
 }
 
 function regionalEnemyTexture(enemy: any) {
+  if (enemy?.isMidBoss && midBossRig(enemy.midBossId).body !== 'regional') return null;
   switch (String(enemy?.visualSet ?? "")) {
     case "neon-foundry": return ASSET_KEYS.neonFoundryEnemyForms;
     case "storm-spire": return ASSET_KEYS.stormSpireEnemyForms;
@@ -453,6 +471,16 @@ export class BattleView {
   private readonly shadowGraphics: Phaser.GameObjects.Graphics;
   private readonly telegraphGraphics: Phaser.GameObjects.Graphics;
   private readonly terminalView: TerminalBattleView;
+  private readonly terrainInteractionView: TerrainInteractionView;
+  private readonly midBossView: MidBossView;
+  private readonly fieldFocus = { x: 0, y: 0, zoom: 0, at: 0 };
+  private reversal?: { at: number; x: number; y: number; shooters: Set<number> };
+  private readonly phaseVisuals: PhaseVisuals;
+  private yuna?: YunaVisuals;
+  private readonly motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  private reducedMotion = false;
+  private simulationTime = 0;
+  private deathAt = -1;
   private readonly effectGraphics: Phaser.GameObjects.Graphics;
   private readonly manualAbilityGraphics: Phaser.GameObjects.Graphics;
   private readonly omegaLaserGraphics: Phaser.GameObjects.Graphics;
@@ -506,7 +534,10 @@ export class BattleView {
   private bossClipId: ActorClipId = "idle";
   private bossClipStartedAt = 0;
   private bossVisualScale = 1;
-  private bossWasHit = false;
+  private readonly bossFeedback: BossFeedback;
+  private readonly bossHazards: BossHazards;
+  private readonly bossImpacts = new BossImpactSampler();
+  private lastBossTime = 0;
   private bossWasDead = false;
   private lastBossHp = Number.NaN;
   private lastImpactShakeAt = -1000;
@@ -543,14 +574,13 @@ export class BattleView {
     this.prepareAtlas(ASSET_KEYS.automaticSkillPixel, 6, 4);
     this.prepareAtlas(ASSET_KEYS.sovereignGateMotion, 6, 1);
     ensureAtlasFrames(scene, ASSET_KEYS.healingKitMotion, 4, 1);
-    this.prepareAtlas(ASSET_KEYS.manualAbilityPixel, 6, 4);
-    this.prepareAtlas(ASSET_KEYS.aegisWardHd, 6, 1);
-    this.prepareAtlas(ASSET_KEYS.empPulseHd, 6, 1);
-    if (scene.textures.exists(ASSET_KEYS.swordSkillPixel)) this.prepareAtlas(ASSET_KEYS.swordSkillPixel, 6, 4);
-    if (scene.textures.exists(ASSET_KEYS.swordManualAbilityPixel)) this.prepareAtlas(ASSET_KEYS.swordManualAbilityPixel, 6, 4);
-    this.prepareAtlas(ASSET_KEYS.mikaAbilityPixel, 6, 4);
-    this.prepareAtlas(ASSET_KEYS.vesperAbilityHd, 6, 4);
-    this.prepareAtlas(ASSET_KEYS.noxAbilityHd, 6, 4);
+    this.prepareAtlas(ASSET_KEYS.artcraftAegisAbility, 8, 4);
+    this.prepareAtlas(ASSET_KEYS.artcraftSwordFx, 8, 4);
+    this.prepareAtlas(ASSET_KEYS.artcraftSwordAbility, 8, 4);
+    this.prepareAtlas(ASSET_KEYS.artcraftMikaAbility, 8, 4);
+    this.prepareAtlas(ASSET_KEYS.artcraftVesperAbility, 8, 4);
+    this.prepareAtlas(ASSET_KEYS.artcraftNoxAbility, 8, 4);
+    this.prepareAtlas(ASSET_KEYS.artcraftImpact, 8, 2);
     this.preparePixelAtlas(ASSET_KEYS.enemyDeathPixel, 6, 1);
     const hasSquadTraces = scene.textures.exists(ASSET_KEYS.squadTraces);
     if (hasSquadTraces) ensureAtlasFrames(scene, ASSET_KEYS.squadTraces, 3, 1);
@@ -599,34 +629,48 @@ export class BattleView {
     this.shadowGraphics = scene.add.graphics();
     this.telegraphGraphics = scene.add.graphics();
     this.effectGraphics = scene.add.graphics();
-    this.manualAbilityGraphics = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
-    this.omegaLaserGraphics = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
+    // The Three.js deck sits under a transparent Phaser canvas. Phaser 4's
+    // ADD multiplies existing colors by destination alpha on every quad,
+    // erasing translucent warnings under even fully transparent texels.
+    // SCREEN preserves those pixels and still blooms on dark surfaces.
+    this.manualAbilityGraphics = scene.add.graphics().setBlendMode(Phaser.BlendModes.SCREEN);
+    this.omegaLaserGraphics = scene.add.graphics().setBlendMode(Phaser.BlendModes.SCREEN);
     this.projectileGraphics = scene.add.graphics();
-    this.impactGraphics = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
+    this.impactGraphics = scene.add.graphics().setBlendMode(Phaser.BlendModes.SCREEN);
     this.foregroundGraphics = scene.add.graphics();
     this.enemyHealthGraphics = scene.add.graphics();
     this.hudGraphics = scene.add.graphics();
-    this.worldBack.add([this.shadowGraphics, this.telegraphGraphics, this.bossPatternLayer, this.effectGraphics, this.manualAbilityGraphics]);
-    this.terminalView = new TerminalBattleView(scene, this.worldBack);
+    this.worldBack.add(this.shadowGraphics);
+    this.bossFeedback = new BossFeedback(scene, this.worldBack);
+    this.bossHazards = new BossHazards(this.telegraphGraphics, this.bossFeedback.front, this.bossFeedback.overlay);
+    this.phaseVisuals = new PhaseVisuals(scene, this.worldBack, this.worldFront, getRegionalTerrain(regionId)?.style ?? 'transit');
+    if (this.prepareAtlas(ASSET_KEYS.playerYunaDirectionalAim, YUNA_ATLAS.columns, YUNA_ATLAS.rows)) {
+      const source = scene.textures.get(ASSET_KEYS.playerYunaDirectionalAim).getSourceImage() as HTMLImageElement;
+      this.yuna = new YunaVisuals(scene, this.worldBack, this.worldFront, source.width <= 384);
+    }
+    this.worldBack.add([this.telegraphGraphics, this.bossPatternLayer, this.effectGraphics, this.manualAbilityGraphics]);
+    this.terminalView = new TerminalBattleView(scene, this.worldBack, this.telegraphGraphics, this.bossFeedback.overlay);
+    this.terrainInteractionView = new TerrainInteractionView(scene, this.worldBack, this.worldFront);
+    this.midBossView = new MidBossView(scene, this.actors);
     this.worldFront.add([this.projectileGraphics, this.impactGraphics, this.enemyHealthGraphics, this.omegaLaserGraphics, this.foregroundGraphics]);
     this.hudLayer.add(this.hudGraphics);
 
     this.muzzleFlash = scene.add.image(0, 0, ASSET_KEYS.combatFx)
       .setVisible(false)
-      .setBlendMode(Phaser.BlendModes.ADD);
+      .setBlendMode(Phaser.BlendModes.SCREEN);
     setAtlasFrame(this.muzzleFlash, 0, 1);
     this.worldFront.add(this.muzzleFlash);
 
     this.playerGhosts = Array.from({ length: 3 }, () => {
-      const ghost = scene.add.image(0, 0, this.playerDirectionalTexture).setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
+      const ghost = scene.add.image(0, 0, this.playerDirectionalTexture).setVisible(false).setBlendMode(Phaser.BlendModes.SCREEN);
       this.actors.add(ghost);
       return ghost;
     });
     this.player = scene.add.image(WIDTH / 2, HEIGHT / 2, this.playerDirectionalTexture);
     const bossFormsTexture = scene.textures.exists(regionAssets.bossForms) ? regionAssets.bossForms : this.playerDirectionalTexture;
     this.boss = scene.add.image(0, 0, bossFormsTexture).setVisible(false);
-    this.bossPhaseArt = scene.add.image(0, 0, bossFormsTexture).setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
-    this.actors.add([this.player, this.boss, this.bossPhaseArt]);
+    this.bossPhaseArt = scene.add.image(0, 0, bossFormsTexture).setVisible(false).setBlendMode(Phaser.BlendModes.SCREEN);
+    this.actors.add([this.boss, this.bossPhaseArt, this.player]);
 
     this.damageTexts = Array.from({ length: 42 }, () => {
       const text = scene.add.text(0, 0, "", {
@@ -642,7 +686,7 @@ export class BattleView {
     });
 
     this.hudCamera = scene.cameras.add(0, 0, WIDTH, HEIGHT, false, "overload-overlay");
-    this.hudCamera.ignore([...this.maps, this.worldBack, this.actors, this.worldFront]);
+    this.hudCamera.ignore([...this.maps, this.worldBack, this.actors, this.worldFront, this.bossFeedback.overlay]);
     this.mainCamera.ignore([this.hudLayer]);
     this.syncPresentationViewport();
   }
@@ -718,7 +762,7 @@ export class BattleView {
       for (let index = 0; index < 16; index += 1) {
         const image = this.scene.add.image(0, 0, ASSET_KEYS.bossPatternCommonPixel)
           .setVisible(false)
-          .setBlendMode(Phaser.BlendModes.ADD);
+          .setBlendMode(Phaser.BlendModes.SCREEN);
         this.bossPatternSprites.push(image);
         this.bossPatternLayer.add(image);
       }
@@ -743,7 +787,7 @@ export class BattleView {
         // Timed bombs are an interactive boss mechanic, so keep them above
         // actors and combat particles instead of burying them in the warning
         // layer behind the boss.
-        this.worldFront.add([image, label]);
+        this.bossFeedback.overlay.add([image, label]);
       }
     }
     const bossTexture = hasMotion && bossMotion ? bossMotion : bossForms;
@@ -753,19 +797,44 @@ export class BattleView {
     return true;
   }
 
-  impact(event: any) {
+  impact(event: any, time = this.simulationTime) {
     const type = String(event?.type ?? "");
+    this.phaseVisuals.impact(event, time);
+    this.bossFeedback.impact(event, time, this.player, this.boss);
+    this.midBossView.impact(event, time);
+    this.yuna?.impact(event, time);
+    this.simulationTime = time;
     if (type === "bossIntro") {
       this.bossRevealStartedAt = this.scene.time.now;
       this.bossRevealFromZoom = this.mainCamera.zoom;
+    } else if (type === 'midBossBroken' || type === 'midBossDefeated') {
+      const defeated = type === 'midBossDefeated';
+      this.shakeImpact(defeated ? 175 : 140, defeated ? .0054 : .0043, 90);
+      this.spawnFx('phaseBreak', event.x, event.y, defeated ? midBossRig(event.id).hue : 0xffda75, defeated ? 1.13 : .72);
+    } else if (type === 'midBossAttack') {
+      this.shakeImpact(85, .0023, 120);
+      this.spawnFx('weaponBlast', event.x, event.y, midBossRig(event.id).hue, .96);
+    } else if (type === 'fieldReversal') {
+      this.reversal = { at: time, x: event.x, y: event.y, shooters: new Set(event.shooters) };
+      this.shakeImpact(105, .0036, 90);
     } else if (["bossContact", "bossContactHit", "playerStunned"].includes(type)) {
       this.shakeCamera(170, 0.0085);
-      this.hudCamera.flash(90, 255, 42, 68, false);
+      if (!this.reducedMotion) this.hudCamera.flash(90, 255, 42, 68, false);
       this.spawnFx("playerHit", this.player.x, this.player.y, COLORS.red, 1.2);
     } else if (["bossStage", "bossStagePulse", "overdrive", "skillMastered"].includes(type)) {
       this.shakeCamera(250, type === "bossStage" ? 0.012 : 0.006);
-      this.hudCamera.flash(120, type === "overdrive" ? 88 : 255, type === "overdrive" ? 242 : 70, type === "overdrive" ? 255 : 80, false);
+      if (!this.reducedMotion) this.hudCamera.flash(120, type === "overdrive" ? 88 : 255, type === "overdrive" ? 242 : 70, type === "overdrive" ? 255 : 80, false);
       if (type === "bossStage") this.spawnFx("phaseBreak", this.boss.x, this.boss.y, COLORS.red, 2.25);
+    } else if (type === "perfectDodge" || type === "resonanceBurst" || type === "yunaPulse") {
+      const burst = type === "resonanceBurst";
+      const tint = colorNumber(event.color, COLORS.cyan);
+      this.spawnFx("weaponBlast", finite(event.x), finite(event.y), tint, burst ? 1.9 : .93);
+      if (burst) this.shakeImpact(125, .0038, 100);
+    } else if (type === "yunaManualAbility" || type === "tidalEcho") {
+      const song = event.ability === "whaleSong";
+      const surge = type === "tidalEcho" && event.radius > 200;
+      this.spawnFx("weaponBlast", finite(event.x), finite(event.y), colorNumber(event.color, 0x75ffdf), song ? 1.73 : surge ? 1.3 : .77);
+      if (song || surge) this.shakeImpact(song ? 190 : 110, song ? .004 : .0025, 110);
     } else if (type === "dash") {
       this.shakeCamera(90, 0.0025);
     } else if (type === "empPulseActivated") {
@@ -791,26 +860,27 @@ export class BattleView {
     } else if (type === "ultimateImpact" || type === "explosion") {
       this.shakeImpact(type === "ultimateImpact" ? 150 : 125, type === "ultimateImpact" ? 0.0055 : 0.0042, 75);
       this.spawnFx("weaponBlast", finite(event?.x, this.player.x), finite(event?.y, this.player.y), COLORS.amber, type === "ultimateImpact" ? 1.85 : 1.45);
-    } else if (type === "bossPatternFire" || type === "bossRageBurst") {
+    } else if ((type === "bossPatternFire" && !event.reflected) || type === "bossRageBurst") {
+      if (type === "bossPatternFire") this.bossHazards.fire(time);
       this.spawnFx("weaponBlast", this.boss.x, this.boss.y, COLORS.red, type === "bossRageBurst" ? 1.8 : 1.25);
-    } else if (type === "bossParryWindow") {
-      this.shakeCamera(150, 0.0035);
-      this.hudCamera.flash(85, 225, 246, 255, false);
-    } else if (type === "bossParrySuccess") {
-      this.shakeCamera(320, 0.014);
-      this.hudCamera.flash(150, 190, 255, 255, false);
-      this.spawnFx("phaseBreak", this.player.x, this.player.y, COLORS.cyan, 1.8);
-      this.spawnFx("bossBurst", this.boss.x, this.boss.y, COLORS.white, 2.1);
+    } else if (type === "bossParryWindow" || type === "bossRageWarning") {
+      this.shakeImpact(90, .0019);
+    } else if (type === "bossParrySuccess" || type === "bossRageCounter") {
+      this.shakeCamera(event.perfect ? 195 : 130, event.perfect ? .009 : .0046);
+      this.spawnFx("bossBurst", this.boss.x, this.boss.y, event.perfect ? 0xffce77 : COLORS.cyan, event.perfect ? 1.45 : .95);
+    } else if (type === "bossGroggy" || (type === "bossWeakness" && event.reason !== "wallImpact")) {
+      this.shakeImpact(155, .006, 120);
+      this.spawnFx("phaseBreak", finite(event.x, this.boss.x), finite(event.y, this.boss.y), 0xffdc88, 1.18);
     } else if (type === "bossBombRetaliation") {
       this.shakeCamera(220, 0.009);
-      this.hudCamera.flash(100, 255, 48, 66, false);
+      if (!this.reducedMotion) this.hudCamera.flash(100, 255, 48, 66, false);
     } else if (type === "bossParryFailed" || type === "bossBombSequenceFailed") {
       this.shakeCamera(380, 0.018);
-      this.hudCamera.flash(180, 255, 42, 68, false);
+      if (!this.reducedMotion) this.hudCamera.flash(180, 255, 42, 68, false);
       this.spawnFx("playerHit", this.player.x, this.player.y, COLORS.red, 1.7);
     } else if (type === "bossSiren") {
       this.shakeCamera(460, 0.0065);
-      this.hudCamera.flash(130, 255, 32, 55, false);
+      if (!this.reducedMotion) this.hudCamera.flash(130, 255, 32, 55, false);
     } else if (type === "bossBombDefused" || type === "bossBombSequenceCleared") {
       this.spawnFx("weaponBlast", type === "bossBombDefused" ? finite(event?.x, this.player.x) : this.boss.x, type === "bossBombDefused" ? finite(event?.y, this.player.y) : this.boss.y, COLORS.green, type === "bossBombDefused" ? 0.8 : 1.9);
     } else if (type === "enemySelfDestruct") {
@@ -819,19 +889,20 @@ export class BattleView {
       this.spawnFx("weaponBlast", finite(event?.x), finite(event?.y), COLORS.green, 0.95);
     } else if (type === "routeClearWarning") {
       this.shakeCamera(260, 0.006);
-      this.hudCamera.flash(120, 255, 190, 72, false);
+      if (!this.reducedMotion) this.hudCamera.flash(120, 255, 190, 72, false);
       this.spawnFx("weaponBlast", this.player.x, this.player.y, COLORS.amber, 1.35);
     } else if (type === "routeClearPanic") {
       this.shakeCamera(420, 0.009);
-      this.hudCamera.flash(150, 255, 50, 82, false);
+      if (!this.reducedMotion) this.hudCamera.flash(150, 255, 50, 82, false);
       this.spawnFx("playerHit", this.player.x, this.player.y, COLORS.red, 1.3);
     } else if (type === "bossAutoTransition") {
-      this.hudCamera.flash(180, 104, 239, 255, false);
+      if (!this.reducedMotion) this.hudCamera.flash(180, 104, 239, 255, false);
     }
   }
 
   private shakeCamera(duration: number, intensity: number) {
     if (!this.screenShakeEnabled) return;
+    if (this.reducedMotion) return;
     this.mainCamera.shake(duration, intensity);
   }
 
@@ -867,15 +938,28 @@ export class BattleView {
 
   render(state: any, quality: QualityPreset) {
     const time = finite(state?.time);
+    this.reducedMotion = this.motionPreference.matches || document.documentElement.classList.contains('game-reduced-motion');
+    // Continue the final death flare only. Menus, dialogue and skill drafts
+    // otherwise freeze the simulation clock, including all impact lighting.
+    if (state.player?.dead || state.boss?.dead) {
+      if (this.deathAt < 0) this.deathAt = this.scene.time.now;
+    } else this.deathAt = -1;
+    this.simulationTime = time + (this.deathAt < 0 ? 0 : (this.scene.time.now - this.deathAt) / 1000);
     this.currentQualityId = quality.id ?? "balanced";
     this.terrainFrame = { boss: Boolean(state.expedition?.bossRoom || state.phase === 'boss'),
-      time, quality: this.currentQualityId, player: state.player, enemies: state.enemies ?? [], terrain: state.terrain };
+      time: this.simulationTime, quality: this.currentQualityId, player: state.player, enemies: state.enemies ?? [], terrain: state.terrain,
+      hits: this.viewFx, reducedMotion: this.reducedMotion, resonance: state.resonance,
+      mission: fieldMission(state) };
     this.syncTerrainStatus(state);
     this.syncCamera(state);
     this.syncTraceProps(state);
 
     this.syncPlayer(state, time, quality);
+    this.yuna?.render(state, this.reducedMotion, quality.id === 'performance', this.portraitPresentation);
+    this.phaseVisuals.render(state, this.mainCamera, this.reducedMotion, quality.id === 'performance',
+      colorNumber(state.resonance?.color, COLORS.cyan), this.portraitPresentation && state.phase !== 'boss');
     this.syncBoss(state, time);
+    this.bossFeedback.render(state, this.simulationTime, this.mainCamera.zoom, this.reducedMotion, quality.id === 'performance');
     this.syncEnemies(state, time, quality);
     this.syncAllies(state, time, quality);
     this.drawTelegraphs(state, time, quality);
@@ -891,7 +975,7 @@ export class BattleView {
       this.drawEnemyHealthBars(state, quality);
       this.drawShadows(state, quality);
       this.drawWorldEffects(state, time, quality);
-      this.drawImpactFx(this.scene.time.now / 1000, quality);
+      this.drawImpactFx(this.simulationTime, quality);
       this.drawForeground(state, time, quality);
       this.drawDamageTexts(state, quality);
     }
@@ -931,6 +1015,12 @@ export class BattleView {
   syncPresentationViewport() {
     const width = Math.max(1, finite(this.scene.scale.gameSize.width, WIDTH));
     const height = Math.max(1, finite(this.scene.scale.gameSize.height, HEIGHT));
+    // RESIZE leaves the canvas styling unset. When the GPU backing buffer
+    // scales down, standalone/mobile embeds must still match the 3D surface.
+    if (this.portraitPresentation) {
+      this.scene.game.canvas.style.width = '100%';
+      this.scene.game.canvas.style.height = '100%';
+    }
     this.hudCamera.setSize(width, height);
   }
 
@@ -959,12 +1049,6 @@ export class BattleView {
     const terrainActive = this.terrain3D?.available === true;
     this.mainCamera.setBackgroundColor(terrainActive ? 'rgba(0,0,0,0)' : '#020608');
     this.terrainFallback?.setVisible(!terrainActive && !bossStageActive);
-    this.mainCamera.setBounds(
-      0,
-      0,
-      bossStageActive ? WORLD_WIDTH : EXPEDITION_WORLD_WIDTH,
-      bossStageActive ? WORLD_HEIGHT : EXPEDITION_WORLD_HEIGHT,
-    );
     for (let index = 0; index < this.maps.length; index += 1) {
       const alpha = bossStageActive ? Number(index === bossMapIndex) : Number(index === 0);
       const map = this.maps[index];
@@ -986,17 +1070,43 @@ export class BattleView {
         this.userZoomFactor,
       )
       : null;
-    const targetZoom = this.portraitPresentation
+    let targetZoom = this.portraitPresentation
       ? bossStageActive
         ? portraitBossFocus?.zoom ?? clamp(0.66 * this.userZoomFactor, 0.6, 0.78)
         : clamp(0.34 * this.userZoomFactor, 0.3, 0.48)
       : bossStageActive
         ? clamp(engineZoom * this.userZoomFactor, 0.68, 0.98)
         : clamp(engineZoom * this.userZoomFactor, 0.84, 1.42);
-    const targetX = portraitBossFocus?.x
+    const extraY = portraitBossFocus ? portraitOverscan(this.mainCamera.height, targetZoom, WORLD_HEIGHT) : 0;
+    this.mainCamera.setBounds(
+      0, -extraY,
+      bossStageActive ? WORLD_WIDTH : EXPEDITION_WORLD_WIDTH,
+      bossStageActive ? WORLD_HEIGHT + extraY * 2 : EXPEDITION_WORLD_HEIGHT,
+    );
+    let targetX = portraitBossFocus?.x
       ?? finite(camera.x, bossStageActive ? WORLD_WIDTH / 2 : EXPEDITION_WORLD_WIDTH / 2);
-    const targetY = portraitBossFocus?.y
+    let targetY = portraitBossFocus?.y
       ?? finite(camera.y, bossStageActive ? WORLD_HEIGHT / 2 : EXPEDITION_WORLD_HEIGHT / 2);
+    const focus = this.fieldFocus;
+    const dt = clamp(state.time - focus.at, 0, .1);
+    focus.at = state.time;
+    const mid = expedition?.midBoss;
+    const guardian = !bossStageActive && mid?.spawned && !mid.defeated
+      ? state.enemies.find((e: any) => e.id === mid.enemyId && !e.dead) : undefined;
+    if (guardian || focus.zoom !== 0 || focus.x !== 0 || focus.y !== 0) {
+      const fit = guardian ? midBossFraming(guardian.x - targetX, guardian.y - targetY, this.mainCamera.width,
+        this.mainCamera.height, targetZoom, this.portraitPresentation) : undefined;
+      const blend = this.reducedMotion || bossStageActive ? 1 : 1 - Math.exp(-dt * 9);
+      focus.x += ((fit?.x ?? 0) - focus.x) * blend;
+      focus.y += ((fit?.y ?? 0) - focus.y) * blend;
+      focus.zoom += ((fit ? fit.zoom - targetZoom : 0) - focus.zoom) * blend;
+      if (!fit && Math.abs(focus.x) + Math.abs(focus.y) < .1 && Math.abs(focus.zoom) < .001) {
+        focus.x = focus.y = focus.zoom = 0;
+      }
+      targetX += focus.x;
+      targetY += focus.y;
+      targetZoom += focus.zoom;
+    }
     if (portraitBossFocus?.mechanicActive) this.bossRevealStartedAt = -1;
     if (this.bossRevealStartedAt >= 0) {
       const linear = clamp01((this.scene.time.now - this.bossRevealStartedAt) / 1100);
@@ -1015,6 +1125,10 @@ export class BattleView {
     const isHit = finite(entity?.hitFlash) > 0.03 || finite(entity?.hitStun) > 0.02 || finite(entity?.stunTimer) > 0.03;
     if (isHit && !this.playerWasHit) this.spawnFx("playerHit", finite(entity?.x), finite(entity?.y), COLORS.red, 1);
     this.playerWasHit = isHit;
+    if (entity.characterId === 'yuna') {
+      this.syncYuna(state, time, quality);
+      return;
+    }
     const selectedClip = selectActorClip(ACTOR_ANIMATION_PROFILES.hero, entity);
     if (selectedClip.id !== this.playerClipId) {
       this.playerClipId = selectedClip.id;
@@ -1036,14 +1150,18 @@ export class BattleView {
     if (this.player.texture.key !== playerTexture) this.player.setTexture(playerTexture);
     setAtlasFrame(this.player, directionalFrame.column, directionalFrame.row);
     const size = state?.phase === "boss" ? 64 : 74;
-    const portraitActorScale = this.portraitPresentation && state?.phase !== "boss" ? 1.34 : 1;
-    const displaySize = size * portraitActorScale;
+    const portraitActorScale = this.portraitPresentation
+      ? state.phase === "boss" ? bossSignalRadius(size, this.mainCamera.zoom, 34) / size : 1.34
+      : 1;
+    const displaySize = size * portraitActorScale * (this.portraitPresentation ? 1 : 1.17);
     const rifleEquipped = entity?.characterId !== "mika" && entity?.mainWeaponId !== "beam-sword";
     const recoil = rifleEquipped && animation.clipId === "attack" ? clamp(finite(entity?.recoil) * 0.55, 0, 2) : 0;
     const angle = actorAngle(entity);
     const presentation = resolveHeroAimPresentation(entity);
-    const muzzle = resolveHeroMuzzleAnchor(entity, size);
-    const panicActive = String(state?.expedition?.clearTransition?.phase ?? "") === "panic";
+    const muzzle = this.portraitPresentation && state.phase === "boss"
+      ? resolveHeroMuzzleAnchor(entity, displaySize)
+      : resolveHeroMuzzleAnchor(entity, size);
+    const panicActive = !this.reducedMotion && String(state?.expedition?.clearTransition?.phase ?? "") === "panic";
     const panicClock = this.scene.time.now / 1000;
     const panicX = panicActive ? Math.sin(panicClock * 57) * 2.1 : 0;
     const panicY = panicActive ? Math.cos(panicClock * 49) * 1.6 : 0;
@@ -1057,9 +1175,10 @@ export class BattleView {
       .setDisplaySize(displaySize, displaySize)
       .setAlpha(entity?.dead ? clamp01(finite(entity?.deathTimer) / 0.9) : 1)
       .setVisible(true)
+      .setTintMode(!this.reducedMotion && finite(entity?.hitFlash) > .08 ? Phaser.TintModes.SCREEN : Phaser.TintModes.MULTIPLY)
       .setTint(
-        finite(entity?.hitFlash) > 0.03
-          ? COLORS.white
+        !this.reducedMotion && finite(entity?.hitFlash) > .08
+          ? 0xa1284a
           : panicActive && Math.sin(panicClock * 26) > 0
             ? 0xff8da2
             : 0xffffff,
@@ -1082,7 +1201,7 @@ export class BattleView {
     const ghostCount = quality.id === "performance" ? 1 : quality.id === "cinematic" ? 3 : 2;
     for (let index = 0; index < this.playerGhosts.length; index += 1) {
       const ghost = this.playerGhosts[index];
-      if (!dash || index >= ghostCount) {
+      if (!dash || this.reducedMotion || index >= ghostCount) {
         ghost.setVisible(false);
         continue;
       }
@@ -1095,8 +1214,48 @@ export class BattleView {
         .setRotation(0)
         .setFlipX(false)
         .setDisplaySize(displaySize * (0.94 - index * 0.08), displaySize * (0.94 - index * 0.08))
-        .setAlpha(0.2 - index * 0.045)
-        .setTint(COLORS.cyan);
+        .setAlpha(0.31 - index * 0.064)
+        .setTintMode(Phaser.TintModes.FILL)
+        .setTint(colorNumber(state.resonance?.color, COLORS.cyan));
+    }
+  }
+
+  private syncYuna(state: any, time: number, quality: QualityPreset) {
+    const entity = state.player;
+    const atlas = ASSET_KEYS.playerYunaDirectionalAim;
+    const loaded = this.preparedAtlases.has(atlas);
+    const low = quality.id === 'performance';
+    // A failed image request should leave a controllable rescue drone rather
+    // than substituting an unrelated operative or showing a missing texture.
+    const visuals = this.yuna ??= new YunaVisuals(this.scene, this.worldBack, this.worldFront, low, this.telegraphGraphics);
+    const size = state.phase === 'boss' ? bossSignalRadius(76, this.mainCamera.zoom, 35) : this.portraitPresentation ? 116 : 88;
+    const pose = visuals.pose(entity, time, size, this.reducedMotion);
+    this.muzzleFlash.setVisible(false);
+    if (loaded) {
+      if (this.player.texture.key !== atlas) this.player.setTexture(atlas);
+      setAtlasFrame(this.player, pose.column, pose.row);
+    } else if (this.player.texture !== visuals.sheet) this.player.setTexture(visuals.sheet.key, 'buoy');
+    const hit = !this.reducedMotion && entity.hitFlash > .08;
+    this.player.setVisible(true).setRotation(0).setFlipX(pose.flipX)
+      .setPosition(entity.x - Math.cos(pose.angle) * pose.recoil, entity.y - Math.sin(pose.angle) * pose.recoil)
+      .setDisplaySize(size, size).setAlpha(entity.dead ? clamp01(entity.deathTimer / .9) : 1)
+      .setTintMode(hit ? Phaser.TintModes.SCREEN : Phaser.TintModes.MULTIPLY)
+      .setTint(hit ? 0xa1284a : 0xffffff);
+
+    const direction = Math.atan2(entity.vy, entity.vx);
+    for (let i = 0; i < this.playerGhosts.length; i++) {
+      const ghost = this.playerGhosts[i];
+      if (!loaded || !pose.dash || this.reducedMotion || (low && i > 0)) {
+        ghost.setVisible(false);
+        continue;
+      }
+      if (ghost.texture.key !== atlas) ghost.setTexture(atlas);
+      setAtlasFrame(ghost, (pose.column + 3 - i) % 4, YUNA_ACTION.run);
+      const distance = 20 + 20 * i;
+      ghost.setVisible(true).setRotation(0).setFlipX(pose.flipX)
+        .setPosition(entity.x - Math.cos(direction) * distance, entity.y - Math.sin(direction) * distance)
+        .setDisplaySize(size, size).setAlpha(.33 - .08 * i)
+        .setTintMode(Phaser.TintModes.FILL).setTint(0x69ffe3);
     }
   }
 
@@ -1134,14 +1293,24 @@ export class BattleView {
       : animation.fallbackAtlasFrame;
     setAtlasFrame(this.boss, bossFrame.column, bossFrame.row);
     setAtlasFrame(this.bossPhaseArt, bossFrame.column, bossFrame.row);
-    const isHit = finite(entity?.hitFlash) > 0.04;
-    if (isHit && !this.bossWasHit) {
-      this.spawnFx("bossHit", finite(entity?.x), finite(entity?.y), COLORS.red, clamp(1.35 + bossDamage / 260, 1.35, 2.35));
-      if (bossDamage >= 120) this.shakeImpact(90, 0.0022, 80);
+    const exposed = entity.groggy > 0 || entity.weakness > 0;
+    const armored = entity.bombArmorTimer > 0;
+    const incoming = Math.atan2(entity.y - state.player.y, entity.x - state.player.x);
+    const hit = this.bossImpacts.sample(this.simulationTime, bossDamage, entity.maxHp, exposed, incoming);
+    if (hit.struck && !entity.dead) {
+      // Armor hits land on the near side. Core hits converge on the center.
+      const direction = incoming + Math.sin(time * 49) * .41;
+      const offset = entity.radius * (exposed ? .22 : .89);
+      const x = entity.x - Math.cos(direction) * offset, y = entity.y - Math.sin(direction) * offset;
+      const color = armored ? 0x8eb1db : exposed ? 0xffdf80 : 0xff9679;
+      this.spawnFx("bossHit", x, y, color, (this.reducedMotion ? .64 : .85) + hit.force * 1.15);
+      this.bossFeedback.strike(x, y, this.simulationTime, direction, hit.force, color);
+      if (hit.force >= .65) this.shakeImpact(72, .0027 * hit.force, 170);
     }
-    if (entity?.dead && !this.bossWasDead) this.spawnFx("bossBurst", finite(entity?.x), finite(entity?.y), COLORS.amber, 3.1);
-    if (stage !== this.lastPhase) this.spawnFx("phaseBreak", finite(entity?.x), finite(entity?.y), COLORS.red, 2.35);
-    this.bossWasHit = isHit;
+    if (entity?.dead && !this.bossWasDead) {
+      this.spawnFx("bossBurst", entity.x, entity.y, COLORS.amber, 1.88);
+      this.shakeImpact(180, .0065);
+    }
     this.bossWasDead = Boolean(entity?.dead);
     const clipProgress = animation.clip.frameCount > 1
       ? animation.clipFrameIndex / (animation.clip.frameCount - 1)
@@ -1164,20 +1333,27 @@ export class BattleView {
     } else if (animation.clipId === "idle") {
       targetScale = 1 + Math.sin(time * 2.4) * 0.008;
     }
-    this.bossVisualScale += (targetScale - this.bossVisualScale) * 0.18;
+    if (this.reducedMotion) {
+      targetScale = 1;
+      recoilDistance = 0;
+    }
+    const elapsed = Math.max(0, this.simulationTime - this.lastBossTime);
+    this.lastBossTime = this.simulationTime;
+    this.bossVisualScale += (targetScale - this.bossVisualScale) * (1 - Math.exp(-elapsed * 12));
     const alpha = entity?.dead ? clamp01(finite(entity?.deathTimer) / Math.max(0.01, finite(entity?.deathDuration, 1.25))) : 1;
     const bossSize = stage === 3 ? 640 : stage === 2 ? 560 : 480;
     const angle = actorAngle(entity);
     const visualAngle = resolveActorFacing("boss", entity).rotation;
     this.boss
       .setPosition(
-        finite(entity?.x) - Math.cos(angle) * recoilDistance,
-        finite(entity?.y) - Math.sin(angle) * recoilDistance,
+        finite(entity?.x) - Math.cos(angle) * recoilDistance + (this.reducedMotion ? 0 : hit.x),
+        finite(entity?.y) - Math.sin(angle) * recoilDistance + (this.reducedMotion ? 0 : hit.y),
       )
       .setRotation(visualAngle)
       .setDisplaySize(bossSize * this.bossVisualScale, bossSize * this.bossVisualScale)
       .setAlpha(alpha)
-      .setTint(finite(entity?.hitFlash) > 0.04 ? COLORS.white : 0xffffff);
+      .setTintMode(!this.reducedMotion && hit.flash > 0 ? Phaser.TintModes.SCREEN : Phaser.TintModes.MULTIPLY)
+      .setTint(!this.reducedMotion && hit.flash > 0 ? impactTint(hit.flash, armored, exposed) : 0xffffff);
 
     if (stage !== this.lastPhase || finite(entity?.transformTimer) > 0) {
       this.bossPhaseArt
@@ -1185,13 +1361,14 @@ export class BattleView {
         .setPosition(entity.x, entity.y)
         .setRotation(visualAngle)
         .setDisplaySize((bossSize + 26) * this.bossVisualScale, (bossSize + 26) * this.bossVisualScale)
-        .setAlpha(clamp01(finite(entity?.transformTimer) / Math.max(0.01, finite(entity?.transformDuration, 1.8))) * 0.74)
+        .setAlpha(clamp01(finite(entity?.transformTimer) / Math.max(0.01, finite(entity?.transformDuration, 1.8))) * (this.reducedMotion ? .25 : .64))
         .setTint(stage >= 3 ? COLORS.amber : COLORS.white);
     }
     this.lastPhase = stage;
   }
 
   private syncEnemies(state: any, time: number, quality: QualityPreset) {
+    this.midBossView.begin();
     for (const record of this.enemySprites.values()) {
       record.seen = false;
       record.live = false;
@@ -1241,6 +1418,7 @@ export class BattleView {
           : this.scene.textures.exists(motionTexture) ? motionTexture : enemyFallbackTexture(entity);
         const image = this.enemyPool.pop() ?? this.scene.add.image(0, 0, texture);
         if (!image.parentContainer) this.actors.add(image);
+        if (entity.isMidBoss) this.actors.moveTo(image, 1);
         image.setTexture(texture);
         record = {
           image,
@@ -1270,7 +1448,7 @@ export class BattleView {
       const usesDedicatedMotion = !usesRegionalForms && this.preparedAtlases.has(motionTexture);
       const texture = usesRegionalForms && regionalTexture ? regionalTexture : usesDedicatedMotion ? motionTexture : enemyFallbackTexture(entity);
       if (image.texture.key !== texture) image.setTexture(texture);
-      if (isHit && !record.wasHit) {
+      if (!entity.isMidBoss && isHit && !record.wasHit) {
         const impactScale = clamp((entity?.elite ? 1.18 : 0.78) + hitDamage / 92, 0.78, entity?.elite ? 1.9 : 1.5);
         this.spawnFx("armorHit", x, y, entity?.elite ? COLORS.amber : COLORS.red, impactScale);
         if (hitDamage >= (entity?.elite ? 38 : 52)) {
@@ -1304,18 +1482,25 @@ export class BattleView {
       const selfDestructProgress = selfDestructArmed
         ? clamp01(1 - finite(entity?.selfDestructTimer) / Math.max(0.01, finite(entity?.selfDestructDuration, 0.95)))
         : 0;
-      const selfDestructFlash = selfDestructArmed
+      const selfDestructFlash = selfDestructArmed && !this.reducedMotion
         && Math.sin(time * (18 + selfDestructProgress * 44) + id * 0.37) > -0.08;
       const armedScale = selfDestructArmed
         ? 1 + selfDestructProgress * 0.08 + Math.max(0, Math.sin(time * 26 + id)) * 0.035
         : 1;
-      const size = baseSize * (entity?.elite ? 1.16 : 1) * (0.72 + materialize * 0.28) * armedScale * portraitActorScale;
+      // Regional drone frames contain much larger transparent gutters than
+      // the inner-network plates. Normalize the visible silhouette only.
+      const atlasScale = role === 0 && !entity?.isMidBoss
+        ? entity?.visualSet === 'neon-foundry' ? 1.86 : entity?.visualSet === 'storm-spire' ? 1.66 : entity?.visualSet === 'gene-vault' ? 1.1 : 1
+        : 1;
+      const size = baseSize * atlasScale * (entity?.elite ? 1.16 : 1) * (0.72 + materialize * 0.28) * armedScale * portraitActorScale;
       const alpha = (entity?.dead ? clamp01(finite(entity?.deathTimer) / (entity?.elite ? 0.46 : 0.32)) : 1)
         * clamp01((materialize - 0.08) / 0.72);
-      const tint = selfDestructFlash
-        ? COLORS.white
+      const lit = !this.reducedMotion && !isDead && !entity.isMidBoss && (selfDestructFlash || finite(entity?.hitFlash) > .035);
+      const tint = lit
+        ? selfDestructFlash ? 0xd53224 : 0xab8376
         : selfDestructArmed
           ? COLORS.red
+          : entity.isMidBoss ? 0xffffff
           : entity?.elite
             ? COLORS.amber
             : finite(entity?.hitFlash) > 0.04
@@ -1328,7 +1513,22 @@ export class BattleView {
         .setFlipX(resolveActorFacing("enemy", entity).flipX)
         .setDisplaySize(size, size)
         .setAlpha(alpha)
+        .setTintMode(lit ? Phaser.TintModes.SCREEN : Phaser.TintModes.MULTIPLY)
         .setTint(tint);
+      if (entity.isMidBoss) {
+        const hit = this.midBossView.dress(entity, state.player, image, time, hitDamage, this.reducedMotion, quality.id === 'performance');
+        const exposed = entity.specialState === 'stagger' || entity.specialState === 'recover';
+        if (!this.reducedMotion && !isDead && hit.flash > 0) {
+          image.setTintMode(Phaser.TintModes.SCREEN).setTint(impactTint(hit.flash, false, exposed));
+        }
+        if (hit.struck && !isDead) {
+          const a = Math.atan2(state.player.y - y, state.player.x - x) + Math.sin(time * 46) * .51;
+          const offset = entity.radius * (exposed ? .21 : .86);
+          this.spawnFx('armorHit', x + offset * Math.cos(a), y + offset * Math.sin(a),
+            exposed ? COLORS.amber : midBossRig(entity.midBossId).hue, .66 + .88 * hit.force);
+          if (hit.force > .79) this.shakeImpact(65, .002, 155);
+        }
+      }
     }
     for (const [id, record] of this.enemySprites) {
       if (record.live) {
@@ -1382,7 +1582,7 @@ export class BattleView {
       const sniperEngaged = roleIndex === 2 && (finite(entity?.aimTimer) > 0 || finite(entity?.attackTimer) > 0.01);
       const rifleEngaged = roleIndex === 1 && (finite(entity?.burstShots) > 0 || finite(entity?.attackTimer) > 0.01);
       const selfDestructArmed = roleIndex === 0 && Boolean(entity?.selfDestructArmed);
-      const suicideDanger = roleIndex === 0 && (selfDestructArmed || distanceSq <= 460 * 460);
+      const suicideDanger = !entity.isMidBoss && roleIndex === 0 && (selfDestructArmed || distanceSq <= 460 * 460);
       const aimDepth = dx * aimCos + dy * aimSin;
       const aimLateral = Math.abs(dx * aimSin - dy * aimCos);
       const aimTargeted = aimDepth > 0
@@ -1440,15 +1640,17 @@ export class BattleView {
       const alpha = Math.min(image.alpha, candidate.persistent ? 0.96 : holdAlpha * 0.96);
       if (alpha <= 0.02) continue;
 
-      const screenWidth = entity?.isMidBoss ? 190 : (candidate.roleIndex === 3 ? 104 : candidate.roleIndex === 2 ? 72 : candidate.roleIndex === 1 ? 64 : 54)
+      const screenWidth = entity?.isMidBoss ? 160 : (candidate.roleIndex === 3 ? 85 : candidate.roleIndex === 2 ? 61 : candidate.roleIndex === 1 ? 49 : 39)
         + (entity?.elite ? 8 : 0);
       const width = screenWidth / zoom;
-      const height = (entity?.isMidBoss ? 11 : entity?.elite ? 7 : 6) / zoom;
+      const height = (entity?.isMidBoss ? 8 : entity?.elite ? 6 : 4) / zoom;
       const border = 1.25 / zoom;
       const left = image.x - width * 0.5;
-      const top = image.y - image.displayHeight * 0.56 - 10 / zoom;
-      const healthColor = COLORS.red;
-      const outlineColor = finite(entity?.hitFlash) > 0.04 ? COLORS.white : 0xb77a84;
+      const barOffset = entity.isMidBoss ? image.displayHeight * .51 / midBossRig(entity.midBossId).scale
+        : candidate.roleIndex === 0 ? Math.min(45, image.displayHeight * .44) : image.displayHeight * .44;
+      const top = image.y - barOffset - 9 / zoom;
+      const healthColor = entity.isMidBoss ? midBossRig(entity.midBossId).hue : entity?.elite ? COLORS.amber : COLORS.red;
+      const outlineColor = finite(entity?.hitFlash) > 0.04 ? COLORS.white : 0x371820;
 
       graphics.fillStyle(COLORS.black, alpha * 0.9);
       graphics.fillRect(left - border, top - border, width + border * 2, height + border * 2);
@@ -1458,6 +1660,10 @@ export class BattleView {
       graphics.fillRect(left, top, Math.max(0, width * hpRatio), height);
       graphics.lineStyle(border, outlineColor, alpha * 0.9);
       graphics.strokeRect(left - border * 0.5, top - border * 0.5, width + border, height + border);
+      if (entity?.isMidBoss || entity?.elite) {
+        graphics.lineStyle(1.5 / zoom, COLORS.black, alpha * .82);
+        for (let n = 1; n < 4; n++) graphics.lineBetween(left + n * width / 4, top, left + n * width / 4, top + height);
+      }
 
       const statusTop = top + height + 2.5 / zoom;
       if (finite(entity?.disabledTimer) > 0) {
@@ -1475,7 +1681,7 @@ export class BattleView {
         graphics.lineBetween(markerX - markerRadius * 0.8, markerY, markerX + markerRadius * 0.8, markerY);
         graphics.lineBetween(markerX, markerY - markerRadius * 0.8, markerX, markerY + markerRadius * 0.8);
       }
-      if (candidate.roleIndex === 0) {
+      if (!entity.isMidBoss && candidate.roleIndex === 0) {
         const distance = Math.sqrt(candidate.distanceSq);
         const contactDistance = Math.max(1, finite(entity?.radius, 22) + playerRadius + 4);
         const danger = entity?.selfDestructArmed
@@ -1590,7 +1796,7 @@ export class BattleView {
     if (this.portraitPresentation && state?.phase !== "boss" && !player?.dead) {
       const playerX = finite(player?.x);
       const playerY = finite(player?.y);
-      const pulse = (Math.sin(this.scene.time.now * 0.008) + 1) * 0.5;
+      const pulse = this.reducedMotion ? .5 : (Math.sin(this.scene.time.now * 0.008) + 1) * 0.5;
       const ringRadius = 35 + pulse * 3;
       graphics.fillStyle(COLORS.cyan, 0.08 + pulse * 0.03);
       graphics.fillCircle(playerX, playerY, ringRadius + 9);
@@ -1635,7 +1841,9 @@ export class BattleView {
       if (!this.isCircleVisible(x, y, radius * 1.4, 48)) continue;
       graphics.fillEllipse(x + 4, y + 10, radius * 2.6, radius * 0.85);
     }
-    graphics.fillEllipse(finite(player?.x) + 4, finite(player?.y) + 13, 66, 20);
+    graphics.fillEllipse(finite(player?.x) + 7, finite(player?.y) + 19, 55, 19);
+    graphics.fillStyle(COLORS.black, .42);
+    graphics.fillEllipse(finite(player?.x) + 2, finite(player?.y) + 21, 33, 12);
     if (state?.boss?.active) graphics.fillEllipse(finite(state.boss.x) + 8, finite(state.boss.y) + 34, 238, 72);
   }
 
@@ -1667,14 +1875,14 @@ export class BattleView {
     const pattern = state?.boss?.activePattern;
     const resolved = resolveBossPatternAtlasFrame(pattern?.type, pattern ?? {});
     const cap = quality.id === "performance" ? 8 : this.bossPatternSprites.length;
-    if (pattern && resolved && cap > 0) {
+    if (pattern && !pattern.terminal && pattern.phase !== "parry" && resolved && cap > 0) {
       const type = String(pattern.type ?? "").replace(/[^a-z0-9]/gi, "").toLowerCase();
       const geometry = pattern.geometry ?? {};
       const texture = resolved.atlas === "regional"
         ? ASSET_KEYS.bossPatternRegionalPixel
         : ASSET_KEYS.bossPatternCommonPixel;
       const active = String(pattern.phase ?? "warning").toLowerCase() === "active";
-      const alpha = active ? 0.9 : 0.7 + Math.sin(time * 12) * 0.12;
+      const alpha = active ? .59 : .49 + (this.reducedMotion ? 0 : Math.sin(time * 9) * .08);
       const targetPattern = type.includes("bomb")
         || type.includes("solarflare")
         || type.includes("mirrorshards")
@@ -1693,7 +1901,7 @@ export class BattleView {
             finite(target?.y),
             clamp(radius * 1.55, 88, 154),
             0,
-            alpha,
+            alpha * .69,
           );
         }
       } else {
@@ -1722,16 +1930,16 @@ export class BattleView {
         } else if (type.includes("prismlattice")) {
           size = 158;
         } else if (type.includes("memoryspiral")) {
-          placeOutsideBoss(patternAngle + time * 0.18);
-          size = 166;
-          rotation = patternAngle + time * 0.55;
-        } else if (type.includes("depthcollapse") || type.includes("ring")) {
-          placeOutsideBoss(pointerAngle);
-          size = 172;
+          placeOutsideBoss(pattern.angle);
+          size = 136;
+          rotation = pattern.angle;
+        } else if (type.includes("depthcollapse") || type.includes("ring") || type.includes("undertow")) {
+          placeOutsideBoss(patternAngle);
+          size = 134;
         } else if (type.includes("radial")) {
           placeOutsideBoss(patternAngle);
           size = 148;
-          rotation = patternAngle + time * 0.18;
+          rotation = patternAngle + (this.reducedMotion ? 0 : time * .18);
         }
         cursor = this.placeBossPatternSprite(cursor, texture, resolved, x, y, size, rotation, alpha);
       }
@@ -1755,11 +1963,11 @@ export class BattleView {
         const defused = Boolean(bomb?.defused);
         const retaliating = !defused && phase === "retaliation";
         const expected = !defused && finite(bomb?.order) === finite(sequence.expectedOrder, 1);
-        const pulse = Math.round((Math.sin(time * 10 + cursor) * 0.5 + 0.5) * 10);
+        const pulse = this.reducedMotion ? 0 : Math.round((Math.sin(time * 10 + cursor) * 0.5 + 0.5) * 10);
         let column = defused ? 4 : 0;
         if (!defused && phase === "siren") column = Math.min(3, Math.floor(clamp01(finite(sequence.progress)) * 4));
         if (!defused && phase === "armed") {
-          const blink = Math.floor(time * (urgency > 0.66 ? 12 : 7)) % 2;
+          const blink = this.reducedMotion ? 0 : Math.floor(time * (urgency > 0.66 ? 9 : 5)) % 2;
           column = urgency > 0.72 ? 3 - blink : 1 + blink;
         }
         if (retaliating) column = 5;
@@ -1772,17 +1980,22 @@ export class BattleView {
           .setRotation(retaliating
             ? Math.atan2(finite(state?.player?.y) - finite(bomb?.y), finite(state?.player?.x) - finite(bomb?.x)) + Math.PI * 0.5
             : 0)
-          .setAlpha(defused ? 0.62 : 1)
+          .setAlpha(defused ? .32 : expected || retaliating ? 1 : .77)
           .setVisible(true)
           .clearTint();
+        const status = defused ? "done" : retaliating ? "retaliation" : expected ? phase : "waiting";
+        if (label.getData("status") !== status) {
+          label.setData("status", status);
+          const color = phase === "armed" ? "#75ffbf" : "#ffdb79";
+          label.setColor(defused ? "#cffff0" : expected && !retaliating ? "#031014" : "#ffffff")
+            .setBackgroundColor(defused ? "#0b4538" : retaliating ? "#ff263f" : expected ? color : "#25060d")
+            .setStroke(expected && !retaliating ? color : "#020609", expected ? 4 : 10);
+        }
         label
           .setPosition(finite(bomb?.x), finite(bomb?.y) - 2)
           .setText(defused ? "✓" : retaliating ? "!" : String(bomb?.order ?? cursor + 1))
-          .setColor(defused ? "#cffff0" : expected ? "#031014" : "#ffffff")
-          .setBackgroundColor(defused ? "#0b4538" : expected ? "#eaffff" : retaliating ? "#ff263f" : "#25060d")
-          .setStroke(defused ? "#05221c" : expected ? "#ffffff" : "#020609", expected ? 4 : 10)
-          .setScale(this.portraitPresentation ? 1.32 : 1)
-          .setAlpha(defused ? 0.74 : 1)
+          .setScale(Math.max(this.portraitPresentation ? 1.32 : 1, .43 / this.mainCamera.zoom))
+          .setAlpha(defused ? .56 : 1)
           .setVisible(true);
         cursor += 1;
       }
@@ -1810,11 +2023,33 @@ export class BattleView {
   }
 
   private drawTelegraphs(state: any, time: number, quality: QualityPreset) {
-    this.terminalView.update(state);
+    this.terminalView.update(state, this.terrain3D?.modelsAvailable, this.reducedMotion);
+    this.terrainInteractionView.update(state, this.reducedMotion);
     const graphics = this.telegraphGraphics;
     graphics.clear();
-    const reducedDecoration = quality.id === "performance";
+    const reducedDecoration = quality.id === "performance" || this.reducedMotion;
+    const scale = Math.max(1, .59 / this.mainCamera.zoom);
+    const markers = this.bossFeedback.front;
+    if (this.reversal && time - this.reversal.at > 1.65) this.reversal = undefined;
+    if (state.phase === 'swarm') this.midBossView.finish(graphics, markers, time, this.reducedMotion, quality.id === 'performance');
     for (const enemy of state?.enemies ?? []) {
+      if (enemy?.isMidBoss) this.midBossView.signal(enemy, graphics, markers, time, scale, this.reducedMotion);
+      const aim = enemy?.fieldAim;
+      if (aim && !enemy.dead && enemy.disabledTimer <= 0 && this.isCircleVisible(aim.x, aim.y, aim.range)) {
+        fieldAimCue(graphics, markers, aim, scale, quality.id === 'performance');
+      }
+      if (this.reversal && this.reversal.shooters.has(enemy?.id) && !enemy.dead && enemy.disabledTimer > 0) {
+        const { x, y } = enemy;
+        const a = 1 - clamp01((time - this.reversal.at) / .34);
+        if (!this.reducedMotion && a > 0) {
+          markers.lineStyle(7 * scale, COLORS.cyan, .54 * a).lineBetween(this.reversal.x, this.reversal.y, x, y);
+          markers.lineStyle(2 * scale, COLORS.white, a).lineBetween(this.reversal.x, this.reversal.y, x, y);
+        }
+        const r = Math.max(27, 19 * scale);
+        markers.lineStyle(6 * scale, COLORS.black, .9).strokeCircle(x, y, r);
+        markers.lineStyle(2.7 * scale, COLORS.cyan, .96).strokeCircle(x, y, r);
+        markers.lineBetween(x - r * .69, y + r * .69, x + r * .69, y - r * .69);
+      }
       if (enemy?.dead || !enemy?.selfDestructArmed || finite(enemy?.spawnDelay) > 0) continue;
       const x = finite(enemy?.x);
       const y = finite(enemy?.y);
@@ -1824,124 +2059,58 @@ export class BattleView {
         finite(enemy?.selfDestructTimer) / Math.max(0.01, finite(enemy?.selfDestructDuration, 0.95)),
       );
       const progress = 1 - remaining;
-      const pulse = 0.5 + Math.sin(time * (20 + progress * 34) + finite(enemy?.id)) * 0.5;
-      graphics.fillStyle(COLORS.red, 0.025 + progress * 0.045);
+      // The permanent red boundary is the exact blast radius. An inner
+      // countdown fills clockwise, avoiding ambiguous shrinking hit areas.
+      graphics.fillStyle(COLORS.red, .055 + progress * .095);
       graphics.fillCircle(x, y, radius);
-      graphics.lineStyle(3.5, pulse > 0.46 ? COLORS.white : COLORS.red, 0.72 + pulse * 0.24);
+      graphics.lineStyle(6, COLORS.redDark, .64);
       graphics.strokeCircle(x, y, radius);
-      graphics.lineStyle(2, COLORS.red, 0.78);
-      graphics.strokeCircle(x, y, Math.max(14, radius * remaining));
-      const bracketReach = radius + 12;
-      const bracketInset = radius - 14;
+      graphics.lineStyle(2, COLORS.red, .95);
+      graphics.strokeCircle(x, y, radius);
+      if (progress > 0) {
+        graphics.lineStyle(4, progress > .72 ? 0xffcf99 : 0xff8192, .94);
+        graphics.beginPath(); graphics.arc(x, y, radius - 6, -Math.PI / 2, TAU * progress - Math.PI / 2); graphics.strokePath();
+      }
+      if (!reducedDecoration) {
+        graphics.lineStyle(10, COLORS.red, .16);
+        graphics.strokeCircle(x, y, radius - 9);
+      }
       for (let bracket = 0; bracket < 4; bracket += 1) {
         const angle = bracket * Math.PI * 0.5;
-        graphics.lineStyle(4, pulse > 0.62 ? COLORS.white : COLORS.red, 0.84);
-        graphics.lineBetween(
-          x + Math.cos(angle) * bracketInset,
-          y + Math.sin(angle) * bracketInset,
-          x + Math.cos(angle) * bracketReach,
-          y + Math.sin(angle) * bracketReach,
-        );
+        const nx = Math.cos(angle), ny = Math.sin(angle);
+        const tx = x + nx * (radius - 3), ty = y + ny * (radius - 3);
+        graphics.fillStyle(progress > .72 ? 0xffcf99 : 0xff6074, .96);
+        graphics.fillTriangle(tx - nx * 11, ty - ny * 11, tx - ny * 6, ty + nx * 6, tx + ny * 6, ty - nx * 6);
       }
     }
     // Friendly ultimates own their complete warning/impact presentation in the
     // authored motion atlas. Keeping them out of this primitive pass prevents
     // the old amber circle fallback from sitting on top of the real animation.
+    const pattern = state.boss?.activePattern;
+    this.bossHazards.render(state, this.simulationTime, this.mainCamera.zoom, this.reducedMotion, quality.id === "performance");
+    if (pattern?.geometry?.kind === "capsule" && pattern.phase !== "parry") {
+      const geometry = pattern.geometry;
+      this.bossHazards.charge(geometry, geometry.collisionRadius, pattern);
+    }
     const items = state?.telegraphs ?? [];
     for (const item of items) {
-      if (!item) continue;
+      if (!item || item === pattern || item.lockOrigin || item.terminal) continue;
       const type = String(item.type ?? item.kind ?? "circle").toLowerCase();
       const progress = clamp01(1 - finite(item.life) / Math.max(0.001, finite(item.maxLife, 1)));
-      const pulse = 0.58 + Math.sin(time * 18 + finite(item.x)) * 0.22;
+      const pulse = this.reducedMotion ? .82 : 0.58 + Math.sin(time * 12 + finite(item.x)) * 0.22;
       const geometry = item.geometry;
-      if ((type.includes("prismlattice") || type.includes("refractionsweep")) && Array.isArray(geometry?.lanes)) {
-        for (const lane of geometry.lanes) {
-          const width = Math.max(8, finite(lane.beamHalfWidth, 24) * 2);
-          graphics.lineStyle(width * 1.45, COLORS.cyan, 0.055 + progress * 0.09);
-          graphics.lineBetween(lane.startX, lane.startY, lane.endX, lane.endY);
-          graphics.lineStyle(Math.max(3, width * 0.12), progress > 0.72 ? COLORS.white : COLORS.cyan, 0.72 + pulse * 0.22);
-          graphics.lineBetween(lane.startX, lane.startY, lane.endX, lane.endY);
-          if (!reducedDecoration || Math.abs(Math.trunc(finite(lane.index))) % 2 === 0) {
-            const travel = (time * 0.9 + finite(lane.index) * 0.31) % 1;
-            const markerX = lane.startX + (lane.endX - lane.startX) * travel;
-            const markerY = lane.startY + (lane.endY - lane.startY) * travel;
-            graphics.fillStyle(COLORS.white, 0.86);
-            graphics.fillCircle(markerX, markerY, 4 + progress * 3);
-          }
-        }
-        graphics.lineStyle(2, COLORS.white, 0.7 + pulse * 0.22);
-        const diamond = 34 - progress * 12;
-        graphics.lineBetween(geometry.centerX, geometry.centerY - diamond, geometry.centerX + diamond, geometry.centerY);
-        graphics.lineBetween(geometry.centerX + diamond, geometry.centerY, geometry.centerX, geometry.centerY + diamond);
-        graphics.lineBetween(geometry.centerX, geometry.centerY + diamond, geometry.centerX - diamond, geometry.centerY);
-        graphics.lineBetween(geometry.centerX - diamond, geometry.centerY, geometry.centerX, geometry.centerY - diamond);
-        continue;
-      }
-      if (type.includes("memoryspiral") && Array.isArray(geometry?.segments)) {
-        for (const segment of geometry.segments) {
-          const width = Math.max(7, finite(geometry.beamHalfWidth, 22) * 2);
-          graphics.lineStyle(width * 1.35, COLORS.violet, 0.06 + progress * 0.08);
-          graphics.lineBetween(segment.startX, segment.startY, segment.endX, segment.endY);
-          graphics.lineStyle(Math.max(2, width * 0.1), progress > 0.78 ? COLORS.white : COLORS.violet, 0.7 + pulse * 0.18);
-          graphics.lineBetween(segment.startX, segment.startY, segment.endX, segment.endY);
-          const nodeCount = reducedDecoration ? 2 : 4;
-          for (let node = 1; node <= nodeCount; node += 1) {
-            const t = ((node / (nodeCount + 1)) + time * 0.24) % 1;
-            const x = segment.startX + (segment.endX - segment.startX) * t;
-            const y = segment.startY + (segment.endY - segment.startY) * t;
-            graphics.fillStyle(node % 2 ? COLORS.cyan : COLORS.violet, 0.48 + pulse * 0.25);
-            graphics.fillCircle(x, y, 3 + node * 0.55);
-          }
-        }
-        graphics.lineStyle(3, COLORS.violet, 0.72);
-        graphics.strokeCircle(geometry.centerX, geometry.centerY, Math.max(24, finite(geometry.innerRadius, 48)));
-        continue;
-      }
-      if ((type.includes("depthcollapse") || type.includes("undertow")) && Array.isArray(geometry?.radii)) {
-        for (let ring = 0; ring < geometry.radii.length; ring += 1) {
-          const radius = finite(geometry.radii[ring]);
-          if (radius <= 0) continue;
-          const width = Math.max(7, finite(geometry.bandHalfWidth, 20) * 2);
-          graphics.lineStyle(width * 1.35, COLORS.violet, 0.055 + progress * 0.085);
-          graphics.strokeCircle(geometry.centerX, geometry.centerY, radius);
-          graphics.lineStyle(2.5, ring % 2 ? COLORS.cyan : COLORS.violet, 0.68 + pulse * 0.2);
-          graphics.strokeCircle(geometry.centerX, geometry.centerY, radius);
-          const notchAngle = time * (ring % 2 ? -1.4 : 1.2) + ring * 0.8;
-          const notchX = geometry.centerX + Math.cos(notchAngle) * radius;
-          const notchY = geometry.centerY + Math.sin(notchAngle) * radius;
-          graphics.fillStyle(COLORS.white, 0.84);
-          graphics.fillCircle(notchX, notchY, 4);
-        }
-        continue;
-      }
-      if ((type.includes("solarflare") || type.includes("mirrorshards") || type.includes("archiveecho")) && Array.isArray(item.targets)) {
-        for (let index = 0; index < item.targets.length; index += 1) {
-          const target = item.targets[index];
-          if (target.detonated) continue;
-          const radius = finite(target.radius, finite(item.radius, 72));
-          const sequence = clamp01(progress * item.targets.length - index + 1);
-          graphics.fillStyle(COLORS.amber, 0.045 + sequence * 0.11);
-          graphics.fillCircle(finite(target.x), finite(target.y), radius);
-          graphics.lineStyle(4, sequence > 0.72 ? COLORS.white : COLORS.amber, 0.58 + pulse * 0.24);
-          graphics.strokeCircle(target.x, target.y, radius);
-          graphics.lineStyle(2, COLORS.amber, 0.84);
-          graphics.strokeCircle(target.x, target.y, Math.max(7, radius * (1 - sequence * 0.78)));
-          graphics.lineBetween(target.x - radius * 0.55, target.y, target.x + radius * 0.55, target.y);
-          graphics.lineBetween(target.x, target.y - radius * 0.55, target.x, target.y + radius * 0.55);
-        }
-        continue;
-      }
       if (type.includes("sniper") && geometry) {
         const halfWidth = Math.max(4, finite(geometry.collisionHalfWidth, 7));
         graphics.lineStyle(halfWidth * 4.2, COLORS.red, 0.045 + progress * 0.055);
         graphics.lineBetween(geometry.startX, geometry.startY, geometry.endX, geometry.endY);
-        graphics.lineStyle(Math.max(1.5, halfWidth * 0.32), progress > 0.72 ? COLORS.white : COLORS.red, 0.66 + pulse * 0.24);
+        graphics.lineStyle(Math.max(1.5, halfWidth * 0.32) * scale, progress > 0.72 ? COLORS.white : COLORS.red, 0.66 + pulse * 0.24);
         graphics.lineBetween(geometry.startX, geometry.startY, geometry.endX, geometry.endY);
-        const reticleRadius = 18 - progress * 8;
-        graphics.lineStyle(2, progress > 0.72 ? COLORS.white : COLORS.red, 0.88);
+        const reticleRadius = (18 - progress * 8) * scale;
+        sniperContinuation(graphics, geometry, reticleRadius, progress, scale, quality.id === 'performance');
+        graphics.lineStyle(2 * scale, progress > 0.72 ? COLORS.white : COLORS.red, 0.88);
         graphics.strokeCircle(geometry.endX, geometry.endY, reticleRadius);
-        graphics.lineBetween(geometry.endX - reticleRadius - 9, geometry.endY, geometry.endX - reticleRadius + 4, geometry.endY);
-        graphics.lineBetween(geometry.endX + reticleRadius - 4, geometry.endY, geometry.endX + reticleRadius + 9, geometry.endY);
+        graphics.lineBetween(geometry.endX - reticleRadius - 9 * scale, geometry.endY, geometry.endX - reticleRadius + 4 * scale, geometry.endY);
+        graphics.lineBetween(geometry.endX + reticleRadius - 4 * scale, geometry.endY, geometry.endX + reticleRadius + 9 * scale, geometry.endY);
         continue;
       }
       if (type.includes("bomb") || type.includes("airstrike") || Array.isArray(item.targets)) {
@@ -1959,55 +2128,11 @@ export class BattleView {
         }
         continue;
       }
-      if (type.includes("sweep") && geometry) {
-        const drawLane = (x2: number, y2: number) => {
-          graphics.lineStyle(Math.max(4, finite(geometry.collisionHalfWidth, 42) * 2), COLORS.red, 0.11 + progress * 0.08);
-          graphics.lineBetween(geometry.originX, geometry.originY, x2, y2);
-          graphics.lineStyle(3, progress > 0.7 ? COLORS.white : COLORS.amber, 0.76);
-          graphics.lineBetween(geometry.originX, geometry.originY, x2, y2);
-        };
-        drawLane(geometry.primaryEndX, geometry.primaryEndY);
-        if (geometry.secondary) drawLane(geometry.secondaryEndX, geometry.secondaryEndY);
-        continue;
-      }
-      if (type.includes("ring") && geometry) {
-        for (const radius of geometry.radii ?? []) {
-          if (radius <= 0) continue;
-          graphics.lineStyle(Math.max(3, finite(geometry.collisionHalfWidth, 30) * 2), COLORS.red, 0.08 + progress * 0.08);
-          graphics.strokeCircle(geometry.centerX, geometry.centerY, radius);
-          graphics.lineStyle(2, COLORS.amber, 0.72);
-          graphics.strokeCircle(geometry.centerX, geometry.centerY, radius);
-        }
-        continue;
-      }
-      if ((type.includes("charge") || type.includes("rush")) && geometry) {
-        graphics.lineStyle(Math.max(6, finite(geometry.collisionRadius, 88) * 2), COLORS.red, 0.1 + progress * 0.08);
-        graphics.lineBetween(geometry.startX, geometry.startY, geometry.endX, geometry.endY);
-        graphics.lineStyle(3, progress > 0.72 ? COLORS.white : COLORS.amber, 0.84);
-        graphics.lineBetween(geometry.startX, geometry.startY, geometry.endX, geometry.endY);
-        const segments = reducedDecoration ? 5 : 9;
-        for (let index = 1; index < segments; index += 1) {
-          const t = index / segments;
-          const x = geometry.startX + (geometry.endX - geometry.startX) * t;
-          const y = geometry.startY + (geometry.endY - geometry.startY) * t;
-          graphics.fillStyle(COLORS.amber, 0.45 + ((index + Math.floor(time * 12)) % 3) * 0.16);
-          graphics.fillTriangle(x + Math.cos(geometry.angle) * 13, y + Math.sin(geometry.angle) * 13, x + Math.cos(geometry.angle + 2.5) * 11, y + Math.sin(geometry.angle + 2.5) * 11, x + Math.cos(geometry.angle - 2.5) * 11, y + Math.sin(geometry.angle - 2.5) * 11);
-        }
-        continue;
-      }
       const radius = finite(item.radius, 120);
       graphics.fillStyle(COLORS.red, 0.05 + progress * 0.08);
       graphics.fillCircle(finite(item.x), finite(item.y), radius);
       graphics.lineStyle(3, progress > 0.72 ? COLORS.white : COLORS.red, pulse);
       graphics.strokeCircle(finite(item.x), finite(item.y), radius);
-      if (type.includes("radial")) {
-        const rayCount = reducedDecoration ? 8 : 16;
-        for (let ray = 0; ray < rayCount; ray += 1) {
-          const angle = finite(item.angle) + ray / rayCount * TAU;
-          graphics.lineStyle(1, COLORS.red, 0.45);
-          graphics.lineBetween(item.x + Math.cos(angle) * 38, item.y + Math.sin(angle) * 38, item.x + Math.cos(angle) * radius, item.y + Math.sin(angle) * radius);
-        }
-      }
     }
   }
 
@@ -2027,13 +2152,18 @@ export class BattleView {
       graphics.fillTriangle(x, y - 7, x - 6, y, x, y + 7);
     }
     for (const wave of state?.shockwaves ?? []) {
-      if (String(wave?.type ?? "").toLowerCase().includes("airstrike")) continue;
+      if (isPhaseWave(wave.type) || (this.yuna && isSonarWave(wave.type)) || String(wave?.type ?? "").toLowerCase().includes("airstrike")) continue;
       const x = finite(wave.x);
       const y = finite(wave.y);
-      const radius = finite(wave.radius, 60);
+      const radius = waveRadius(wave, this.reducedMotion);
       if (!this.isCircleVisible(x, y, radius, 32)) continue;
       const alpha = clamp01(finite(wave.life) / Math.max(0.001, finite(wave.maxLife, 1)));
-      graphics.lineStyle(Math.max(2, finite(wave.width, 7)), colorNumber(wave.color, wave.enemy ? COLORS.red : COLORS.cyan), alpha);
+      const color = colorNumber(wave.color, wave.enemy ? COLORS.red : COLORS.cyan);
+      if (!this.reducedMotion && quality.id !== 'performance') {
+        graphics.lineStyle(7 + finite(wave.width, 7) * alpha, color, alpha * .15);
+        graphics.strokeCircle(x, y, radius);
+      }
+      graphics.lineStyle(Math.max(1.75, finite(wave.width, 7) * .52 * alpha), color, alpha * .9);
       graphics.strokeCircle(x, y, radius);
     }
     const particleCap = Math.floor(Math.max(30, finite(quality.maxParticles, 220)) * finite(quality.particleScale, 1));
@@ -2088,12 +2218,12 @@ export class BattleView {
       if (!this.isCircleVisible(x, y, radius, 48)) continue;
       const remaining = clamp01(finite(pulse?.life) / Math.max(0.001, finite(pulse?.maxLife, 0.92)));
       const progress = clamp01(1 - remaining);
-      const frame = Math.min(5, Math.floor(progress * 6));
+      const frame = artcraftLifetimeFrame(progress);
       const image = this.getManualAbilitySprite(visible++);
-      image.setTexture(ASSET_KEYS.empPulseHd);
+      image.setTexture(ASSET_KEYS.artcraftAegisAbility);
       setAtlasFrame(image, frame, 0);
       image
-        .setBlendMode(Phaser.BlendModes.ADD)
+        .setBlendMode(Phaser.BlendModes.SCREEN)
         .setOrigin(0.5)
         .setVisible(true)
         .setPosition(x, y)
@@ -2120,14 +2250,12 @@ export class BattleView {
       const radius = Math.max(20, finite(geometry?.radius, finite(ward?.radius, 132)));
       const remaining = clamp01(finite(ward?.life) / Math.max(0.001, finite(ward?.maxLife, 5)));
       const progress = clamp01(1 - remaining);
-      const wardColumn = progress < 0.12
-        ? Math.min(2, Math.floor(progress / 0.04))
-        : remaining < 0.18 ? 5 : Math.floor(time * 4.5) % 2 === 0 ? 2 : 3;
+      const wardColumn = artcraftWardFrame(progress, time);
       const image = this.getManualAbilitySprite(visible++);
-      image.setTexture(ASSET_KEYS.aegisWardHd);
-      setAtlasFrame(image, wardColumn, 0);
+      image.setTexture(ASSET_KEYS.artcraftAegisAbility);
+      setAtlasFrame(image, wardColumn, 1);
       image
-        .setBlendMode(Phaser.BlendModes.ADD)
+        .setBlendMode(Phaser.BlendModes.SCREEN)
         .setOrigin(0.5)
         .setVisible(true)
         .setPosition(x, y)
@@ -2135,7 +2263,8 @@ export class BattleView {
         .setDisplaySize(radius * 2.5, radius * 2.5)
         .setAlpha(0.9 * clamp01(remaining / 0.08))
         .clearTint();
-      drawPixelDottedCircle(graphics, x, y, radius, COLORS.cyan, 0.44 + remaining * 0.28, 18, 5);
+      graphics.lineStyle(1.5, COLORS.cyan, 0.3 + remaining * 0.16);
+      graphics.strokeCircle(x, y, radius);
     }
 
     const stratosRuns = Array.isArray(state?.stratosRuns) ? state.stratosRuns : [];
@@ -2269,18 +2398,14 @@ export class BattleView {
       const presentationProgress = presentationHasSweep ? centralSweepProgress : 0.5;
       const x = centerStartX + (centerEndX - centerStartX) * presentationProgress;
       const y = centerStartY + (centerEndY - centerStartY) * presentationProgress;
-      const frame = resolveManualAbilityAtlasFrame("stratosRun", {
-        phase: presentationHasSweep ? "sweep" : "warning",
-        warningProgress: centralWarningProgress,
-        sweepProgress: centralSweepProgress,
-      });
+      const frame = artcraftStratosFrame(presentationHasSweep, centralWarningProgress, centralSweepProgress);
       const image = this.getManualAbilitySprite(visible++);
       const spriteSize = quality.id === "performance" ? PIXEL_VFX_CELL * 6 : quality.id === "cinematic" ? PIXEL_VFX_CELL * 10 : PIXEL_VFX_CELL * 8;
-      setAtlasFrame(image, frame.column, frame.row);
+      setAtlasFrame(image, frame, 2);
       image
         // The authored cell stays square; the exact full-length collision lanes
         // remain the three Graphics paths above, avoiding a stretched texture.
-        .setBlendMode(Phaser.BlendModes.ADD)
+        .setBlendMode(Phaser.BlendModes.SCREEN)
         .setOrigin(0.5)
         .setVisible(true)
         .setPosition(x, y)
@@ -2322,12 +2447,12 @@ export class BattleView {
           4,
         );
       }
-      const frame = resolveManualAbilityAtlasFrame("helixTempest", tempest);
+      const frame = artcraftRotorFrame(1 - remaining, finite(tempest?.angle));
       const image = this.getManualAbilitySprite(visible++);
       const rotorSize = snapPixelSize(finite(tempest?.innerRadius, 38) * 5.4, PIXEL_VFX_CELL * 3, PIXEL_VFX_CELL * 5);
-      setAtlasFrame(image, frame.column, frame.row);
+      setAtlasFrame(image, frame, 3);
       image
-        .setBlendMode(Phaser.BlendModes.ADD)
+        .setBlendMode(Phaser.BlendModes.SCREEN)
         .setOrigin(0.5)
         .setVisible(true)
         .setPosition(x, y)
@@ -2345,11 +2470,11 @@ export class BattleView {
   private getManualAbilitySprite(index: number) {
     let image = this.manualAbilitySprites[index];
     if (!image) {
-      image = this.scene.add.image(0, 0, ASSET_KEYS.manualAbilityPixel);
+      image = this.scene.add.image(0, 0, ASSET_KEYS.artcraftAegisAbility);
       this.worldBack.add(image);
       this.manualAbilitySprites.push(image);
     }
-    if (image.texture.key !== ASSET_KEYS.manualAbilityPixel) image.setTexture(ASSET_KEYS.manualAbilityPixel);
+    if (image.texture.key !== ASSET_KEYS.artcraftAegisAbility) image.setTexture(ASSET_KEYS.artcraftAegisAbility);
     return image;
   }
 
@@ -2365,14 +2490,14 @@ export class BattleView {
       if (!this.isCircleVisible(x, y, radius, 48)) continue;
       let image = this.swordEffectSprites[visible];
       if (!image) {
-        image = this.scene.add.image(0, 0, ASSET_KEYS.swordSkillPixel).setBlendMode(Phaser.BlendModes.ADD);
+        image = this.scene.add.image(0, 0, ASSET_KEYS.artcraftSwordFx).setBlendMode(Phaser.BlendModes.SCREEN);
         this.worldFront.add(image);
         this.swordEffectSprites.push(image);
       }
       const type = String(effect?.type ?? "swordSlash");
       const row = type === "crescentWave" ? 1 : type === "titanEdge" ? 2 : type === "flashRend" ? 3 : 0;
       const progress = 1 - clamp01(finite(effect?.life) / Math.max(0.001, finite(effect?.maxLife, 0.3)));
-      const frame = Math.min(5, Math.floor(progress * 6));
+      const frame = artcraftLifetimeFrame(progress);
       const size = type === "titanEdge"
         ? Math.min(620, radius * 2.05)
         : type === "flashRend" ? Math.min(420, radius * 1.35) : Math.min(460, radius * 1.75);
@@ -2403,12 +2528,12 @@ export class BattleView {
       const vesperEffect = effect?.atlas === "vesper";
       const noxEffect = effect?.atlas === "nox";
       const texture = effect?.atlas === "mika"
-        ? ASSET_KEYS.mikaAbilityPixel
+        ? ASSET_KEYS.artcraftMikaAbility
         : vesperEffect
-          ? ASSET_KEYS.vesperAbilityHd
-          : noxEffect ? ASSET_KEYS.noxAbilityHd : ASSET_KEYS.swordManualAbilityPixel;
+          ? ASSET_KEYS.artcraftVesperAbility
+          : noxEffect ? ASSET_KEYS.artcraftNoxAbility : ASSET_KEYS.artcraftSwordAbility;
       if (!image) {
-        image = this.scene.add.image(0, 0, texture).setBlendMode(Phaser.BlendModes.ADD);
+        image = this.scene.add.image(0, 0, texture).setBlendMode(Phaser.BlendModes.SCREEN);
         this.worldFront.add(image);
         this.swordManualAbilitySprites.push(image);
       }
@@ -2427,7 +2552,9 @@ export class BattleView {
       const visualProgress = type === "heavenfallExecution" && !effect?.detonated
         ? 1 - clamp01(finite(effect?.warning) / Math.max(0.001, finite(effect?.warningMax, 0.68)))
         : progress;
-      const frame = Math.min(5, Math.floor(visualProgress * 6));
+      const frame = type === "heavenfallExecution" && !effect?.detonated
+        ? Math.min(1, Math.floor(clamp01(visualProgress) * 2))
+        : artcraftLifetimeFrame(visualProgress);
       const size = type === "heavenfallExecution" || type === "heartbeatCarnival"
         ? Math.min(960, radius * 1.34)
         : type === "imperialSwordDomain" || type === "cometDuet" ? Math.min(780, radius * 1.4) : Math.min(620, radius * 1.62);
@@ -2437,10 +2564,10 @@ export class BattleView {
         .setPosition(x, y)
         .setRotation(finite(effect?.angle))
         .setDisplaySize(size, size)
-        .setAlpha((0.86 / (1 + Math.max(0, Math.min(4, effects.length) - 1) * 0.2))
+        .setAlpha((0.88 / (1 + Math.max(0, Math.min(4, effects.length) - 1) * 0.2))
           * clamp01(finite(effect?.life) / Math.max(0.12, finite(effect?.maxLife, 1) * 0.16)))
         .clearTint();
-      if (vesperEffect || noxEffect) image.setBlendMode(Phaser.BlendModes.ADD);
+      if (vesperEffect || noxEffect) image.setBlendMode(Phaser.BlendModes.SCREEN);
       visible += 1;
     }
     for (let index = visible; index < this.swordManualAbilitySprites.length; index += 1) {
@@ -2486,7 +2613,9 @@ export class BattleView {
     let visible = 0;
     for (let waveIndex = Math.max(0, waves.length - cap * 2); waveIndex < waves.length && visible < cap; waveIndex += 1) {
       const wave = waves[waveIndex];
-      if (wave?.enemy) continue;
+      // The dedicated waves already own both their core and edge. A second
+      // automatic-skill sprite here would cover the player during each pulse.
+      if (wave?.enemy || isPhaseWave(wave.type) || (this.yuna && isSonarWave(wave.type))) continue;
       const type = String(wave?.type ?? "nova").toLowerCase();
       if (type.includes("airstrike") || type.includes("suppressor")) continue;
       const x = finite(wave?.x);
@@ -2499,7 +2628,7 @@ export class BattleView {
       const texture = pixelNova ? ASSET_KEYS.automaticSkillPixel : ASSET_KEYS.combatFx;
       let image = this.skillFxSprites[visible];
       if (!image) {
-        image = this.scene.add.image(0, 0, texture).setBlendMode(Phaser.BlendModes.ADD);
+        image = this.scene.add.image(0, 0, texture).setBlendMode(Phaser.BlendModes.SCREEN);
         this.worldFront.add(image);
         this.skillFxSprites.push(image);
       }
@@ -2689,7 +2818,7 @@ export class BattleView {
         const impactSize = charging ? PIXEL_VFX_CELL * 2 : pixelSize;
         setAtlasFrame(impact, frame, 3);
         impact
-          .setBlendMode(Phaser.BlendModes.ADD)
+          .setBlendMode(Phaser.BlendModes.SCREEN)
           .setOrigin(0.5)
           .setVisible(true)
           .setPosition(x2, y2)
@@ -2724,6 +2853,7 @@ export class BattleView {
 
   private syncSpawnGates(state: any, quality: QualityPreset) {
     const gates = state?.spawnPortals ?? [];
+    const deck = state?.expedition?.mission;
     // A route owns five authored gates and a fading gate can briefly overlap
     // its replacement. Keep every bounded gate visible so no enemy appears
     // from empty space, even in PERFORMANCE.
@@ -2737,7 +2867,10 @@ export class BattleView {
       let image = this.spawnGateSprites[visible];
       if (!image) {
         image = this.scene.add.image(0, 0, ASSET_KEYS.sovereignGateMotion).setBlendMode(Phaser.BlendModes.NORMAL);
-        this.worldBack.add(image);
+        // These portals share floor space with the return checkpoint and
+        // escort switches. Keep their silhouettes under all mission signals.
+        if (deck) this.worldBack.addAt(image, this.worldBack.getIndex(this.shadowGraphics));
+        else this.worldBack.add(image);
         this.spawnGateSprites.push(image);
       }
       const progress = clamp01(1 - finite(gate?.life) / Math.max(0.001, finite(gate?.maxLife, 1.35)));
@@ -2747,8 +2880,8 @@ export class BattleView {
         .setVisible(true)
         .setPosition(x, y)
         .setRotation(0)
-        .setDisplaySize(224, 224)
-        .setAlpha(progress > 0.84 ? clamp01((1 - progress) / 0.16) : 1)
+        .setDisplaySize(deck ? 146 : 224, deck ? 146 : 224)
+        .setAlpha((deck ? .63 : 1) * (progress > 0.84 ? clamp01((1 - progress) / 0.16) : 1))
         .clearTint();
       visible += 1;
     }
@@ -2772,7 +2905,7 @@ export class BattleView {
       if (!this.isCircleVisible(x, y, 72, 32)) continue;
       let image = this.projectileSprites[visibleProjectiles];
       if (!image) {
-        image = this.scene.add.image(0, 0, ASSET_KEYS.combatFx).setBlendMode(Phaser.BlendModes.ADD);
+        image = this.scene.add.image(0, 0, ASSET_KEYS.combatFx).setBlendMode(Phaser.BlendModes.SCREEN);
         this.worldFront.add(image);
         this.projectileSprites.push(image);
       }
@@ -2788,17 +2921,23 @@ export class BattleView {
       let displayX = x;
       let displayY = y;
       if (launchesFromRifle && launchAge < 0.05) {
-        const muzzle = resolveHeroMuzzleAnchor(state?.player, state?.phase === "boss" ? 64 : 74);
+        const muzzle = projectileKind === 'sonarharpoon' && this.yuna
+          ? this.yuna.muzzle : resolveHeroMuzzleAnchor(state?.player, state?.phase === "boss" ? this.player.displayWidth : 74);
         const originX = finite(state?.player?.x) + muzzle.x;
         const originY = finite(state?.player?.y) + muzzle.y;
         const launchBlend = clamp01(launchAge / 0.05);
         displayX = originX + (x - originX) * launchBlend;
         displayY = originY + (y - originY) * launchBlend;
       }
-      const projectileTexture = swordWave ? ASSET_KEYS.swordSkillPixel : ASSET_KEYS.combatFx;
+      if (projectileKind === 'sonarharpoon' && this.yuna) {
+        this.yuna.harpoon(image, graphics, displayX, displayY, angle, launchAge, quality.id === 'performance', this.reducedMotion);
+        visibleProjectiles++;
+        continue;
+      }
+      const projectileTexture = swordWave ? ASSET_KEYS.artcraftSwordFx : ASSET_KEYS.combatFx;
       if (image.texture.key !== projectileTexture) image.setTexture(projectileTexture);
       if (swordWave) {
-        const swordFrame = Math.min(5, Math.floor(clamp01(finite(projectile?.age) / 0.48) * 6));
+        const swordFrame = artcraftProjectileFrame(finite(projectile?.age), finite(projectile?.life));
         setAtlasFrame(image, swordFrame, 1);
       } else {
         setAtlasFrame(image, art.column, art.row);
@@ -2868,6 +3007,7 @@ export class BattleView {
     // Enemy projectiles are authoritative incoming danger (engine cap: 360),
     // so only offscreen culling is allowed. Sampling them would create
     // invisible damage even when their collision path is inside the camera.
+    const threat = incomingShot(enemyProjectiles, state?.player);
     const enemySpriteCap = 360;
     let visibleEnemyProjectiles = 0;
     for (let index = 0; index < enemyProjectiles.length && visibleEnemyProjectiles < enemySpriteCap; index += 1) {
@@ -2879,7 +3019,7 @@ export class BattleView {
       const sniper = kind.includes("sniper");
       let image = this.enemyProjectileSprites[visibleEnemyProjectiles];
       if (!image) {
-        image = this.scene.add.image(0, 0, ASSET_KEYS.combatFx).setBlendMode(Phaser.BlendModes.ADD);
+        image = this.scene.add.image(0, 0, ASSET_KEYS.combatFx).setBlendMode(Phaser.BlendModes.SCREEN);
         this.worldFront.add(image);
         this.enemyProjectileSprites.push(image);
       }
@@ -2895,9 +3035,28 @@ export class BattleView {
       if (sniper) {
         graphics.lineStyle(5, COLORS.red, 0.26);
         graphics.lineBetween(x - Math.cos(angle) * 112, y - Math.sin(angle) * 112, x, y);
+      } else if (kind === "bossradial" || kind === "bossrage") {
+        this.bossHazards.round(x, y, angle, projectile.radius, projectile.speed, kind === "bossrage");
+      } else if (kind === 'siegecannon' || kind === 'thunderarc' || projectile.volleyOwner) {
+        const hue = projectile.volleyOwner ? 0xff72b1 : kind === 'thunderarc' ? 0x8acfff : COLORS.red;
+        const width = Math.max(finite(projectile.radius, 5), 3.4 / this.mainCamera.zoom);
+        this.bossFeedback.front.fillStyle(COLORS.black, .94).fillCircle(x, y, width * 1.27);
+        this.bossFeedback.front.fillStyle(hue, .99).fillCircle(x, y, width);
+        this.bossFeedback.front.fillStyle(COLORS.white, .95).fillCircle(x, y, width * .48);
+        graphics.lineStyle(width * .76, hue, .66).lineBetween(x - Math.cos(angle) * 55, y - Math.sin(angle) * 55, x, y);
       } else {
         graphics.lineStyle(3.5, COLORS.red, 0.34);
         graphics.lineBetween(x - Math.cos(angle) * 46, y - Math.sin(angle) * 46, x, y);
+      }
+      if (projectile === threat) {
+        const dx = Math.cos(angle), dy = Math.sin(angle);
+        const k = Math.max(1, .85 / this.scene.cameras.main.zoom);
+        for (const [width, tint] of [[7, 0x190e14], [3, 0xffed9d]]) {
+          graphics.lineStyle(width * k, tint, 1);
+          for (const dir of [-1, 1]) graphics.lineBetween(
+            x + dx * 12*k, y + dy * 12*k, x - dy * dir * 8*k, y + dx * dir * 8*k,
+          );
+        }
       }
       visibleEnemyProjectiles += 1;
     }
@@ -2916,7 +3075,7 @@ export class BattleView {
       kind,
       x: finite(x),
       y: finite(y),
-      born: this.scene.time.now / 1000,
+      born: this.simulationTime,
       duration,
       color,
       scale: Math.max(0.25, finite(scale, 1)),
@@ -2948,11 +3107,12 @@ export class BattleView {
       if (!this.isCircleVisible(fx.x, fx.y, radius * 2.1, 40)) continue;
       const enemyExplosion = fx.kind === "enemyBurst";
 
+      let authoredImpact = false;
       const impactSpriteCap = quality.id === "performance" ? 12 : quality.id === "cinematic" ? 48 : 30;
       if (spriteCount < impactSpriteCap) {
         let image = this.impactSprites[spriteCount];
         if (!image) {
-          image = this.scene.add.image(0, 0, ASSET_KEYS.combatFx).setBlendMode(Phaser.BlendModes.ADD);
+          image = this.scene.add.image(0, 0, ASSET_KEYS.combatFx).setBlendMode(Phaser.BlendModes.SCREEN);
           this.worldFront.add(image);
           this.impactSprites.push(image);
         }
@@ -2961,26 +3121,26 @@ export class BattleView {
           image.setTexture(ASSET_KEYS.enemyDeathPixel);
           setAtlasFrame(image, Math.min(5, Math.floor(clamp01(progress) * 6)), 0);
         } else {
-          image.setTexture(ASSET_KEYS.combatFx);
-          setAtlasFrame(image, explosion ? 3 : 1, explosion ? 2 : 1);
+          image.setTexture(ASSET_KEYS.artcraftImpact);
+          setAtlasFrame(image, artcraftLifetimeFrame(progress), explosion ? 1 : 0);
+          authoredImpact = true;
         }
         image
           .setVisible(true)
           .setPosition(fx.x, fx.y)
           .setRotation(enemyExplosion || stratosBlast ? 0 : progress * 0.9 + fx.seed * 0.001)
           .setDisplaySize(
-            enemyExplosion ? Math.max(46, 104 * scale) : Math.max(28, radius * (explosion ? 2.4 : 1.8)),
-            enemyExplosion ? Math.max(46, 104 * scale) : Math.max(28, radius * (explosion ? 2.4 : 1.8)),
+            enemyExplosion ? Math.max(46, 104 * scale) : Math.max(32, (hit ? 88 : stratosBlast ? 220 : 148) * scale * bossScale),
+            enemyExplosion ? Math.max(46, 104 * scale) : Math.max(32, (hit ? 88 : stratosBlast ? 220 : 148) * scale * bossScale),
           )
           .setAlpha(enemyExplosion ? Math.min(1, alpha * 1.42) : stratosBlast ? Math.min(1, alpha * 1.2) : alpha * (explosion ? 0.78 : 0.88))
           .setTint(enemyExplosion || stratosBlast ? 0xffffff : fx.color);
         spriteCount += 1;
       }
 
-      // Enemy deaths own a six-frame pixel explosion. Drawing the legacy
-      // circles and twelve procedural rays on top both muddied that authored
-      // animation and multiplied Graphics tessellation during mass kills.
-      if (enemyExplosion) continue;
+      // Authored coronas contain their own expanding rings and tapered rays.
+      // Avoid layering primitive discs over them or adding tessellation per hit.
+      if (enemyExplosion || authoredImpact) continue;
 
       graphics.fillStyle(COLORS.white, alpha * (hit ? 0.96 : 0.62));
       graphics.fillCircle(fx.x, fx.y, Math.max(2, (hit ? 9 : 13) * scale * (1 - progress)));
@@ -3023,50 +3183,6 @@ export class BattleView {
     const graphics = this.foregroundGraphics;
     graphics.clear();
     this.drawExpeditionMarkers(state, time, graphics);
-    const bombSequence = state?.boss?.bombSequence;
-    if (bombSequence && Array.isArray(bombSequence.bombs)) {
-      const retaliating = bombSequence.phase === "retaliation";
-      for (const bomb of bombSequence.bombs) {
-        if (bomb?.defused || bomb?.exploded) continue;
-        const x = finite(bomb?.x);
-        const y = finite(bomb?.y);
-        if (retaliating) {
-          const targetX = finite(state?.player?.x);
-          const targetY = finite(state?.player?.y);
-          graphics.lineStyle(13, COLORS.black, 0.72);
-          graphics.lineBetween(x, y, targetX, targetY);
-          graphics.lineStyle(4, COLORS.red, 0.96);
-          graphics.lineBetween(x, y, targetX, targetY);
-          graphics.lineStyle(3, COLORS.white, 0.94);
-          graphics.strokeCircle(targetX, targetY, 32 + Math.sin(time * 18) * 4);
-          continue;
-        }
-        const expected = finite(bomb?.order) === finite(bombSequence.expectedOrder, 1);
-        const pulse = Math.sin(time * (expected ? 12 : 7) + finite(bomb?.order)) * 5;
-        const radius = (expected ? 92 : 84) + pulse;
-        graphics.lineStyle(12, COLORS.black, 0.82);
-        graphics.strokeCircle(x, y, radius);
-        graphics.lineStyle(expected ? 5 : 3, expected ? COLORS.white : COLORS.red, expected ? 0.98 : 0.82);
-        graphics.strokeCircle(x, y, radius);
-        for (let index = 0; index < 4; index += 1) {
-          const angle = index * Math.PI * 0.5;
-          graphics.lineStyle(7, COLORS.black, 0.86);
-          graphics.lineBetween(
-            x + Math.cos(angle) * (radius + 4),
-            y + Math.sin(angle) * (radius + 4),
-            x + Math.cos(angle) * (radius + 25),
-            y + Math.sin(angle) * (radius + 25),
-          );
-          graphics.lineStyle(3, expected ? COLORS.cyan : COLORS.red, 0.98);
-          graphics.lineBetween(
-            x + Math.cos(angle) * (radius + 4),
-            y + Math.sin(angle) * (radius + 4),
-            x + Math.cos(angle) * (radius + 25),
-            y + Math.sin(angle) * (radius + 25),
-          );
-        }
-      }
-    }
     for (const orbital of state?.orbitals ?? []) {
       if (!this.isCircleVisible(finite(orbital.x), finite(orbital.y), 20, 40)) continue;
       graphics.lineStyle(2, COLORS.cyan, 0.5);
@@ -3147,7 +3263,8 @@ export class BattleView {
       const aimX = finite(aim.x);
       const aimY = finite(aim.y);
       const player = state?.player;
-      const muzzle = resolveHeroMuzzleAnchor(player, state?.phase === "boss" ? 64 : 74);
+      const muzzle = player?.characterId === 'yuna' && this.yuna
+        ? this.yuna.muzzle : resolveHeroMuzzleAnchor(player, state?.phase === "boss" ? this.player.displayWidth : 74);
       const muzzleX = finite(player?.x) + muzzle.x;
       const muzzleY = finite(player?.y) + muzzle.y;
       const dx = aimX - muzzleX;
@@ -3191,10 +3308,6 @@ export class BattleView {
       graphics.lineBetween(aimX, aimY - bracket, aimX, aimY - notch);
       graphics.lineBetween(aimX, aimY + notch, aimX, aimY + bracket);
     }
-    if (quality.filters !== false && state?.boss?.active) {
-      graphics.lineStyle(1, COLORS.red, 0.08);
-      graphics.strokeCircle(finite(state.boss.x), finite(state.boss.y), 145 + Math.sin(time * 4) * 6);
-    }
   }
 
   private drawExpeditionMarkers(state: any, time: number, graphics: Phaser.GameObjects.Graphics) {
@@ -3219,21 +3332,47 @@ export class BattleView {
   private drawDamageTexts(state: any, quality: QualityPreset) {
     const source = state?.texts ?? [];
     const cap = quality.id === "performance" ? 18 : quality.id === "cinematic" ? this.damageTexts.length : 30;
-    const start = Math.max(0, source.length - cap);
+    const zoom = Math.max(.24, this.mainCamera.zoom);
+    const textZoom = this.portraitPresentation ? .91 / zoom : Math.max(1, .9 / zoom);
+    // Keep a successful chain in the same collision-aware pool as other
+    // callouts. Its duration follows the simulation through pause and slow-mo.
+    const relay = state.relay;
+    const combo = relay?.comboTime > 0 && relay.combo && !state.expedition?.clearTransition;
+    const end = source.length + Number(Boolean(combo));
+    const start = Math.max(0, end - cap);
     let slot = 0;
-    for (let index = start; index < source.length && slot < cap; index += 1) {
-      const item = source[index];
+    for (let index = start; index < end && slot < cap; index += 1) {
+      const item = index < source.length ? source[index] : {
+        text: '연계 성공 · ' + relay.combo, color: relay.comboColor,
+        x: state.player.x, y: state.player.y - (69 + (this.reducedMotion ? 0 : 13 * (1.6 - relay.comboTime))) / zoom,
+        life: relay.comboTime, maxLife: 1.6, scale: 1.04,
+      };
       const x = finite(item?.x);
-      const y = finite(item?.y);
+      const y = finite(item?.y) - (this.portraitPresentation ? 12 / zoom : 0);
       if (!this.isCircleVisible(x, y, 32, 48)) continue;
       const text = this.damageTexts[slot];
+      const life = clamp01(finite(item?.life) / Math.max(.001, finite(item?.maxLife, 1)));
+      const kick = this.reducedMotion ? 1 : 1 + .14 * Math.max(0, 1 - (1 - life) * 6);
       text
         .setVisible(true)
         .setText(String(item?.text ?? item?.value ?? ""))
-        .setPosition(x, y)
         .setColor(typeof item?.color === "string" ? item.color : "#effcff")
-        .setAlpha(clamp01(finite(item?.life) / Math.max(0.001, finite(item?.maxLife, 1))))
-        .setScale(clamp(finite(item?.scale, 1), 0.65, 1.45));
+        .setAlpha(Math.min(1, life * 1.65))
+        .setScale(clamp(finite(item?.scale, 1), .88, 1.35) * textZoom * kick);
+      const view = this.mainCamera.worldView;
+      const halfWidth = text.displayWidth / 2;
+      const labelX = this.portraitPresentation && view.width > halfWidth * 2
+        ? clamp(x, view.left + halfWidth, view.right - halfWidth) : x;
+      let labelY = this.terminalView.clearCaption(labelX, y, halfWidth, text.displayHeight);
+      // Keep simultaneous dash, evade and healing callouts on separate lines.
+      for (let previous = slot - 1; previous >= 0; previous--) {
+        const other = this.damageTexts[previous];
+        const separation = (text.displayHeight + other.displayHeight) * .51;
+        if (Math.abs(labelX - other.x) < halfWidth + other.displayWidth / 2 && Math.abs(labelY - other.y) < separation) {
+          labelY = this.terminalView.clearCaption(labelX, other.y - separation, halfWidth, text.displayHeight);
+        }
+      }
+      text.setPosition(labelX, labelY);
       slot += 1;
     }
     for (; slot < this.damageTexts.length; slot += 1) this.damageTexts[slot].setVisible(false);
@@ -3354,6 +3493,7 @@ export class BattleView {
       graphics.lineStyle(state?.surgeWarning ? 12 : 6, COLORS.red, pulse);
       graphics.strokeRect(5, 5, viewportWidth - 10, viewportHeight - 10);
     }
+    if (this.reducedMotion) return;
     const flash = clamp01(finite(state?.flash));
     if (flash > 0) {
       graphics.fillStyle(COLORS.white, flash * 0.12);

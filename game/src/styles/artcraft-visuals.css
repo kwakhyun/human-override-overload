@@ -1,0 +1,236 @@
+/* ArtCraft / command alloy. Offline-rendered original transparent plates.
+ * Existing responsive geometry, portrait frames and simulation states own
+ * layout and meaning. This final skin only changes materials and hierarchy. */
+:root {
+  --artcraft-panel: #081720;
+  --artcraft-panel-raised: #112933;
+  --artcraft-edge: #447080;
+  --artcraft-light: #b9ede6;
+  --os-muted: #a4b9c2;
+  --os-dim: #738e99;
+}
+
+/* Cinematic screens retain their approved paintings and quiet etched surfaces. */
+.campaign-shell::before {
+  background-image: var(--artcraft-panel-grain, none);
+  background-size: 512px 512px;
+  opacity: .72;
+}
+.campaign-shell.save-slot-screen .campaign-grid {
+  background-image: var(--artcraft-panel-grain, none);
+  background-size: 512px 512px;
+  opacity: .8;
+}
+.intro-cinematic .intro-minimal-content {
+  border-left-color: #b4e9dd;
+  background:
+    var(--artcraft-command-frame, none) center / 100% 100% no-repeat,
+    var(--artcraft-panel-grain, none) left top / 512px 512px repeat,
+    linear-gradient(90deg, rgba(5, 16, 24, .96), rgba(5, 16, 24, .68) 72%, rgba(5, 16, 24, .2));
+}
+.intro-cinematic .intro-minimal-content h1 span { text-shadow: 0 2px 0 #0009; }
+.intro-cinematic .intro-start-note { color: #b7cbd1; font-size: 12px; line-height: 1.6; }
+
+/* The frame is transparent and empty behind the information field. */
+.campaign-shell.save-slot-screen .save-slot-card,
+.campaign-shell.save-slot-screen .save-slot-card:first-child,
+.campaign-shell.save-slot-screen .save-slot-card.is-empty,
+.campaign-shell .base-objective,
+.campaign-shell .character-data-console,
+.campaign-shell .base-facility-panel:not(.has-key-art),
+.campaign-shell .ability-guide-console,
+.campaign-shell .flight-plan-brief,
+.game-settings-layer .game-settings-console,
+.expedition-pause .expedition-pause-card,
+.reward-backdrop .reward-modal,
+.overload-result .result-card,
+.defense-result-screen > section {
+  background:
+    var(--artcraft-command-frame, none) center / 100% 100% no-repeat,
+    var(--artcraft-panel-grain, none) left top / 512px 512px repeat,
+    linear-gradient(145deg, rgba(17, 39, 49, .97), rgba(4, 14, 22, .97) 66%);
+  border-color: #43636e;
+  box-shadow: inset 0 1px 0 #d9ffff0a, 0 18px 42px #0007;
+}
+.campaign-shell.home-base-screen .base-objective {
+  background:
+    var(--artcraft-command-frame, none) center / 100% 100% no-repeat,
+    var(--artcraft-panel-grain, none) left top / 512px 512px repeat,
+    linear-gradient(145deg, rgba(17, 39, 49, .96), rgba(4, 14, 22, .96) 66%);
+}
+.campaign-shell.campaign-shell.region-select-screen.has-selection > .region-sortie-dialog {
+  background:
+    var(--artcraft-command-frame, none) center / 100% 100% no-repeat,
+    var(--artcraft-panel-grain, none) left top / 512px 512px repeat,
+    linear-gradient(145deg, #112731, #040e16 72%);
+  border-color: #698a91;
+  box-shadow: inset 0 1px 0 #d9ffff0a, 0 24px 80px #000b;
+}
+
+/* Portraits remain uncovered; their neighboring command surfaces get material. */
+.campaign-shell .character-info-topbar,
+.campaign-shell .base-lobby-topbar,
+.campaign-shell .base-dialogue-copy,
+.campaign-shell .mika-recruit-dialogue-box,
+.campaign-shell .region-sortie-command-header,
+.game-settings-console .game-settings-header,
+.game-settings-console .game-settings-footer {
+  background:
+    var(--artcraft-panel-grain, none) left top / 512px 512px repeat,
+    linear-gradient(110deg, rgba(18, 42, 52, .96), rgba(5, 16, 23, .98));
+  border-color: #385763;
+  box-shadow: inset 0 1px 0 #d9ffff0a;
+}
+.campaign-shell.home-base-screen .base-menu-button,
+.campaign-shell.home-base-screen .base-character-action,
+.campaign-shell.home-base-screen .base-defense-action,
+.campaign-shell .base-currency-rail > button,
+.campaign-shell .character-weapon-card,
+.game-settings-console .settings-toggle-row,
+.game-settings-console .settings-volume-row {
+  background-image:
+    var(--artcraft-panel-grain, none),
+    linear-gradient(130deg, rgba(25, 48, 59, .95), rgba(7, 21, 30, .96));
+  background-size: 512px 512px, 100% 100%;
+  border-color: #3b5a68;
+  box-shadow: inset 0 1px 0 #d9ffff0b, 0 4px 12px #0003;
+}
+.campaign-shell.home-base-screen .base-menu-button:hover,
+.campaign-shell.home-base-screen .base-character-action:hover,
+.campaign-shell.home-base-screen .base-defense-action:hover {
+  border-color: var(--artcraft-light);
+  box-shadow: inset 3px 0 0 var(--artcraft-light), 0 5px 16px #0005;
+}
+.campaign-shell.home-base-screen .base-menu-button small,
+.campaign-shell.home-base-screen .base-primary-actions small { color: #b9cbd0; }
+
+/* Primary action raster details do not encode readiness. */
+.intro-cinematic .intro-start.primary-cta,
+.campaign-shell.home-base-screen .base-sortie-action.command-ui-button,
+.campaign-shell .region-sortie-launch,
+.expedition-pause-card .pause-resume {
+  background:
+    var(--artcraft-action-rail, none) right center / cover no-repeat,
+    linear-gradient(105deg, #dbf79c, #9edccb);
+  border-color: #dcf5bd;
+  color: #071b20;
+  box-shadow: inset 0 1px 0 #fff7, 0 6px 20px #0005;
+  text-shadow: none;
+}
+.campaign-shell.home-base-screen .base-sortie-action.command-ui-button :is(small, b, svg) { color: #09252b; }
+.intro-cinematic .intro-start.primary-cta:hover:not(:disabled),
+.campaign-shell.home-base-screen .base-sortie-action.command-ui-button:hover,
+.campaign-shell .region-sortie-launch:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px #fff8, 0 8px 24px #0008;
+  border-color: #fff;
+}
+.campaign-shell .region-sortie-launch:disabled { opacity: .52; }
+
+/* Surface-only selection: preserve geographically anchored map callouts. */
+.campaign-shell .region-card,
+.campaign-shell .region-map-hotspot,
+.campaign-shell .defense-stage-card { box-shadow: inset 0 1px 0 #d9ffff18, 0 10px 28px #0006; }
+.campaign-shell .region-world-map .region-map-hotspot.is-available:hover,
+.campaign-shell .region-world-map .region-map-hotspot.is-available:focus-visible {
+  border-color: #c6f5dc;
+  box-shadow: inset 3px 0 0 #c6f5dc, 0 8px 28px #0008;
+}
+.campaign-shell .character-info-tabs button.is-active,
+.campaign-shell .ability-guide-tabs button.is-active,
+.campaign-shell .character-weapon-card.is-equipped,
+.game-settings-console .game-settings-tabs button.is-active {
+  color: #edf9f4;
+  border-color: #a9e4d4;
+  box-shadow: inset 0 -3px 0 #bceacf, inset 0 1px 0 #efffff15;
+  background-image: var(--artcraft-panel-grain, none), linear-gradient(120deg, #153c43, #0b232e);
+  background-size: 512px 512px, 100% 100%;
+}
+.campaign-shell .character-roster-rail > button.is-active,
+.campaign-shell .sortie-character-card.is-selected {
+  border-color: #cdeca1;
+  box-shadow: inset 0 0 0 1px #b4d687, 0 4px 12px #0006;
+}
+
+/* Compact combat retains its exact geometry and state typography. */
+body .expedition-game .expedition-combat-dock.skill-readiness,
+body .expedition-game .expedition-hud .route-objective,
+body .defense-runtime-screen.defense-ui-v4 > .defense-combat-hud,
+body .defense-runtime-screen.defense-ui-v4 > .defense-command-dock {
+  background:
+    var(--artcraft-panel-grain, none) left top / 512px 512px repeat,
+    linear-gradient(180deg, rgba(16, 38, 48, .97), rgba(3, 15, 23, .98));
+  border-color: #5c8992;
+  box-shadow: inset 0 1px 0 #d9ffff14, 0 4px 18px #0007;
+}
+body .expedition-game .skill-readiness .combat-ability-chip {
+  background-image: var(--artcraft-panel-grain, none);
+  background-size: 256px 256px;
+}
+body .expedition-game .skill-readiness .combat-ability-chip.is-ready {
+  background-image: var(--artcraft-action-rail, none);
+  background-size: 100% 100%;
+}
+body .expedition-game .skill-readiness .combat-ability-chip.is-cooling {
+  border-color: #b49c70;
+  background-color: #20282c;
+}
+body .expedition-game .skill-readiness .combat-ability-chip.is-locked {
+  background-image: none;
+  background-color: #111c25;
+}
+
+/* Inset focus survives the existing clipped sci-fi button silhouettes. */
+:is(.campaign-shell, .overload-intro, .game-settings-console) button:focus-visible {
+  outline: 2px solid #efffd5;
+  outline-offset: -4px;
+}
+.game-high-contrast {
+  --artcraft-panel-grain: none !important;
+  --artcraft-command-frame: none !important;
+  --artcraft-action-rail: none !important;
+}
+@media (forced-colors: active) {
+  :root {
+    --artcraft-panel-grain: none !important;
+    --artcraft-command-frame: none !important;
+    --artcraft-action-rail: none !important;
+  }
+}
+
+/* These existing command surfaces have legacy !important fills. Override only
+ * the material so their established responsive and interaction rules survive. */
+.campaign-shell.home-base-screen .base-sortie-action.command-ui-button,
+.campaign-shell .region-sortie-launch {
+  background:
+    var(--artcraft-action-rail, none) right center / cover no-repeat,
+    linear-gradient(105deg, #dbf79c, #9edccb) !important;
+}
+.campaign-shell.home-base-screen .base-sortie-action::before { opacity: .35; }
+.campaign-shell.campaign-shell.region-select-screen.has-selection .region-sortie-briefing,
+.campaign-shell.campaign-shell.region-select-screen.has-selection .sortie-character-loadout {
+  background:
+    var(--artcraft-panel-grain, none) left top / 512px 512px repeat,
+    linear-gradient(145deg, #102832, #06131c 72%);
+}
+body .defense-runtime-screen .defense-command-dock .defense-command-actions .defense-wave-button:not(:disabled) {
+  background:
+    var(--artcraft-action-rail, none) center / 100% 100% no-repeat,
+    linear-gradient(145deg, #72233c, #320e20) !important;
+  border-color: #df93a8;
+}
+
+/* Short landscape screens scroll the title panel instead of losing its crown
+ * or settings below the viewport. Desktop and phone portrait stay unchanged. */
+@media (max-height: 600px) and (orientation: landscape) {
+  .intro-cinematic .intro-minimal-content {
+    top: max(10px, env(safe-area-inset-top));
+    bottom: auto;
+    max-height: calc(100svh - max(10px, env(safe-area-inset-top)) - max(10px, env(safe-area-inset-bottom)));
+    box-sizing: border-box;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #6f9ca6 #07131b;
+    transform: none;
+  }
+}

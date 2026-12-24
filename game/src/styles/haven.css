@@ -1,0 +1,268 @@
+/* Command deck. The portrait retains its own camera and interaction map. */
+#haven {
+  --pad: clamp(19px,3.15vw,72px);
+  --deck-glass: linear-gradient(110deg,#061528f5,#0e2337de);
+  --glass-edge: 1px solid #c0e8ff4a;
+  --deploy: clamp(312px,29vw,500px);
+  --deck-top: clamp(66px,10vh,96px);
+  --deck-bottom: max(env(safe-area-inset-bottom),4vh,18px);
+  position: fixed; inset: 0; isolation: isolate; min-height: 0; height: 100dvh;
+  overflow: hidden; color: #f6fbff; text-align: left;
+}
+#haven .deck-sky, #haven::before {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  z-index: -2; pointer-events: none; user-select: none;
+}
+#haven::before {
+  content: ""; z-index: -1;
+  background: linear-gradient(180deg,#041226ea,transparent 22%,transparent 58%,#041325c9),
+              linear-gradient(90deg,#02112345,transparent 38%,transparent 73%,#00132938);
+}
+#haven :is(.deck-top,.deck-mission,.deck-deploy,.base-lobby-navigation) button {
+  all: unset; box-sizing: border-box; position: relative; cursor: pointer; min-width: 0;
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  font-family: var(--font-ui); font-size: 15px; color: inherit;
+  transition: filter .16s, transform .18s, background-color .18s;
+}
+#haven :is(.deck-top,.deck-mission,.deck-deploy,.base-lobby-navigation) button::before,
+#haven :is(.deck-top,.deck-mission,.deck-deploy,.base-lobby-navigation) button::after { content: none; }
+#haven :is(.deck-top,.deck-mission,.deck-deploy,.base-lobby-navigation) button:focus-visible { outline: 3px solid white; outline-offset: -4px; }
+#haven :is(.deck-top,.deck-mission,.deck-deploy,.base-lobby-navigation) button:is(:hover,:focus-visible) {
+  filter: brightness(1.25); transform: translateY(-2px); z-index: 2;
+}
+#haven :is(.deck-top,.deck-mission,.deck-deploy,.base-lobby-navigation) button:active { transform: scale(.985); }
+#haven .deck-top {
+  display: flex; align-items: center; gap: 24px; justify-content: space-between;
+  position: absolute; inset: 0 0 auto; z-index: 6; min-height: var(--deck-top);
+  padding: max(12px,env(safe-area-inset-top)) var(--pad) 12px;
+  background: linear-gradient(#081829d1,#07142581); border-bottom: var(--glass-edge); backdrop-filter: blur(14px);
+}
+#haven .deck-identity { display: flex; gap: 13px; align-items: center; white-space: nowrap; }
+#haven .deck-identity svg { color: var(--sun); width: 42px; height: 42px; }
+#haven .deck-identity small { display: block; color: var(--sun); font: 700 12px/1 var(--font-brand); letter-spacing: .21em; }
+#haven .deck-identity strong { display: block; font-size: clamp(21px,1.65vw,34px); line-height: 1.3; letter-spacing: -.045em; }
+#haven .base-currency-rail, #haven .deck-tools {
+  all: unset; display: flex; align-items: stretch; gap: 8px; margin: 0;
+}
+#haven .base-currency-rail { margin-left: auto; }
+#haven .deck-top button {
+  min-height: 44px; padding: 0 15px; border: var(--glass-edge); border-radius: 4px;
+  background: #031427a6; font-weight: 700;
+}
+#haven .deck-top button svg { width: 21px; height: 21px; }
+#haven .deck-tools button { padding: 0; width: 44px; }
+#haven .base-currency-rail button svg { color: var(--ice); }
+#haven .base-currency-rail button:nth-child(2) svg { color: var(--sun); }
+#haven .base-currency-rail button:nth-child(3) svg { color: #d8b4ff; }
+#haven .base-currency-rail button small { display: block; font-size: 12px; font-weight: 550; color: #c7d9e6; letter-spacing: 0; }
+#haven .base-currency-rail button b { color: white; font: 700 21px/1 var(--font-brand); }
+#haven :is(.base-character-action,.base-currency-rail button) i {
+  position: absolute; right: 4px; top: 4px; width: 6px; height: 6px;
+  border-radius: 50%; background: #67f3bc; box-shadow: 0 0 6px #67f3bc92;
+}
+#haven .base-motion-portrait {
+  position: absolute; inset: auto auto -1% 48%; width: min(51vw, 87vh); height: 100%;
+  transform: translateX(-50%); filter: drop-shadow(0 16px 23px #0003); overflow: hidden; z-index: 2;
+}
+#haven .motion-portrait-caption {
+  display: grid; inset: auto auto var(--deck-bottom) 50%; min-width: 160px; height: auto;
+  transform: translateX(-50%); gap: 3px; place-items: center; padding: 10px 28px;
+  background: linear-gradient(90deg,transparent,#061122cd 19% 81%,transparent); color: white;
+  border: 0; clip-path: none; overflow: visible; cursor: pointer;
+}
+#haven .motion-portrait-caption small { color: #9ce7ff; font: 600 10px/1.1 var(--font-mono); letter-spacing: .12em; }
+#haven .motion-portrait-caption strong { font-size: 21px; line-height: 1.2; }
+#haven .motion-portrait-caption em { display: none; }
+#haven .deck-mission {
+  position: absolute; z-index: 4; top: calc(var(--deck-top) + 4vh); left: var(--pad);
+  width: clamp(260px,22vw,410px); display: grid; gap: 7px;
+}
+#haven .deck-mission .base-directive-action {
+  display: grid; justify-content: stretch; gap: 13px; width: 100%; padding: clamp(15px,1.4vw,26px);
+  border: var(--glass-edge); border-left: 3px solid var(--sun);
+  background: var(--deck-glass); backdrop-filter: blur(14px);
+  clip-path: polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%);
+}
+#haven .deck-mission .deck-chapter, #haven .deck-mission strong {
+  display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 650;
+  line-height: 1.4; color: var(--sun);
+}
+#haven .deck-mission .deck-chapter svg { width: 18px; height: 18px; }
+#haven .deck-chapter b { margin-left: auto; font: 600 14px/1 var(--font-mono); }
+#haven .deck-mission strong { color: #fbfcff; font-size: clamp(18px,1.45vw,28px); letter-spacing: -.045em; font-weight: 750; }
+#haven .deck-mission strong svg { margin-left: auto; color: var(--ice); }
+#haven .deck-progress { display: flex; gap: 4px; }
+#haven .deck-progress i { flex: 1; height: 4px; background: #92c6ec40; }
+#haven .deck-progress .is-complete { background: var(--sun); }
+#haven .base-record-actions { all: unset; display: grid; gap: 7px; grid-template-columns: 1fr 1fr; }
+#haven .deck-mission .base-record-actions button { background: #05182dd9; border: var(--glass-edge); min-height: 44px; font-weight: 650; font-size: 14px; }
+#haven .base-record-actions svg { color: var(--ice); width: 19px; height: 19px; }
+#haven .base-lobby-navigation {
+  all: unset; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px;
+  position: absolute; left: var(--pad); bottom: var(--deck-bottom); z-index: 5; width: min(35vw,640px);
+}
+#haven .base-lobby-navigation button {
+  height: clamp(94px,10.4vw,161px); overflow: hidden; border: var(--glass-edge); border-radius: 4px;
+  background: linear-gradient(#2d4e70,#10213b); box-shadow: 0 5px 18px #0003;
+}
+#haven .base-lobby-navigation button img { position: absolute; top: -1%; left: 50%; width: 160%; transform: translateX(-50%); pointer-events: none; }
+#haven .base-lobby-navigation button > span {
+  all: unset; position: absolute; inset: auto 0 0; display: grid; justify-items: start; white-space: nowrap;
+  gap: 3px; padding: 26% 10% 10%; line-height: 1.14; background: linear-gradient(transparent,#051426ea 54%,#04101f);
+}
+#haven .base-menu-button span small, #haven .base-menu-button span b {
+  display: inline; margin: 0; color: #a5e5fe; font-size: clamp(11px,.86vw,14px); letter-spacing: 0;
+  white-space: nowrap; line-height: 1.22; overflow: visible;
+}
+#haven .base-menu-button span b { color: #fff; font-size: clamp(15px,1.23vw,22px); }
+#haven .base-menu-button .npc-mission-alert {
+  all: unset; position: absolute; inset: 4px 4px auto auto; display: grid; place-items: center;
+  width: 19px; height: 19px; font: 800 14px/1 var(--font-ui); background: var(--sun);
+  color: var(--deep); border: 1px solid #fff9; border-radius: 50%; box-shadow: 0 2px 5px #0007;
+}
+#haven .deck-deploy button b { white-space: nowrap; }
+#haven .base-currency-rail button > svg { padding: 0; border: none; }
+#haven .echo-entry img, #haven .base-menu-button img, #haven canvas, .last-echo img { image-rendering: auto; }
+#haven .base-lobby-navigation { height: auto !important; }
+#haven .deck-deploy .base-sortie-action > svg:first-child { width: clamp(24px,2.7vw,44px) !important; height: auto !important; }
+#haven .deck-deploy .base-sortie-action > svg:last-child { width: clamp(17px,1.7vw,26px) !important; height: auto !important; }
+@media (max-width: 810px) {
+  #haven .deck-deploy .base-sortie-action > svg:last-child { display: none; }
+}
+#haven .deck-deploy {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 9px; position: absolute;
+  z-index: 5; right: var(--pad); bottom: var(--deck-bottom); width: var(--deploy);
+}
+#haven .deck-deploy button {
+  border-radius: 4px; background: var(--deck-glass); border: var(--glass-edge);
+  height: clamp(54px,7.7vh,82px); font-size: clamp(14px,1.1vw,20px); font-weight: 700;
+  overflow: hidden; letter-spacing: -.025em; box-shadow: 0 6px 20px #030e1c44;
+}
+#haven .deck-deploy button > svg { width: 1.52em; height: 1.52em; color: #96ebff; }
+#haven .deck-deploy .base-defense-action > svg { color: #ffad98; }
+#haven .deck-deploy .echo-entry, #haven .deck-deploy .base-sortie-action {
+  grid-column: 1 / -1; justify-content: flex-start; padding: 0 7%; height: clamp(86px,11.8vh,134px);
+  clip-path: polygon(0 0,100% 0,100% calc(100% - 17px),calc(100% - 17px) 100%,0 100%);
+}
+#haven .deck-deploy button span { display: grid; gap: 4px; }
+#haven .deck-deploy button small { display: flex; align-items: center; gap: 8px; font: 700 13px/1 var(--font-brand); letter-spacing: .18em; }
+#haven .deck-deploy button b { font-size: clamp(21px,1.7vw,32px); font-weight: 800; letter-spacing: -.05em; line-height: 1.3; }
+#haven .echo-entry { isolation: isolate; border-color: #95f6ff96; }
+#haven .echo-entry img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 78% 32%; z-index: -2; }
+#haven .deck-deploy .echo-entry::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg,#031428f5,#0416319e 44%,transparent 70%); z-index: -1; }
+#haven .echo-entry small { color: var(--ice); }
+#haven .echo-entry small svg { font-size: 17px; }
+#haven .echo-entry em { font: 700 12px var(--font-ui); color: #061627; background: #92eefc; padding: 3px 6px; border-radius: 2px; }
+#haven .deck-deploy .base-sortie-action {
+  height: clamp(78px,10.7vh,125px); gap: 5%; border: 0; color: #121827;
+  background: var(--artcraft-action-rail,none) right center / 100% 100%,linear-gradient(112deg,#ffdb8a,#ffb545) !important;
+}
+#haven .deck-deploy .base-sortie-action svg { color: inherit; width: 2.3em; height: 2.3em; }
+#haven .deck-deploy .base-sortie-action svg:last-child { margin-left: auto; width: 1.6em; }
+.deck-link { display: flex; gap: 9px; align-items: center; color: #97f7ff; padding: 9px 12px; font: 600 14px/1.5 var(--font-ui); background: #0e3242; }
+.deck-link svg { flex: none; font-size: 21px; }
+
+@media (max-width: 1050px), (max-height: 575px) {
+  #haven { --pad: max(14px,2.2vw,env(safe-area-inset-left)); --deck-top: 62px; --deploy: clamp(245px,33vw,310px); --deck-bottom: max(13px,env(safe-area-inset-bottom)); }
+  #haven .deck-top { gap: 10px; padding-block: 8px; }
+  #haven .deck-top button { padding: 0 9px; min-height: 40px; gap: 6px; }
+  #haven .deck-tools button { width: 40px; }
+  #haven .deck-identity { gap: 6px; }
+  #haven .deck-identity svg { width: 31px; }
+  #haven .deck-identity strong { font-size: 18px; }
+  #haven .deck-mission { width: min(32vw,270px); top: calc(var(--deck-top) + 14px); }
+  #haven .deck-mission .base-directive-action { padding: 12px; gap: 7px; }
+  #haven .deck-mission strong { font-size: 16px; }
+  #haven .deck-mission .base-record-actions button { font-size: 13px; min-height: 40px; gap: 5px; }
+  #haven .deck-deploy { gap: 6px; }
+  #haven .deck-deploy button { gap: 5px; font-size: 14px; height: 50px; }
+  #haven .deck-deploy .echo-entry, #haven .deck-deploy .base-sortie-action { height: clamp(65px, 10vh,86px); padding: 0 5%; }
+  #haven .deck-deploy button b { font-size: 18px; }
+  #haven .deck-deploy button small { font-size: 11px; }
+  #haven .echo-entry em { display: none; }
+  #haven .base-lobby-navigation { gap: 4px; width: 37vw; }
+  #haven .base-lobby-navigation button { height: 11vw; }
+}
+@media (max-width: 810px), (max-height: 560px) {
+  #haven .base-currency-rail button small, #haven .motion-portrait-caption, #haven .base-lobby-navigation button span small { display: none; }
+  #haven .deck-top button svg { width: 18px; height: 18px; }
+  #haven .base-currency-rail button b { font-size: 17px; }
+  #haven .base-currency-rail button { min-width: 65px; }
+  #haven .base-lobby-navigation button > span { justify-items: center; }
+}
+@media (orientation: portrait), (max-width: 610px) and (min-height: 495px) {
+  #haven {
+    --pad: max(12px, 3vw); --deck-bottom: max(12px,env(safe-area-inset-bottom)); --deck-top: calc(94px + env(safe-area-inset-top));
+    --npc: clamp(66px,10vh,126px); --menu: clamp(105px,15vh,165px);
+  }
+  #haven .deck-top {
+    display: grid; grid-template-columns: 1fr auto; grid-template-rows: 40px 34px;
+    padding: calc(6px + env(safe-area-inset-top)) var(--pad) 7px; gap: 6px;
+  }
+  #haven .deck-identity svg { width: 32px; height: 32px; }
+  #haven .deck-identity div { display: flex; align-items: center; gap: 10px; flex-direction: row-reverse; }
+  #haven .deck-identity small { font-size: 10px; }
+  #haven .deck-tools { grid-row: 1; grid-column: 2; }
+  #haven .deck-top .base-currency-rail { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; grid-column: 1 / -1; width: 100%; gap: 5px; }
+  #haven .base-currency-rail button { min-height: 34px; }
+  #haven .base-motion-portrait { width: min(105%,61vh); inset: calc(var(--deck-top) + 20px) auto calc(var(--npc) + var(--menu) - 4vh) 50%; height: auto; }
+  #haven .deck-mission {
+    top: calc(var(--deck-top) + 8px); left: var(--pad); right: var(--pad);
+    width: auto; display: flex; align-items: start; gap: 5px;
+  }
+  #haven .deck-mission .base-directive-action { gap: 5px; padding: 7px 12px; flex: 1; min-height: 48px; }
+  #haven .deck-mission .deck-chapter { display: none; }
+  #haven .deck-mission strong { font-size: clamp(13px,3vw,18px); }
+  #haven .deck-progress { gap: 2px; }
+  #haven .deck-progress i { height: 2px; }
+  #haven .base-record-actions { gap: 4px; }
+  #haven .deck-mission .base-record-actions button { padding: 0 9px; min-height: 48px; }
+  #haven .base-record-actions svg { display: none; }
+  #haven .base-lobby-navigation {
+    bottom: calc(var(--deck-bottom) + var(--menu) + 7px); left: var(--pad); right: var(--pad); width: auto;
+  }
+  #haven .base-lobby-navigation button { height: var(--npc); }
+  #haven .base-lobby-navigation button img { top: -6%; width: min(132%,17vh); }
+  #haven .base-lobby-navigation button > span { padding: 15px 0 6px; justify-items: center; }
+  #haven .base-lobby-navigation button span small, #haven .motion-portrait-caption { display: none; }
+  #haven .deck-deploy {
+    right: var(--pad); left: var(--pad); width: auto; height: var(--menu);
+    grid-template-columns: 1fr 1fr; grid-template-rows: 42% 1fr;
+  }
+  #haven .deck-deploy button { height: 100%; }
+  #haven .deck-deploy .echo-entry { grid-row: 2; grid-column: 1; height: 100%; }
+  #haven .deck-deploy .base-sortie-action { grid-row: 2; grid-column: 2; height: 100%; justify-content: center; }
+  #haven .deck-deploy .base-sortie-action > svg { width: 21px; }
+  #haven .deck-deploy .base-sortie-action > svg:last-child { display: none; }
+  #haven .deck-deploy button b { font-size: clamp(15px,3.4vw,23px); }
+  #haven .deck-deploy button small { font-size: 10px; }
+  #haven .portrait-reaction-speech { bottom: 15%; }
+}
+@media (max-width: 370px) {
+  #haven .deck-mission .base-record-actions button { font-size: 12px; padding: 0 5px; }
+  #haven .deck-mission .base-directive-action { padding: 6px; }
+  #haven .deck-mission strong svg { display: none; }
+  #haven .deck-identity small { display: none; }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  #haven { --deck-top: 53px; --deploy: max(214px,32vw); }
+  #haven .deck-top { padding-block: 5px; }
+  #haven .deck-identity small { display: none; }
+  #haven .deck-mission { width: max(205px,32vw); }
+  #haven .deck-mission .base-directive-action { gap: 4px; padding: 9px; }
+  #haven .deck-mission strong { font-size: 15px; }
+  #haven .deck-deploy button { height: 43px; gap: 5px; font-size: 13px; }
+  #haven .deck-deploy .base-sortie-action, #haven .deck-deploy .echo-entry { height: 58px; }
+  #haven .base-lobby-navigation button { height: min(23vh,11vw); }
+  #haven .base-motion-portrait { height: 97%; }
+  #haven .base-menu-button span b { font-size: 13px; }
+  #haven .base-lobby-navigation button img { width: 134%; }
+  #haven .base-lobby-navigation button > span { padding: 12px 0 4px; }
+}
+@media (max-width: 660px) and (max-height: 480px) {
+  #haven .deck-top { gap: 5px; }
+  #haven .base-currency-rail { gap: 2px; }
+  #haven .base-currency-rail button { padding-inline: 5px; min-width: 43px; }
+  #haven .deck-identity svg { display: none; }
+  #haven .deck-deploy button > svg { display: none; }
+}

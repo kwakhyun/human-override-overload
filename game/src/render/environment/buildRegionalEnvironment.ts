@@ -4,7 +4,7 @@ import { FLOOR_SIN } from './projection.js';
 export type TerrainSite = { id: string; kind: string; x: number; y: number; radius: number; height: number; maxHp: number };
 export type TerrainDefinition = { style: string; label: string; bossLabel: string; floor: number; steel: number;
   dark: number; trim: number; accent: number; secondary: number; sky: number; structures: readonly TerrainSite[] };
-type Batch = {
+export type Batch = {
   add: (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, h: number, rotation?: THREE.Euler) => void;
   box: (material: THREE.Material, x: number, y: number, w: number, d: number, h: number, lift?: number) => void;
   cylinder: (material: THREE.Material, x: number, y: number, r: number, h: number, lift?: number, segments?: number, top?: number) => void;
@@ -14,6 +14,7 @@ type Builder = {
   route: THREE.Group; boss: THREE.Group;
   material: (color: number, map?: THREE.Texture, emissive?: number) => THREE.MeshStandardMaterial;
   texture: (kind: 'floor' | 'metal' | 'shadow') => THREE.Texture;
+  deckMaterial: (width: number, depth: number) => THREE.MeshStandardMaterial;
   batch: (parent: THREE.Group) => Batch;
   trackMaterial: (material: THREE.Material) => void;
   register: (site: TerrainSite, group: THREE.Group, materials: THREE.Material[]) => void;
@@ -24,7 +25,7 @@ type Builder = {
 // only from registered circular footprints; floor inlays are always walkable.
 export function buildRegionalEnvironment(c: Builder, theme: TerrainDefinition) {
   const { style } = theme;
-  const floorTexture = c.texture('floor'); floorTexture.repeat.set(20, 20);
+  const floorTexture = c.texture('floor');
   const metal = c.texture('metal');
   const floor = c.material(theme.floor, floorTexture), steel = c.material(theme.steel, metal);
   floor.metalness = .06; floor.roughness = .95;
@@ -44,7 +45,7 @@ export function buildRegionalEnvironment(c: Builder, theme: TerrainDefinition) {
     // without misleading holes inside the playable rectangle.
     b.box(black, w / 2, d / 2, w + 1800, d + 1800, 10, -180);
     b.box(dark, w / 2, d / 2, w - inset * 2 + 84, d - inset * 2 + 84, 140, -152);
-    b.box(floor, w / 2, d / 2, w - inset * 2 + 20, d - inset * 2 + 20, 8, -8);
+    b.box(c.deckMaterial(w - inset * 2 + 20, d - inset * 2 + 20), w / 2, d / 2, w - inset * 2 + 20, d - inset * 2 + 20, 8, -8);
     for (const x of [inset - 32, w - inset + 32]) {
       b.box(steel, x, d / 2, 40, d - inset * 2 + 80, 32, -4);
       b.box(accent, x, d / 2, 5, d - inset * 2 + 80, 3, 28);
@@ -84,7 +85,9 @@ export function buildRegionalEnvironment(c: Builder, theme: TerrainDefinition) {
         }
       } else {
         for(const radius of [route?540:240,route?1050:380]) {
-          b.add(new THREE.TorusGeometry(radius,3,4,64),accent,w/2,d/2,2,new THREE.Euler(-Math.PI/2,0,0));
+          // The field has capture circles. Recess its decorative tracks so
+          // only the live objective edges read as luminous rings.
+          b.add(new THREE.TorusGeometry(radius,route ? 2 : 3,4,64),route ? steel : accent,w/2,d/2,2,new THREE.Euler(-Math.PI/2,0,0));
         }
         for(let i=0;i<(style==='throne'?6:3);i++) {
           const a=i*Math.PI*2/(style==='throne'?6:3);
@@ -183,15 +186,6 @@ export function buildRegionalEnvironment(c: Builder, theme: TerrainDefinition) {
       }
     }
 
-    // Flush staging seal / final-arena containment seal, clear of obstacles.
-    const cx = route ? 2048 : 1130, cy = route ? 2048 : 540, r = route ? 218 : 370;
-    b.cylinder(dark, cx, cy, r, 2, 2, style === 'gene' ? 6 : 64);
-    b.cylinder(trim, cx, cy, r - 8, 1, 4, style === 'gene' ? 6 : 64);
-    b.cylinder(floor, cx, cy, r - 13, 1, 5, style === 'gene' ? 6 : 64);
-    for (let i = 0; i < 12; i++) {
-      const a = i * Math.PI / 6;
-      b.box(i % 3 ? steel : accent, cx + Math.cos(a) * (r - 25), cy + Math.sin(a) * (r - 25), 12, 12, 1, 6.2);
-    }
     b.finish();
   }
 

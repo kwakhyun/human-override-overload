@@ -6,7 +6,7 @@ import path from 'node:path';
 
 const policy = JSON.parse(readFileSync(new URL('./public-asset-policy.json', import.meta.url), 'utf8'));
 const publicImages = new Set([...policy.allowedScreenshots, ...(policy.allowedIcons || [])]);
-const artwork = /\.(png|jpe?g|webp|gif|avif|bmp|tiff?|svg|ico|ps[db]|cmo3|moc3|blend|xcf|kra|ktx2?|dds)$/i;
+const artwork = /\.(png|jpe?g|webp|gif|avif|bmp|tiff?|svg|ico|ps[db]|cmo3|moc3|blend|xcf|kra|vectorcraft|drawcraft|vctemplate|ktx2?|dds)$/i;
 
 export function privateAssetPaths(paths) {
   return paths.filter(file => !publicImages.has(file) && (

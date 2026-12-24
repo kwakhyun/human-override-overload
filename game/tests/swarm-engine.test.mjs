@@ -76,7 +76,7 @@ test("slot combat bonuses alter the next sortie without bypassing simulation lim
     },
   });
   assert.equal(state.player.damageMultiplier, 1.13);
-  assert.equal(state.player.fireRateMultiplier, 1.18);
+  assert.equal(state.player.fireRateMultiplier, 1 / 1.18);
   assert.equal(state.player.speed, 245 * 1.13);
   assert.equal(state.player.maxHp, 500);
   assert.equal(state.player.hp, 500);
@@ -190,15 +190,16 @@ test("expedition pressure cap rises with authored wave and clear progress", () =
   assert.equal(getEnemyPressureCap(state), 220);
 });
 
-test("every region starts melee-only, then restores a distinct late reinforcement mix", () => {
+test("the tutorial opens melee-only, followed by distinct rifle escorts and late reinforcements", () => {
   const regionIds = ["wrong-engine-core", "glass-dune", "abyssal-archive"];
   const reinforcements = [];
   for (const regionId of regionIds) {
     const state = createSwarmState({ random: () => 0.5, expedition: true, regionId });
-    assert.equal(state.enemyBudget, regionId === "wrong-engine-core" ? 300 : 1000);
+    assert.equal(state.enemyBudget, { "wrong-engine-core": 300, "glass-dune": 800, "abyssal-archive": 1000 }[regionId]);
     assert.equal(state.enemies.length, 8);
     assert.equal(state.enemyProfile, REGION_ENEMY_PROFILES[regionId]);
-    assert.deepEqual(countEnemyTypes(state.enemies), { hunter: 8, suppressor: 0, brute: 0 });
+    const escorts = { "wrong-engine-core": 0, "glass-dune": 2, "abyssal-archive": 1 }[regionId];
+    assert.deepEqual(countEnemyTypes(state.enemies), { hunter: 8 - escorts, suppressor: escorts, brute: 0 });
 
     state.enemies.length = 0;
     state.spawnedEnemies = Math.floor(state.enemyBudget * 0.8);
@@ -259,6 +260,9 @@ test("late-wave siege walkers are durable giants with a dedicated heavy cannon",
   walker.y = state.player.y;
   walker.shootCooldown = 0;
   stepFor(state, createSwarmInput(), 0.1);
+  assert.equal(walker.fieldAim.kind, "siegeCannon");
+  assert.equal(state.enemyProjectiles.length, 0);
+  stepFor(state, createSwarmInput(), 0.8);
   assert.ok(state.enemyProjectiles.some((projectile) => projectile.kind === "siegeCannon" && projectile.radius === 11));
   assert.ok(drainSwarmEvents(state).some((event) => event.type === "enemyShot" && event.kind === "siegeCannon"));
 });
@@ -882,7 +886,16 @@ test("Glass Dune cold-start pressure stays survivable through the ten-second onb
   }
   assert.equal(state.status, "running");
   assert.ok(state.time >= 9.99);
-  assert.ok(state.player.hp > 0);
+  assert.ok(state.player.hp > state.player.maxHp * .75);
+  assert.equal(state.stats.kills, 6);
+  assert.deepEqual(state.enemies.filter(e=>!e.dead).map(e=>e.combatRole),["rifleman","rifleman"]);
+  // The first two marksmen stand off the initial horizontal line. Aiming
+  // at their flank should clear both without moving or casting a skill.
+  for (let i=0;i<240 && state.stats.kills<8;i++) {
+    const target=state.enemies.find(e=>!e.dead);
+    if (target) setSwarmAim(state,target.x,target.y);
+    stepSwarm(state,input,1/60);
+  }
   assert.equal(state.stats.kills, 8);
 });
 
@@ -1436,6 +1449,10 @@ test("level-up airstrike and omega laser remain automatic and separate from manu
     zeroMark: 0,
     railBurst: 0,
     deadline: 0,
+    sonarBeacon: 0,
+    rescueBuoy: 0,
+    tidalTow: 0,
+    whaleSong: 0,
   });
   assert.equal(state.empPulses.length, 0);
   assert.equal(state.stratosRuns.length, 0);
@@ -2098,7 +2115,8 @@ test("wrong-engine phase-one charge alone has a longer warning, slower rush, and
 test("multi-charge rapidly relocks and rushes several times before exposing the core", () => {
   const state = createBossState(BOSS_PATTERNS.indexOf("multiCharge"));
   state.player.invulnerability = 10;
-  stepFor(state, createSwarmInput(), 3.4);
+  // 0.92 s opening, two 0.77 s relocks and three 0.46 s rushes.
+  stepFor(state, createSwarmInput(), 4);
   const events = drainSwarmEvents(state);
   const rushes = events.filter((event) => event.type === "bossPatternFire" && event.pattern === "multiCharge");
   const relocks = events.filter((event) => event.type === "bossPatternTelegraph" && event.pattern === "multiCharge");
@@ -2431,16 +2449,17 @@ test("seeded simulations remain deterministic and finite under the live entity c
   }
   const fingerprint = run(12345);
   assert.deepEqual(fingerprint, run(12345));
+  // Third-salvo penetration changes the kill order and subsequent seeded drops.
   assert.deepEqual(fingerprint, {
-    values: [10.000000000000076, 1089.1666666666688, 360, 187.10502502502507, 2222.056756756757],
-    kills: 23,
+    values: [10.000000000000076, 1089.1666666666688, 360, 177.10282282282287, 2714.6864864864865],
+    kills: 24,
     spawned: 50,
     phase: "swarm",
-    nextEntityId: 295,
-    shots: 69,
-    hits: 66,
-    projectiles: 2,
-    enemyProjectiles: 23,
+    nextEntityId: 301,
+    shots: 74,
+    hits: 65,
+    projectiles: 8,
+    enemyProjectiles: 19,
     rewards: 1,
   });
 });

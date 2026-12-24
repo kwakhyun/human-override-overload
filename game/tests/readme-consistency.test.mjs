@@ -18,14 +18,14 @@ test("README character, campaign, and flight-operation summaries match active co
   const characters = getPlayableCharacters();
   const regions = getCampaignRegions();
   const plans = getFlightPlans();
-  assert.equal(characters.length, 4);
+  assert.equal(characters.length, 5);
   assert.equal(regions.length, 9);
   for (const character of characters) {
     assert.match(rootReadme, new RegExp(`\\*\\*${character.name}:\\*\\*`));
     assert.match(gameReadme, new RegExp(character.name));
   }
   for (const plan of plans) assert.match(rootReadme + gameReadme, new RegExp(plan.koreanName));
-  assert.match(gameReadme, /4명/);
+  assert.match(gameReadme, /5명/);
   assert.match(gameReadme, /8곳/);
   assert.doesNotMatch(gameReadme, /3명|vesper-portrait-v2|전송 게이트 다섯 곳|SERA는 허벅지/);
 });

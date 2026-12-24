@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import {
   getGameAssetsForRegion,
+  PLAYABLE_CHARACTER_IDS,
   resolveAssetProfile,
   resolveMainWeaponId,
   resolveRegionId,
@@ -23,7 +24,7 @@ export class BootScene extends Phaser.Scene {
     regionId?: string,
     assetProfile: AssetProfile = "full",
     mainWeaponId: MainWeaponId = "pulse-rifle",
-    availableCharacterIds: readonly PlayableCharacterId[] = ["aegis", "mika", "vesper", "nox"],
+    availableCharacterIds: readonly PlayableCharacterId[] = PLAYABLE_CHARACTER_IDS,
     onLoadProgress?: (progress: number) => void,
   ) {
     super({ key: "OverloadBoot" });

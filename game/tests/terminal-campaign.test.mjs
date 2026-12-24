@@ -88,6 +88,7 @@ test('keys are carried one at a time; visiting vaults without returning cannot u
 
 test('objective completion transitions to the boss without a fabricated kill count',()=>{
   const s=createSwarmState({regionId:'sovereign-throne',expedition:true,duration:600});
+  Object.assign(s.expedition.midBoss,{spawned:true,defeated:true});
   s.expedition.mission.complete=true;
   for(let i=0;i<800&&!s.expedition.awaitingBossEntry;i++)stepSwarm(s,createSwarmInput(),1/60);
   assert.ok(s.expedition.awaitingBossEntry);assert.equal(s.killedEnemies,0);

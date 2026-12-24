@@ -4,9 +4,14 @@ import { SECTOR_ONE_STRUCTURES } from '../../game/content/sectorOneStructures.js
 import { getRegionalTerrain } from '../../game/content/regionalTerrain.js';
 import { buildRegionalEnvironment, type TerrainSite, type TerrainDefinition } from './buildRegionalEnvironment';
 import { FLOOR_SIN, FLOOR_COS } from './projection.js';
+import { ARTCRAFT_ENVIRONMENT_PATHS } from '../../game/assets/manifest';
+import { ArtCraftTextureLibrary } from './ArtCraftTextureLibrary';
+import { makeLaunchPlate } from './DeckSurface';
+import { DeckLighting, type LightingFrame } from './DeckLighting';
+import { OrbitalObjectives, type OrbitalMission } from './OrbitalObjectives';
 
 type Structure = TerrainSite;
-type Frame = { boss: boolean; time: number; quality: string; player: any; enemies: any[]; terrain: { sites: any[] } };
+type Frame = LightingFrame & { boss: boolean; enemies: any[]; terrain: { sites: any[] }; mission?: OrbitalMission };
 type Camera2D = { width: number; height: number; zoom: number; getWorldPoint: (x: number, y: number) => { x: number; y: number } };
 
 // An imperative presentation adapter: the Phaser clock and camera are the only
@@ -18,6 +23,12 @@ export class RegionalEnvironment {
   private readonly route = new THREE.Group();
   private readonly boss = new THREE.Group();
   private readonly textures = new Set<THREE.Texture>();
+  private readonly textureCache = new Map<string, THREE.Texture>();
+  private readonly artTextures = new ArtCraftTextureLibrary();
+  private readonly deckLighting: DeckLighting;
+  private readonly objectives?: OrbitalObjectives;
+  private readonly debrisPose = new THREE.Object3D();
+  private readonly surfaceDetails: THREE.Group[] = [];
   private readonly materials = new Set<THREE.Material>();
   private readonly rotors: { object: THREE.Object3D; speed: number }[] = [];
   private readonly occluders: { site: Structure; group: THREE.Group; debris: THREE.InstancedMesh;
@@ -62,29 +73,55 @@ export class RegionalEnvironment {
     this.renderer.domElement.addEventListener('webglcontextrestored', this.onRestored);
     this.scene.add(this.route, this.boss);
     const desert = this.theme.style === 'glass';
-    this.scene.add(new THREE.HemisphereLight(desert ? 0xffefce : 0xb3dfeb, 0x1e2026, 2.2));
-    const key = new THREE.DirectionalLight(desert ? 0xffe2ad : 0xc0edff, 3.4); key.position.set(-1800, 2800, -1300); this.scene.add(key);
-    const rim = new THREE.DirectionalLight(0xffb06a, 1.6); rim.position.set(1900, 600, 1400); this.scene.add(rim);
+    const halo = new THREE.Color(this.theme.accent).lerp(new THREE.Color(0xd3edff), .53);
+    this.scene.add(new THREE.HemisphereLight(desert ? 0xffefce : halo, this.theme.sky, 1.65));
+    const key = new THREE.DirectionalLight(desert ? 0xffe2ad : 0xc0edff, 3.8);
+    key.position.set(-2300, 2250, -1100); this.scene.add(key);
+    const rim = new THREE.DirectionalLight(this.theme.secondary, 2.7);
+    rim.position.set(1750, 490, 1660); this.scene.add(rim);
     try {
+      this.deckLighting = new DeckLighting(this.theme);
+      this.scene.add(this.deckLighting.mesh);
+      this.textures.add(this.deckLighting.texture);
+      this.materials.add(this.deckLighting.material);
       if (this.theme.style === 'transit') this.build();
       else buildRegionalEnvironment({ route: this.route, boss: this.boss,
-        material: this.material.bind(this), texture: this.texture.bind(this), batch: this.batch.bind(this),
+        material: this.material.bind(this), texture: this.texture.bind(this), deckMaterial: this.deckMaterial.bind(this), batch: this.batch.bind(this),
         trackMaterial: material => this.materials.add(material),
         register: this.registerStructure.bind(this), rotor: (object, speed) => this.rotors.push({ object, speed }),
       }, this.theme);
+      this.buildSurfaceDetails();
+      this.buildLandingPads();
+      if (['ark', 'eclipse', 'throne'].includes(this.theme.style)) {
+        this.objectives = new OrbitalObjectives({ batch: this.batch.bind(this),
+          material: this.material.bind(this), metal: this.texture('metal') }, this.theme.style);
+        this.route.add(this.objectives.group);
+      }
     } catch (error) { this.dispose(); throw error; }
   }
 
   get available() { return !this.disposed && !this.contextLost; }
-  private onLost = (event: Event) => { event.preventDefault(); this.contextLost = true; this.renderer.domElement.style.display = 'none'; };
+  get modelsAvailable() { return this.available && Boolean(this.objectives); }
+  private onLost = (event: Event) => {
+    event.preventDefault();
+    if (this.contextLost || this.disposed) return;
+    this.contextLost = true;
+    this.renderer.domElement.style.display = 'none';
+    // Remove Three's per-resource dispose listeners while the old context
+    // is still lost. Otherwise they try to delete old buffers and VAOs in
+    // the restored context. Geometry attributes and texture data survive.
+    this.releaseGpuResources();
+  };
   private onRestored = () => { this.contextLost = false; };
 
   private material(color: number, map?: THREE.Texture, emissive = 0) {
-    const m = new THREE.MeshStandardMaterial({ color, map, roughness: .76, metalness: .48, emissive, emissiveIntensity: emissive ? 2.2 : 0 });
+    const m = new THREE.MeshStandardMaterial({ color, map: map ?? null, roughness: .76, metalness: .48, emissive, emissiveIntensity: emissive ? 2.2 : 0 });
+    if (map?.userData.artcraftSurface) { m.bumpMap = map; m.bumpScale = map.userData.artcraftSurface === 'floor' ? 1.8 : .6; }
     this.materials.add(m); return m;
   }
 
   private texture(kind: 'floor' | 'metal' | 'shadow') {
+    const cached = this.textureCache.get(kind); if (cached) return cached;
     const canvas = document.createElement('canvas'); canvas.width = canvas.height = kind === 'floor' ? 512 : 128;
     const c = canvas.getContext('2d')!; const s = canvas.width;
     if (kind === 'shadow') {
@@ -140,7 +177,68 @@ export class RegionalEnvironment {
     const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
-    this.textures.add(texture); return texture;
+    this.textures.add(texture); this.textureCache.set(kind, texture);
+    if (kind !== 'shadow') {
+      texture.userData.artcraftSurface = kind;
+      const paths = ARTCRAFT_ENVIRONMENT_PATHS.floorByStyle as Readonly<Record<string, string>>;
+      this.artTextures.bind(texture, kind === 'metal' ? ARTCRAFT_ENVIRONMENT_PATHS.metal : paths[this.theme.style]);
+    }
+    return texture;
+  }
+
+  private deckMaterial(width: number, depth: number) {
+    // Preserve one physical panel scale in routes and smaller independent boss arenas.
+    const map = this.texture('floor').clone(); map.repeat.set(width / 640, depth / 640);
+    this.textures.add(map);
+    const paths = ARTCRAFT_ENVIRONMENT_PATHS.floorByStyle as Readonly<Record<string, string>>;
+    this.artTextures.bind(map, paths[this.theme.style]);
+    const material = this.material(this.theme.floor, map);
+    material.metalness = this.theme.style === 'glass' ? .03 : .22;
+    material.roughness = this.theme.style === 'glass' ? .97 : .82;
+    return material;
+  }
+
+  private buildSurfaceDetails() {
+    // Flush service panels add a second architectural scale without new obstacles.
+    // Their narrow illuminated seams are environmental trim, never danger telegraphs.
+    const bed = this.material(this.theme.dark, this.texture('metal'));
+    bed.roughness = .88;
+    const edge = this.material(this.theme.trim, this.texture('metal'));
+    const light = this.material(this.theme.accent, undefined, this.theme.accent);
+    light.emissiveIntensity = .24;
+    for (const [parent, w, d] of [[this.route, 4096, 4096], [this.boss, 1920, 1080]] as const) {
+      const group = new THREE.Group(); parent.add(group); this.surfaceDetails.push(group);
+      const b = this.batch(group), route = parent === this.route;
+      const inset = route ? 144 : 54, span = route ? 248 : 152;
+      for (const x of [inset + span * .72, w - inset - span * .72]) {
+        for (let y = inset + 230; y < d - inset - 70; y += route ? 570 : 340) {
+          b.box(bed, x, y, span, 148, .55, .18);
+          b.box(edge, x, y - 73, span - 12, 2.5, .5, .83);
+          b.box(edge, x - span * .5 + 3, y, 2.5, 146, .5, .83);
+          b.box(light, x + span * .5 - 4, y, 3, 68, .5, 1.4);
+          for (let i = -2; i <= 2; i++) b.box(edge, x + i * (span / 6), y, 3, 100, .6, 1.5);
+        }
+      }
+      b.finish();
+    }
+  }
+
+  private buildLandingPads() {
+    const plate = makeLaunchPlate(this.theme);
+    this.textures.add(plate);
+    const facing = new THREE.MeshBasicMaterial({ map: plate, toneMapped: false });
+    this.materials.add(facing);
+    const transit = this.theme.style === 'transit';
+    for (const parent of [this.route, this.boss]) {
+      const route = parent === this.route;
+      const radius = transit ? (route ? 248 : 400) : (route ? 218 : 370);
+      const x = route ? 2048 : transit ? 1150 : 1130;
+      const y = route ? 2048 : 540;
+      const b = this.batch(parent);
+      b.add(new THREE.CircleGeometry(radius, 96).rotateX(-Math.PI / 2),
+        facing, x, y, 8.2);
+      b.finish();
+    }
   }
 
   private batch(parent: THREE.Group) {
@@ -166,19 +264,17 @@ export class RegionalEnvironment {
   }
 
   private build() {
-    const floorTexture = this.texture('floor'); floorTexture.repeat.set(24, 24);
     const metalTexture = this.texture('metal');
     const steel = this.material(0x566871, metalTexture), dark = this.material(0x192b34), trim = this.material(0x839598);
     const rust = this.material(0x644735, metalTexture), amber = this.material(0xa57728), black = this.material(0x111d24);
     const cyan = this.material(0x4bd1dc, undefined, 0x0b7d93), orange = this.material(0xdb8643, undefined, 0x793414);
-    const floor = this.material(0x6b7d88, floorTexture);
     const shadowMaterial = new THREE.MeshBasicMaterial({ map: this.texture('shadow'), transparent: true, depthWrite: false, opacity: .65 });
     this.materials.add(shadowMaterial);
     const shadow = (batch: ReturnType<RegionalEnvironment['batch']>, x: number, y: number, r: number) =>
       batch.add(new THREE.PlaneGeometry(r * 2.8, r * 2.4), shadowMaterial, x + 18, y + 20, .7, new THREE.Euler(-Math.PI / 2, 0, 0));
     for (const [parent, w, d] of [[this.route, 4096, 4096], [this.boss, 1920, 1080]] as const) {
       const b = this.batch(parent);
-      b.box(floor, w / 2, d / 2, w + 600, d + 600, 48, -48);
+      b.box(this.deckMaterial(w + 600, d + 600), w / 2, d / 2, w + 600, d + 600, 48, -48);
       // Armored boundary and service trench. All raised rim geometry is beyond
       // the simulation's existing walkable inset; grates in the yard are flush.
       const inset = parent === this.route ? 144 : 54;
@@ -201,12 +297,16 @@ export class RegionalEnvironment {
         b.box(black, x, d / 2, 36, d - inset * 2, 1, .2);
         b.box(trim, x - 10, d / 2, 5, d - inset * 2, 2, .3);
         b.box(rust, x + 10, d / 2, 5, d - inset * 2, 2, .3);
-        for (let y = inset + 40; y < d - inset; y += 70) b.box(dark, x, y, 48, 9, 2, .4);
+        for (let y = inset + 40; y < d - inset; y += 70) {
+          b.box(dark, x, y, 48, 9, 2, .4);
+          b.box(steel, x, y + 2, 38, 2, 1, 2.5);
+          b.box(cyan, x, y + 16, 3, 15, 1, 1.4);
+        }
       }
       for (const y of parent === this.route ? [570, 1460, 2700, 3500] : [210, 880]) {
-        b.box(black, w / 2, y, w - inset * 2 - 120, 48, 6, -6);
-        b.box(cyan, w / 2, y, w - inset * 2 - 120, 6, 1, -2);
-        for (let x = inset + 60; x < w - inset - 60; x += 28) b.box(steel, x, y, 8, 48, 2, .2);
+        b.box(black, w / 2, y, w - inset * 2 - 120, 48, 1, .15);
+        b.box(cyan, w / 2, y, w - inset * 2 - 120, 6, .4, 1.2);
+        for (let x = inset + 60; x < w - inset - 60; x += 28) b.box(steel, x, y, 8, 48, 2, 1.7);
       }
       // Painted safety lines and broad mesh service hatches are walkable.
       for (const x of [w / 2 - 285, w / 2 + 285]) for (let y = inset + 120; y < d - inset; y += 180) {
@@ -217,25 +317,6 @@ export class RegionalEnvironment {
         b.box(trim, x - 75, y, 4, 184, 2, 1); b.box(trim, x + 75, y, 4, 184, 2, 1);
         for (let gy = -80; gy <= 80; gy += 16) b.box(steel, x, y + gy, 144, 4, 2, 1);
         for (let gx = -60; gx <= 60; gx += 20) b.box(steel, x + gx, y, 3, 176, 1, 3);
-      }
-      if (parent === this.route) {
-        b.cylinder(dark, 2048, 2048, 248, 6, -5, 64);
-        b.cylinder(steel, 2048, 2048, 222, 2, 1, 64);
-        b.cylinder(dark, 2048, 2048, 208, 2, 2, 64);
-        for (let i = 0; i < 12; i++) {
-          const a = i * Math.PI / 6;
-          b.box(i % 3 ? amber : cyan, 2048 + Math.cos(a) * 232, 2048 + Math.sin(a) * 232, 15, 15, 3, 3);
-        }
-      } else {
-        // The boss arena stays unobstructed for every existing radial pattern.
-        b.cylinder(dark, 1150, 540, 400, 5, -4, 64);
-        b.cylinder(trim, 1150, 540, 372, 2, 1, 64);
-        b.cylinder(dark, 1150, 540, 365, 2, 2, 64);
-        b.cylinder(black, 1150, 540, 240, 2, 3, 64);
-        for (let i = 0; i < 24; i++) {
-          const a = i / 24 * Math.PI * 2;
-          b.box(i % 3 ? amber : orange, 1150 + Math.cos(a) * 385, 540 + Math.sin(a) * 385, 12, 12, 3, 3);
-        }
       }
       b.finish();
     }
@@ -298,6 +379,16 @@ export class RegionalEnvironment {
   }
 
   private registerStructure(site: Structure, group: THREE.Group, materials: THREE.Material[]) {
+    // A projected soft shadow falls away from the directional light. Parent
+    // it to the same site so collapse/restart never leaves an orphan shadow.
+    const shade = new THREE.MeshBasicMaterial({ map: this.texture('shadow'), transparent: true,
+      depthWrite: false, opacity: .84, color: 0x0c1220 });
+    this.materials.add(shade);
+    const reach = site.radius * 2.1 + site.height * 1.18;
+    const cast = new THREE.Mesh(new THREE.PlaneGeometry(reach, site.radius * 2.9), shade);
+    cast.position.set(site.x + site.height * .45, 9, (site.y + site.height * .23) / FLOOR_SIN);
+    cast.rotation.set(-Math.PI / 2, 0, -.5);
+    group.add(cast);
     const material = this.material(this.theme.steel);
     const debris = new THREE.InstancedMesh(new THREE.OctahedronGeometry(12, 0), material, 8);
     debris.position.set(site.x, 0, site.y / FLOOR_SIN);
@@ -306,7 +397,7 @@ export class RegionalEnvironment {
   }
 
   private updateStructures(frame: Frame) {
-    const pose = new THREE.Object3D();
+    const pose = this.debrisPose;
     for (const record of this.occluders) {
       const state = frame.terrain?.sites.find(site => site.id === record.site.id);
       const age = state?.destroyedAt == null ? -1 : Math.max(0, frame.time - state.destroyedAt);
@@ -316,7 +407,7 @@ export class RegionalEnvironment {
         record.group.scale.y = Math.max(.04, 1 - age / .28);
         record.debris.visible = true;
         if (!record.settled) {
-          const t = Math.min(1.4, age);
+          const t = frame.reducedMotion ? 1.4 : Math.min(1.4, age);
           for (let i = 0; i < 8; i++) {
             const a = i * Math.PI / 4 + (record.site.x % 31) * .1;
             const reach = record.site.radius * (.38 + (i % 3) * .2) + t * 35;
@@ -327,7 +418,7 @@ export class RegionalEnvironment {
             pose.updateMatrix(); record.debris.setMatrixAt(i, pose.matrix);
           }
           record.debris.instanceMatrix.needsUpdate = true;
-          record.settled = age >= 1.4;
+          record.settled = t >= 1.4;
         }
         continue;
       }
@@ -375,7 +466,10 @@ export class RegionalEnvironment {
     this.camera.position.set(center.x, 9000 * FLOOR_SIN, center.y / FLOOR_SIN + 9000 * FLOOR_COS);
     this.camera.lookAt(center.x, 0, center.y / FLOOR_SIN); this.camera.updateProjectionMatrix();
     this.route.visible = !frame.boss; this.boss.visible = frame.boss;
-    for (const rotor of this.rotors) rotor.object.rotation.y = frame.time * rotor.speed;
+    for (const detail of this.surfaceDetails) detail.visible = frame.quality !== 'performance';
+    if (!frame.reducedMotion) for (const rotor of this.rotors) rotor.object.rotation.y = frame.time * rotor.speed;
+    this.deckLighting.update(frame, width, height);
+    this.objectives?.update(frame.mission, frame.time, Boolean(frame.reducedMotion), frame.player);
     this.updateStructures(frame);
     this.renderer.domElement.style.display = 'block';
     this.renderer.render(this.scene, this.camera);
@@ -387,18 +481,23 @@ export class RegionalEnvironment {
       calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles,
       geometries: this.renderer.info.memory.geometries, textures: this.renderer.info.memory.textures,
       width: this.width, height: this.height, structures: this.theme.structures.length, destroyedStructures: this.occluders.filter(record => record.destroyed).length,
-      fadedStructures: this.occluders.filter(record => record.opacity < .5).length };
+      fadedStructures: this.occluders.filter(record => record.opacity < .5).length, artcraft: this.artTextures.snapshot() };
   }
 
-  dispose() {
-    if (this.disposed) return; this.disposed = true;
-    this.renderer.domElement.removeEventListener('webglcontextlost', this.onLost);
-    this.renderer.domElement.removeEventListener('webglcontextrestored', this.onRestored);
+  private releaseGpuResources() {
     this.scene.traverse(object => {
       if (object instanceof THREE.Mesh) object.geometry.dispose();
       if (object instanceof THREE.InstancedMesh) object.dispose();
     });
     this.materials.forEach(material => material.dispose()); this.textures.forEach(texture => texture.dispose());
+  }
+
+  dispose() {
+    if (this.disposed) return; this.disposed = true;
+    this.artTextures.dispose(); this.textureCache.clear();
+    this.renderer.domElement.removeEventListener('webglcontextlost', this.onLost);
+    this.renderer.domElement.removeEventListener('webglcontextrestored', this.onRestored);
+    if (!this.contextLost) this.releaseGpuResources();
     this.renderer.dispose(); this.renderer.forceContextLoss(); this.renderer.domElement.remove();
     this.referenceCanvas.style.position = this.oldPosition; this.referenceCanvas.style.zIndex = this.oldZIndex;
     this.parent.style.position = this.oldParentPosition;

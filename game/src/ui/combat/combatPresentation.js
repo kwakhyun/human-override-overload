@@ -24,6 +24,7 @@ export function mixedRegionName(region) {
 
 const SPEAKER_NAME_KO = Object.freeze({
   NOX: "녹스",
+  YUNA: "유나",
   AEGIS: "이지스",
   MIKA: "미카",
   VESPER: "베스퍼",
@@ -104,6 +105,13 @@ export function localizeObjective(name, hud) {
 }
 
 const EVENT_SOUNDS = Object.freeze({
+  skillCombo: "skillCombo",
+  relayBurst: "relayBurst",
+  yunaPulse: "yunaPulse",
+  tidalEcho: "tidalEcho",
+  perfectDodge: "perfectDodge",
+  resonanceReady: "resonanceReady",
+  resonanceBurst: "resonanceBurst",
   swarmStart: "enemyAlert",
   shot: "shoot",
   swordAttack: "rail",
@@ -117,20 +125,34 @@ const EVENT_SOUNDS = Object.freeze({
   routeClearPanic: "bossBreak",
   bossAutoTransition: "boss",
   bossIntro: "boss",
+  midBossEncounter: "boss",
+  midBossTelegraph: "bossTelegraph",
+  midBossAttack: "rail",
+  midBossBroken: "core",
+  midBossDefeated: "bossBreak",
+  fieldVolley: "alert",
+  fieldReversal: "core",
+  objectiveCheckpoint: "collect",
   bossPatternTelegraph: "bossTelegraph",
   bossPatternFire: "rail",
   bossStage: "bossBreak",
   bossStagePulse: "alert",
-  bossRageBurst: "bossTelegraph",
+  bossRageWarning: "bossTelegraph",
+  bossRageBurst: "enemyShot",
+  bossRageCounter: "core",
+  helioOpening: "core",
+  helioEvade: "counter",
   bossWeakness: "core",
   bossGroggy: "core",
   bossChargeHit: "patternFail",
   bossParryWindow: "bossTelegraph",
   bossParrySuccess: "core",
+  bossParryEscape: "dash",
   bossParryFailed: "patternFail",
   bossSiren: "alert",
   bossBombSequenceArmed: "bossTelegraph",
   bossBombDefused: "collect",
+  bossBombRetaliation: "alert",
   bossBombSequenceCleared: "core",
   bossBombSequenceFailed: "explosion",
   bossContact: "patternFail",
@@ -213,8 +235,8 @@ export const EVENT_BANNERS = Object.freeze({
   playerStunned: ["구동계 교란", "기동 및 위상 대시가 일시 차단되었습니다."],
   bossSiren: ["⚠ 전역 폭발 경보", "시한폭탄을 화면의 숫자 순서대로 신속히 해제하십시오."],
   bossBombSequenceArmed: ["시한폭탄 활성화", "1번부터 순서대로 해제하세요. 오입력 시 연쇄 폭발합니다."],
-  bossBombSequenceCleared: ["폭탄 해제 완료", "보스 연산 회로가 셧다운되었습니다. 총공격을 개시하세요."],
-  bossBombSequenceFailed: ["폭탄 해제 실패", "폭발 충격으로 인해 기체 프레임이 손상되었습니다."],
+  bossBombSequenceCleared: ["폭탄 해제 완료", "코어가 열렸습니다. 지금 집중 공격하세요."],
+  bossBombSequenceFailed: ["폭탄 해제 실패", "보스가 장갑을 강화했습니다. 다음 공격을 피하세요."],
 });
 
 export const ULTIMATE_WARNING_BANNERS = Object.freeze({
@@ -224,14 +246,14 @@ export const ULTIMATE_WARNING_BANNERS = Object.freeze({
 
 export const SIGNATURE_PATTERN_BANNERS = Object.freeze({
   ...TERMINAL_PATTERN_LABELS,
-  prismLattice: ["⚠ 프리즘 격자", "교차 광선이 고정됩니다. 두 경고선 밖으로 이탈하세요."],
-  solarFlare: ["⚠ 태양 폭발", "표식 순서대로 집광 폭발이 연쇄 점화됩니다."],
+  prismLattice: ["⚠ 프리즘 격자", "광선이 만나는 중심을 피해 선 사이로 이동하세요."],
+  solarFlare: ["⚠ 태양 폭발", "숫자 순서대로 터집니다. 먼저 터진 자리로 이동하세요."],
   refractionSweep: ["⚠ 굴절 스윕", "평행 광선 세 줄이 전장을 절단합니다. 틈 사이로 이동하세요."],
-  mirrorShards: ["⚠ 거울 파편", "다중 반사 표식이 짧은 간격으로 연쇄 폭발합니다."],
-  memorySpiral: ["⚠ 기억 나선", "회전하는 광선을 따라 안전 구역도 움직입니다."],
-  depthCollapse: ["⚠ 심해 붕괴", "외곽 압력 고리가 코어 방향으로 연속 수축합니다."],
-  archiveEcho: ["⚠ 기록 잔향", "방금 지나온 이동 경로가 지연 폭발로 되살아납니다."],
-  undertow: ["⚠ 심해 저류", "압력장이 이지스를 코어로 끌어당깁니다. 바깥쪽으로 저항하세요."],
+  mirrorShards: ["⚠ 거울 파편", "숫자 순서대로 폭발합니다. 표식 밖으로 이동하세요."],
+  memorySpiral: ["⚠ 기억 나선", "광선 사이에서 화살표 방향으로 함께 이동하세요."],
+  depthCollapse: ["⚠ 심해 붕괴", "고리가 좁아집니다. 초록색 틈으로 이동하세요."],
+  archiveEcho: ["⚠ 기록 잔향", "지나온 길이 역순으로 폭발합니다. 옆으로 피하세요."],
+  undertow: ["⚠ 심해 저류", "초록색 틈으로 들어가면 코어에 끌려가지 않습니다."],
 });
 
 export const SCENARIO_SCRIPT = Object.freeze({
@@ -316,6 +338,7 @@ export const SCENARIO_SCRIPT = Object.freeze({
 });
 
 const NARRATIVE_STANDALONE_PORTRAITS = Object.freeze({
+  YUNA: Object.freeze({ assetKey: "yunaPortrait", variant: "yuna", alt: "유나 해저 구조대 일러스트" }),
   NOX: Object.freeze({ assetKey: "noxPortrait", variant: "nox", alt: "녹스 전술 일러스트" }),
   AEGIS: Object.freeze({ assetKey: "portrait", variant: "hero", alt: "이지스 상반신 일러스트" }),
   MIKA: Object.freeze({ assetKey: "mikaPortrait", variant: "mika", alt: "미카 상반신 일러스트" }),
@@ -382,14 +405,30 @@ export function resolveNarrativePortrait(speaker, assets, activeRegion, bossStag
 }
 
 export function resolveEventSound(event) {
+  // A linked switch has its own relayBurst event, including the transfer cue.
+  if (event?.type === "characterTagged") return event.linked ? undefined : "tagSwitch";
   const direct = EVENT_SOUNDS[event?.type];
   const kind = String(event?.kind || event?.weapon || event?.skill || event?.effect || "");
+  if (event?.type === "missionSignal") {
+    if (event.kind === "syncWarning") return "bossTelegraph";
+    if (event.kind === "syncCounter" || event.kind === "intercept" || event.kind === "isolation") return "counter";
+    return "core";
+  }
+  if (event?.perfect && (event.type === "bossParrySuccess" || event.type === "bossRageCounter")) return "counter";
+  if (event?.type === "bossWeakness" && event.reason === "wallImpact") return undefined;
   if (event?.type === "bossPatternFire") {
-    if (event.pattern === "solarFlare" || event.pattern === "mirrorShards") return "explosion";
+    if (event.pattern === "wakeMines" || event.pattern === "verdictGrid") return "explosion";
+    if (event.pattern === "memoryReplay" || event.pattern === "eclipseShelter") return "arc";
+    if (event.pattern === "gravityWake" || event.pattern === "throneCollapse") return "emp";
+    if (event.pattern === "charge" || event.pattern === "multiCharge") return "bossBreak";
+    if (event.pattern === "radial") return "enemyShot";
+    if (event.pattern === "bombs" || event.pattern === "solarFlare" || event.pattern === "mirrorShards") return "explosion";
     if (event.pattern === "memorySpiral" || event.pattern === "archiveEcho") return "arc";
-    if (event.pattern === "depthCollapse" || event.pattern === "undertow") return "emp";
+    if (event.pattern === "rings" || event.pattern === "depthCollapse" || event.pattern === "undertow") return "emp";
     if (event.pattern === "prismLattice" || event.pattern === "refractionSweep") return "rail";
   }
+  if (event?.type === "yunaManualAbility") return event.ability;
+  if (event?.type === "shot" && kind === "sonarHarpoon") return "sonarHarpoon";
   if (event?.type === "shot" && WEAPON_EVENT_SOUNDS[kind]) return WEAPON_EVENT_SOUNDS[kind];
   if (IMPACT_EVENT_TYPES.has(event?.type)) {
     if (kind === "chain") return "arc";

@@ -8,6 +8,18 @@ const NORMAL_ACTIVE_VOICE_LIMIT = 16;
 const MAX_ACTIVE_VOICE_LIMIT = 24;
 
 const EVENT_COOLDOWNS_MS = {
+  tagSwitch: 220,
+  skillCombo: 260,
+  relayBurst: 460,
+  sonarHarpoon: 85,
+  tidalEcho: 145,
+  sonarBeacon: 400,
+  rescueBuoy: 400,
+  tidalTow: 400,
+  whaleSong: 1500,
+  perfectDodge: 240,
+  resonanceReady: 650,
+  resonanceBurst: 500,
   shoot: 48,
   towerShot: 68,
   enemyShot: 78,
@@ -46,6 +58,19 @@ const EVENT_COOLDOWNS_MS = {
 };
 
 const EVENT_VOICE_COSTS = {
+  tagSwitch: 2,
+  skillCombo: 3,
+  relayBurst: 4,
+  sonarHarpoon: 2,
+  tidalEcho: 2,
+  sonarBeacon: 3,
+  rescueBuoy: 3,
+  tidalTow: 3,
+  whaleSong: 5,
+  yunaPulse: 2,
+  perfectDodge: 2,
+  resonanceReady: 3,
+  resonanceBurst: 5,
   start: 2,
   dash: 2,
   decoy: 2,
@@ -101,6 +126,9 @@ const EVENT_VOICE_COSTS = {
 };
 
 const PRIORITY_EVENTS = new Set([
+  "tagSwitch", "skillCombo", "relayBurst",
+  "perfectDodge", "resonanceReady", "resonanceBurst",
+  "sonarBeacon", "rescueBuoy", "tidalTow", "whaleSong",
   "start",
   "counter",
   "boss",
@@ -310,6 +338,69 @@ export function createSfxEngine() {
       case "start":
         tone({ frequency: 150, endFrequency: 320, duration: 0.3, volume: 0.045, wet: 0.3 });
         tone({ frequency: 360, endFrequency: 880, duration: 0.2, delay: 0.14, volume: 0.03, wet: 0.25 });
+        break;
+      case "tagSwitch":
+      case "relayBurst":
+        // Keep the same two-part transfer cue on every switch. Only a
+        // successful skill handoff resolves the chord with an octave.
+        noise({ duration: .14, volume: .054, filterFrequency: 1840, q: 1.15, wet: .17 });
+        tone({ frequency: 196, endFrequency: 587.33, duration: .16, type: "triangle", volume: .052, wet: .23 });
+        if (name === "relayBurst") {
+          tone({ frequency: 293.66, endFrequency: 73.42, duration: .33, delay: .07, volume: .078, wet: .28 });
+          tone({ frequency: 1174.66, duration: .44, delay: .105, attack: .013, volume: .041, wet: .46 });
+        }
+        break;
+      case "skillCombo":
+        [493.88, 739.99, 987.77].forEach((frequency, i) => {
+          tone({ frequency, type: i === 0 ? "triangle" : "sine", delay: .047 * i, duration: .24 + .055 * i,
+            volume: .045 - i * .006, wet: .34 });
+        });
+        break;
+      case "sonarHarpoon":
+        noise({ duration: .072, volume: .038, filterFrequency: 2780, q: 1.7 });
+        tone({ frequency: 890, endFrequency: 146, duration: .16, type: "triangle", volume: .049, wet: .21 });
+        break;
+      case "tidalEcho":
+        tone({ frequency: 392, endFrequency: 98, duration: .28, volume: .045, wet: .33 });
+        tone({ frequency: 784, endFrequency: 784, duration: .32, delay: .055, volume: .016, wet: .52 });
+        break;
+      case "sonarBeacon":
+        [0, .14, .32].forEach((delay, i) =>
+          tone({ frequency: 1174.66, duration: .32, delay, volume: .043 * .68 ** i, wet: .55 }));
+        break;
+      case "rescueBuoy":
+        [392, 493.88, 587.33].forEach((frequency, i) =>
+          tone({ frequency, type: "triangle", delay: .08 * i, duration: .54, volume: .046, wet: .33 }));
+        break;
+      case "tidalTow":
+        noise({ duration: .48, attack: .37, volume: .069, filterFrequency: 1150, q: 1.1, wet: .34 });
+        tone({ frequency: 165, endFrequency: 660, attack: .19, duration: .43, volume: .038, wet: .34 });
+        tone({ frequency: 136, endFrequency: 48, duration: .38, delay: .42, volume: .082, wet: .4 });
+        break;
+      case "whaleSong":
+        // A low call underneath three answers, timed to the expanding waves.
+        tone({ frequency: 98, endFrequency: 196, duration: 1.85, attack: .35, volume: .058, wet: .6 });
+        noise({ duration: 1.2, attack: .32, volume: .045, filterFrequency: 420, q: 1.4, wet: .55 });
+        [392, 587.33, 784].forEach((frequency, i) =>
+          tone({ frequency: frequency * .93, endFrequency: frequency, attack: .09, delay: .68 * i, duration: .88, volume: .054, wet: .63 }));
+        break;
+      case "yunaPulse":
+        tone({ frequency: 1046.5, endFrequency: 1046.5, duration: .62, volume: .038, wet: .57 });
+        tone({ frequency: 784, endFrequency: 784, duration: .67, volume: .022, delay: .19, wet: .6 });
+        break;
+      case "perfectDodge":
+        noise({ duration: .16, volume: .042, filterType: "highpass", filterFrequency: 3600, wet: .32 });
+        tone({ frequency: 1568, endFrequency: 1175, duration: .28, volume: .043, wet: .46 });
+        break;
+      case "resonanceReady":
+        [587.33, 880, 1174.66].forEach((frequency, index) =>
+          tone({ frequency, endFrequency: frequency, delay: index * .078, duration: .34, volume: .029, wet: .36 }));
+        break;
+      case "resonanceBurst":
+        tone({ frequency: 190, endFrequency: 42, duration: .55, volume: .095, wet: .18 });
+        noise({ duration: .43, volume: .072, filterType: "bandpass", filterFrequency: 740, q: .65, wet: .4 });
+        [293.66, 440, 880].forEach((frequency, index) =>
+          tone({ frequency: frequency * .5, endFrequency: frequency, type: "triangle", delay: .04 * index, duration: .52, volume: .036, wet: .46 }));
         break;
       case "dash":
         noise({ duration: 0.17, volume: 0.038, filterType: "bandpass", filterFrequency: 1200, q: 0.55, wet: 0.15 });

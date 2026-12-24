@@ -8,6 +8,7 @@ import {
   LEGACY_AEGIS_AUGMENTATION_IDS,
 } from "../content/characterSkills.js";
 import { getRegion } from "../content/campaign.js";
+import { isCharacterUnlocked, yunaLinkLevel } from "../content/characters.js";
 
 export const PROGRESSION_CURRENCY_FIELDS = Object.freeze(["researchData", "equipmentParts", "augmentationCores"]);
 export const PROGRESSION_RANK_FIELDS = Object.freeze(["researchRanks", "equipmentRanks", "augmentationRanks"]);
@@ -158,13 +159,16 @@ export function getUpgradeStatus(progression, context, upgradeId) {
   };
 
   const nextRank = upgrade.ranks[rank];
-  const completedRegions = Array.isArray(context?.completedRegionIds) ? context.completedRegionIds.length : 0;
   const completedRegionIds = Array.isArray(context?.completedRegionIds) ? context.completedRegionIds : [];
+  const isYuna = upgrade.characterId === "yuna";
+  const echoEndings = isYuna ? yunaLinkLevel(context?.echoRecord) : 0;
+  const milestones = Math.max(new Set(completedRegionIds).size, echoEndings);
   const baseUnlocked = Boolean(context?.homeBaseUnlocked ?? context?.baseUnlocked);
   let reason = null;
   if (!baseUnlocked) reason = "base-locked";
+  else if (upgrade.characterId && !isCharacterUnlocked(upgrade.characterId, completedRegionIds, context?.echoRecord)) reason = "character-locked";
   else if (upgrade.unlockRegionId && !completedRegionIds.includes(upgrade.unlockRegionId)) reason = "character-locked";
-  else if (completedRegions < nextRank.requiresCompletedRegions) reason = "rank-locked";
+  else if (milestones < nextRank.requiresCompletedRegions) reason = "rank-locked";
   else if (safe[upgrade.currencyId] < nextRank.cost) reason = "insufficient-funds";
   return {
     upgradeId,
@@ -176,6 +180,12 @@ export function getUpgradeStatus(progression, context, upgradeId) {
     currencyId: upgrade.currencyId,
     balance: safe[upgrade.currencyId],
     requiredCompletedRegions: nextRank.requiresCompletedRegions,
+    ...(isYuna ? {
+      requiredEchoEndings: nextRank.requiresCompletedRegions,
+      echoEndings,
+      requirementLabel: reason === "character-locked" ? "기지에서 잔향 구조전 완수"
+        : `${nextRank.requiresCompletedRegions}개 구역 해방 또는 잔향 결말 ${nextRank.requiresCompletedRegions}개`,
+    } : {}),
     requiredRegionId: upgrade.unlockRegionId || null,
     purchasable: reason === null,
     reason,
@@ -233,7 +243,7 @@ export function getResourceExchangeStatus(progression, context, exchangeId, quan
   };
 
   const safe = sanitizeBaseProgression(progression);
-  const completedRegions = Array.isArray(context?.completedRegionIds) ? context.completedRegionIds.length : 0;
+  const completedRegions = Array.isArray(context?.completedRegionIds) ? new Set(context.completedRegionIds).size : 0;
   const costs = scaledCurrencyMap(exchange.costs, safeQuantity);
   const rewards = scaledCurrencyMap(exchange.rewards, safeQuantity);
   let reason = null;

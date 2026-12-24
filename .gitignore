@@ -47,6 +47,9 @@ __pycache__/
 *.blend
 *.xcf
 *.kra
+*.vectorcraft
+*.drawcraft
+*.vctemplate
 *.ktx
 *.ktx2
 *.dds

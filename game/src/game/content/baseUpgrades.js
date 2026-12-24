@@ -44,8 +44,8 @@ export const BASE_RESOURCE_EXCHANGES = deepFreeze({
     name: "FIELD CORE FABRICATION",
     koreanName: "현장 코어 제작",
     description: "연구 자료와 장비 부품을 소모해 고난도 동기화에 필요한 코어를 제작합니다.",
-    requiresCompletedRegions: 4,
-    costs: { researchData: 12, equipmentParts: 8 },
+    requiresCompletedRegions: 3,
+    costs: { researchData: 9, equipmentParts: 4 },
     rewards: { augmentationCores: 1 },
   },
 });

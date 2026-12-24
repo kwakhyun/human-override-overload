@@ -1,0 +1,99 @@
+{
+  "tool": "OpenAI built-in image_gen",
+  "layout": {
+    "columns": 4,
+    "rows": [
+      "idle",
+      "run",
+      "fire",
+      "cast",
+      "fireUp",
+      "fireDown"
+    ],
+    "cellSize": {
+      "full": 128,
+      "performance": 96
+    },
+    "anchor": [
+      64,
+      112
+    ],
+    "timing": "src/phaser/view/animation/yunaAnimation.ts",
+    "sources": "reference/source-assets/overload/yuna/",
+    "rebuild": "node scripts/pack-yuna-art.mjs"
+  },
+  "assets": [
+    {
+      "source": "reference/source-assets/overload/yuna/portrait.png",
+      "outputs": [
+        "public/assets/overload/portraits/anime-v1/yuna.webp"
+      ],
+      "references": [
+        "public/assets/overload/horizon/yuna.webp",
+        "public/assets/overload/portraits/anime-v1/aegis.webp"
+      ],
+      "transparent": true,
+      "prompt": "Use case: production character sprite. Create a SINGLE premium vertical 3:4 thigh-up anime game character cutout of YUNA on transparent background. YUNA is the adult female marine rescue radio officer in the first reference. Reproduce her tousled chin-length deep blue teal bob with a bright teal rim, single orange rectangular hair clip above her left temple, vivid amber eyes, orange circular headphones with mic, high standing white storm collar, white rescue parka with navy panels, black gloves, orange straps and dark technical harness. Her new sonic harpoon rifle is an elegant compact futuristic white and navy sci-fi speargun with an orange line reel and a distinctive glowing turquoise forked spearhead at the tip, NOT a regular machine gun. Use ONLY the second image's polished gacha art finish, aspect ratio and framing, not its character. Yuna faces the camera in an assured 3/4 view, smiling gently, engaged eyes and a little wind lifting her hair. Left gloved hand touches the rim of the headset, other hand carries her harpoon rifle pointed diagonally up along the LEFT outer edge. Elegant mature woman, strong readable facial expression and graceful anatomy. Delicate clean cel shading over subtle gradients, finely painted wet reflections in eyes, windblown individual hair strands, pearl jacket paint, matte industrial hardshell details, tiny tangerine highlights, fine dark outlines and turquoise rim light. Full hair silhouette with narrow breathing room above, no cropping of rifle tip or elbows. Body extends naturally off the bottom edge at upper thigh. Face is the focal point. No scene, no glow field or other objects, no watermarks or words, no frame. Preserve real alpha transparency."
+    },
+    {
+      "source": "reference/source-assets/overload/yuna/seed.png",
+      "outputs": [],
+      "references": [
+        "public/assets/overload/horizon/yuna.webp",
+        "public/assets/overload/quality-v3/nox-operative.png"
+      ],
+      "transparent": true,
+      "prompt": "Use case: 2D game sprite. Make ONE single full-body chibi pixel art sprite suitable as anchor for a combat animation sheet. Transparent square canvas. YUNA is the adult female marine rescue radio officer in the first reference. Reproduce her tousled chin-length deep blue teal bob with a bright teal rim, single orange rectangular hair clip above her left temple, vivid amber eyes, orange circular headphones with mic, high standing white storm collar, white rescue parka with navy panels, black gloves, orange straps and dark technical harness. Her new sonic harpoon rifle is an elegant compact futuristic white and navy sci-fi speargun with an orange line reel and a distinctive glowing turquoise forked spearhead at the tip, NOT a regular machine gun. The second reference shows scale, proportions and style of existing game characters in their animation atlas ONLY. Draw just one isolated sprite, a single whole person in a facing RIGHT combat-ready stance seen from slightly above like in a 2.5D top-down arena. Very clear RIGHT facing profile with boots slightly apart, both hands on the rifle, short rifle pointed horizontally RIGHT, standing combat idle. Chunky charming 3 heads high chibi with large head, short white rescue jacket with orange zipper, dark navy trousers, black and orange boots, dark teal hair and prominent hot orange headset. Crisp hand-crafted small clusters, expressive eyes, solid near-black contour, saturated pixel palette with bright contrast and minimal texture. Harpoon fits within canvas. No ground shadow, no floor, no reflections, no effects or muzzle flare, no lettering, no UI, no border, no grid, only ONE character, transparent background, full head and feet."
+    },
+    {
+      "source": "reference/source-assets/overload/yuna/boarding.png",
+      "outputs": [
+        "public/assets/overload/horizon/boarding.webp"
+      ],
+      "references": [
+        "public/assets/overload/horizon/yuna.webp",
+        "public/assets/overload/portraits/anime-v1/aegis.webp"
+      ],
+      "transparent": false,
+      "prompt": "Use case: cinematic story CG. Create a full bleed 16:9 horizontal hand-painted anime game story illustration. YUNA is the adult female marine rescue radio officer in the first reference. Reproduce her tousled chin-length deep blue teal bob with a bright teal rim, single orange rectangular hair clip above her left temple, vivid amber eyes, orange circular headphones with mic, high standing white storm collar, white rescue parka with navy panels, black gloves, orange straps and dark technical harness. Her new sonic harpoon rifle is an elegant compact futuristic white and navy sci-fi speargun with an orange line reel and a distinctive glowing turquoise forked spearhead at the tip, NOT a regular machine gun. A scene of an actual reunion on the windswept outer flight deck of the Haven airship high above a white sea of clouds, sunrise turning the clouds peach. Yuna (in first reference) steps out of a rescue shuttle hatch with a compact harpoon gun slung across her back. She wears a relieved radiant smile and a tear at one eye as she clasps forearms in a pilot's greeting with her new team captain Aegis (second reference, silver-white ponytail, formal long black combat suit under flowing white cloak) seen from behind on the left. Frame tight in an intimate dynamic medium shot, camera slightly below the women, Yuna's expressive face in the RIGHT side upper third, dramatic reflected sunrise in her orange headphones and amber eyes, her white jacket catches light. Aegis partly foreground, white cloak flutters, wind catches hair, the two women look at each other. Details of open hatch, orange metal handrails, rescue shuttle and support crew beyond, gleaming far skyline of futuristic megacity on left horizon and radiant shafts among clouds. Mood of a long awaited homecoming and new beginning. Premium Korean anime RPG event illustration, intricate layered materials and controlled luminous brushwork, lovely anatomically correct faces and hands, sharply defined characters, rimlighting, radiant warm sunlight from the left against cool ocean blues and teal. Keep story focal points high for dialogue overlay later. No text anywhere, no watermark, no UI, no gutters."
+    },
+    {
+      "source": "reference/source-assets/overload/yuna/right.png",
+      "outputs": [
+        "public/assets/overload/quality-v3/yuna-operative.png",
+        "public/assets/overload/quality-v3/performance/yuna-operative.png"
+      ],
+      "references": [
+        "reference/source-assets/overload/yuna/template.png",
+        "reference/source-assets/overload/yuna/seed.png"
+      ],
+      "transparent": true,
+      "prompt": "Edit the first transparent reference canvas into a production 2D game spritesheet with exactly 12 clear, separated character frames. A wide 4:3 canvas tiled as exactly FOUR equal COLUMNS x THREE equal ROWS, each row a four-frame horizontal animation strip read left to right. The reference is a guide for exact frame size; second reference is the same character magnified for details. Use the exact same head-to-body proportions, 2.5 heads high, silhouette, dark teal short hair with orange rectangular clip and large circular orange headphones, white parka, orange trim, dark pants and boots, and compact glowing fork-tip harpoon rifle in both hands. Strictly match the high-quality crisp pixel sprite style. Each cell contains one complete full-body sprite at a consistent scale, same foot baseline, generous transparent margin on all sides with NO PARTS touching other characters. Fully transparent background, nothing else, no shadow, no gridlines, no borders, no typography, no UI. DO NOT add large muzzle flashes or particles. Retain the original first sprite in the upper left. ALL 12 frames must face RIGHT. Top row = 4 idle frames looking RIGHT with subtle shift in shoulders, light breeze moving hair, breathing and one blink. Middle row = 4 frames of a proper running cycle to the RIGHT with rifle carried in both hands: long stride right leg leads, pass with knee raised, long stride left leg leads, vertical passing pose opposite raised knee. Bottom row = 4 frames of gunfire to the RIGHT: aim horizontally right, brace, sharp kickback leaning back a little and lifting muzzle, recover. Do not aim left. Do not mirror the character."
+    },
+    {
+      "source": "reference/source-assets/overload/yuna/other.png",
+      "outputs": [
+        "public/assets/overload/quality-v3/yuna-operative.png",
+        "public/assets/overload/quality-v3/performance/yuna-operative.png"
+      ],
+      "references": [
+        "reference/source-assets/overload/yuna/template.png",
+        "reference/source-assets/overload/yuna/seed.png"
+      ],
+      "transparent": true,
+      "prompt": "Edit the first transparent reference canvas into a production 2D game spritesheet with exactly 12 clear, separated character frames. A wide 4:3 canvas tiled as exactly FOUR equal COLUMNS x THREE equal ROWS, each row a four-frame horizontal animation strip read left to right. The reference is a guide for exact frame size; second reference is the same character magnified for details. Use the exact same head-to-body proportions, 2.5 heads high, silhouette, dark teal short hair with orange rectangular clip and large circular orange headphones, white parka, orange trim, dark pants and boots, and compact glowing fork-tip harpoon rifle in both hands. Strictly match the high-quality crisp pixel sprite style. Each cell contains one complete full-body sprite at a consistent scale, same foot baseline, generous transparent margin on all sides with NO PARTS touching other characters. Fully transparent background, nothing else, no shadow, no gridlines, no borders, no typography, no UI. DO NOT add large muzzle flashes or particles. Change the reference pose as follows. FIRST ROW = special skill casting cycle facing RIGHT. Frame 1 rifle held low. Frame 2 hand to earpiece. Frame 3 one hand reaching up and forward commanding, teal light in palm. Frame 4 command hand reaches forward, rifle remains pointed down. SECOND ROW = 4 frames BACK VIEW, looking UP toward the top edge of image, away from camera slightly toward the right, see back of headphones hair and white hood. Aiming and firing UP, small lifted gun visible over her right shoulder: ready, fire, recoil, recover. THIRD ROW = 4 frames FRONT VIEW facing downstage firing DOWN toward the viewer slightly toward right, gun foreshortened: ready, fire, recoil, recover. Each row has a different orientation. Vary the poses while preserving identity."
+    },
+    {
+      "source": "reference/source-assets/overload/yuna/icons.png",
+      "outputs": [
+        "public/assets/overload/ui/abilities/sonarBeacon.png",
+        "public/assets/overload/ui/abilities/rescueBuoy.png",
+        "public/assets/overload/ui/abilities/tidalTow.png",
+        "public/assets/overload/ui/abilities/whaleSong.png"
+      ],
+      "references": [],
+      "transparent": true,
+      "prompt": "Use case: transparent game assets. Square transparent canvas. A uniform 2x2 sheet of FOUR DIFFERENT flat monochrome pictograms, four isolated game HUD skill icons for a futuristic rescue diver. Minimal solid vector glyphs in luminous mint turquoise #55F5DA with tiny highlights in white. Exactly 4 equal quadrants, no divider lines, without backgrounds, same optical size in each quadrant, consistent bold weight, fat clean strokes, no frame or container, crisp readable even down at 20px. Upper left: a buoy antenna emitting two radar waves either side. Upper right: bold geometric lifebuoy ring with a white rescue plus sign in the middle. Lower left: two inward curling breaking waves pulling toward a central white four-point sparkle. Lower right: distinctive diving whale tail rising out of the water, white vertical sonar soundwave under it. Completely flat solid color, 100% transparent negative space. Each symbol centered in its equal quadrant and separated by a large transparent gutter. No line art, shadows, gradients, particles, text, letters or UI."
+    }
+  ]
+}

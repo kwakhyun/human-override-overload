@@ -1,5 +1,6 @@
 // Scene CGs belong to the DOM story viewer; never preload them into combat.
 import { TERMINAL_STORY_ART, TERMINAL_STORY_EPISODES } from './terminalNarrative.js';
+import { isCharacterUnlocked } from './characters.js';
 export const STORY_ART = Object.freeze({
   ...TERMINAL_STORY_ART,
   aegis: '/assets/overload/story/awakening/aegis.webp',
@@ -11,6 +12,10 @@ export const STORY_ART = Object.freeze({
   sera: '/assets/overload/story/awakening/sera.webp',
   rhea: '/assets/overload/story/awakening/rhea.webp',
   title: '/assets/overload/story/awakening/citadel.webp',
+  knock: '/assets/overload/horizon/knock.webp',
+  names: '/assets/overload/horizon/names.webp',
+  song: '/assets/overload/horizon/song.webp',
+  boarding: '/assets/overload/horizon/boarding.webp',
 });
 const line = (art, speaker, text) => Object.freeze({ art, speaker, text });
 export const STORY_EPISODES = Object.freeze({
@@ -72,11 +77,87 @@ export const STORY_EPISODES = Object.freeze({
     ],
   },
   ...TERMINAL_STORY_EPISODES,
+  'yuna-recruit': {
+    title: '줄의 이쪽 끝', subtitle: 'RECRUITMENT · YUNA', requiresEchoClear: true, seen: 'yuna-recruit-seen',
+    lines: [
+      line('boarding', '유나', '잠깐만요, 이지스 씨. 거기 노란 줄 밟으셨어요. 그거 감아야 저도 내릴 수 있는데.'),
+      line('boarding', '이지스', '내가 꽉 잡고 있어. 젖어서 미끄럽더라.'),
+      line('boarding', '유나', '아, 그쪽 끝이요? 이제 놔도 돼요. 캡슐에 계시던 분들은 다 내리셨어요.'),
+      line('boarding', '이지스', '아직 한 명 남았잖아.'),
+      line('boarding', '유나', '……저요?'),
+      line('boarding', '이지스', '응. 발밑에 턱이 높아. 손 줘.'),
+      line('boarding', '유나', '물속에선 늘 제가 이쪽 끝을 잡았거든요. 꼭 잡으세요, 당길게요. 그 말도 수백 번은 했을 텐데…'),
+      line('boarding', '유나', '잡아 주는 사람이 보이면 이렇게 안심이 되는군요.'),
+      line('boarding', '이지스', '다음 출격에도 가져와. 그 작살총에 달린 불빛, 연기 속에서도 잘 보이더라.'),
+      line('boarding', '유나', '그럼 무전실 자리는 비워 둬도 되겠네요. 다음엔 제가 먼저 나갈게요. 이지스 씨가 돌아올 길도 밝혀야죠.'),
+      line('boarding', '레아 · 무전', '구조 엔지니어 유나, 원정대 등록 완료. 두 사람, 슬슬 위를 봐. 해 뜬다!'),
+      line('boarding', '유나', '와… 바다 밑에선 해가 뜨면 온 세상이 파래져요. 아침이 이런 색인 걸 잊고 있었어요.'),
+    ],
+  },
+  // Optional radio logs are keyed by the actual endings, never by the number
+  // of clears. They are not part of the campaign's post-victory queue.
+  'echo-knock': {
+    title: '세 번의 노크', subtitle: 'LAST ECHO 01 · 인양 직후', endingBit: 1,
+    lines: [
+      line('knock', '하나 · 무전', '인양 완료. 캡슐 안팎의 기압이 같아질 때까지 삼십 초만 기다려 주세요.'),
+      line('knock', '이지스', '유나, 창 좀 봐. 저분이 계속 손을 들고 계셔.'),
+      line('knock', '유나', '아까부터 저 손으로 두드리셨구나. 잠깐, 제가 먼저 해 볼게요. 똑, 똑… 똑.'),
+      line('knock', '캡슐 안쪽', '똑, 똑… 똑.'),
+      line('knock', '유나', '들었어요? 마지막에 제가 한 박자 늦은 것까지 똑같이 하셨어요.'),
+      line('knock', '하나 · 무전', '기압 정상. 문 열립니다.'),
+      line('knock', '노인', '자, 그럼 이제 물어봐야지. 누구세요?'),
+      line('knock', '유나', '…아, 노크를 했으니까요?'),
+      line('knock', '노인', '그 말을 한번 해 보고 싶어서 우리가 돌아가며 밤새 두드렸소.'),
+      line('knock', '유나', '헤이븐 구조대 유나입니다. 모두 모시러 왔어요.'),
+    ],
+  },
+  'echo-names': {
+    title: '이름을 부르는 밤', subtitle: 'LAST ECHO 02 · 귀환 부두', endingBit: 2,
+    lines: [
+      line('names', '유나', '복원한 승객 명단에서 이제 한 분 남았어요. 한솔 씨! 한솔 씨 계세요?'),
+      line('names', '미카', '저기 맨 뒤에! 담요 밖으로 손가락 두 개 나온 거 보여?'),
+      line('names', '한솔', '저요. 근데요, 한 번만 더 불러 주시면 안 돼요?'),
+      line('names', '유나', '한솔 씨?'),
+      line('names', '한솔', '네! …아까는 목소리가 안 나와서요.'),
+      line('names', '유나', '이번엔 부두 끝까지 다 들렸겠는데요. 자, 이걸로 전원 확인!'),
+      line('names', '한솔', '아직 한 명 남았는데. 마이크 잠깐만 빌려 주세요. 언니 이름이 뭐예요?'),
+      line('names', '유나', '저요? 유나예요. 여기 옆에 이 단추를 꾹 누르고…'),
+      line('names', '한솔 · 부두 방송', '유나 씨! 유나 씨도 무사히 돌아오셨나요?'),
+      line('names', '유나', '…네! 저도 여기 있어요!'),
+    ],
+  },
+  'echo-song': {
+    title: '고래의 노래', subtitle: 'LAST ECHO 03 · 마지막 녹음', endingBit: 4,
+    lines: [
+      line('song', '레아 · 무전', '승객들은 모두 숙소에 도착했어. 유나, 선장실에서 복원한 녹음이야. 끝부분을 한번 들어 봐.'),
+      line('song', '선장 · 녹음', '창을 세 번씩 두드리세요. 그러고 나서는 잠깐 기다려요. 저쪽에서도 대답할 시간이 필요하니까.'),
+      line('song', '선장 · 녹음', '기다리는 동안 우리 고래나 세어 볼까요? 한 마리는 별을 물고, 두 마리는 달을 건너…'),
+      line('song', '유나', '세 마리째 아기 고래, 졸다가 길을 잃었네.'),
+      line('song', '이지스', '유나? 녹음은 벌써 끝났어.'),
+      line('song', '유나', '이 오르골, 태엽을 끝까지 감아도 딱 거기서 멈춰요. 어릴 때는 늘 언니가 그다음을 불러 줬어요.'),
+      line('song', '유나', '저 목소리 알아요. 그 배 선장이 우리 언니예요.'),
+      line('song', '레아 · 무전', '그 뒤로 선장이 어디로 갔는지는 아직 몰라. 수색 주파수를 열어 둘게.'),
+      line('song', '유나', '그럼 오늘은 제가 끝까지 불러 볼게요. 언니가 듣고 있을지도 모르잖아요.'),
+      line('song', '유나 · 송신', '집이 어디냐 묻거든, 창을 세 번 두드려라. 불 켜진 창 너머로 내가 마중 나갈게.'),
+    ],
+  },
 });
-export function isStoryAvailable(id, completedRegionIds = []) {
+export function isStoryAvailable(id, completedRegionIds = [], echoRecord) {
+  if (!Object.hasOwn(STORY_EPISODES, id)) return false;
   const episode = STORY_EPISODES[id];
-  return Boolean(episode && episode.requires.every(region => completedRegionIds.includes(region)));
+  if (episode.requiresEchoClear) return isCharacterUnlocked("yuna", completedRegionIds, echoRecord);
+  if (episode.endingBit) {
+    const mask = echoRecord?.endingMask;
+    return Number.isSafeInteger(mask) && mask > 0 && Boolean(mask & episode.endingBit);
+  }
+  return episode.requires.every(region => completedRegionIds.includes(region));
 }
-export function availableStoryEpisodes(completedRegionIds = []) {
-  return Object.entries(STORY_EPISODES).filter(([id]) => isStoryAvailable(id, completedRegionIds));
+export function availableStoryEpisodes(completedRegionIds = [], echoRecord) {
+  return Object.entries(STORY_EPISODES).filter(([id]) => isStoryAvailable(id, completedRegionIds, echoRecord));
+}
+
+export function storyReadingTime(text) {
+  const syllables = text.replace(/\s+/g, '').length;
+  const pauses = text.match(/[.…?!]/g)?.length || 0;
+  return Math.max(3000, Math.min(14000, 1150 + syllables * 115 + pauses * 280));
 }

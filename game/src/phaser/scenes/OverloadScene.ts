@@ -1,9 +1,11 @@
 import Phaser from "phaser";
+import { PERFECT_PARRY } from '../../swarm/bossTiming.js';
 import {
   getAllyMotionAsset,
   getBossGameAssetsForRegion,
   resolveAssetProfile,
   type AssetProfile,
+  type PlayableCharacterId,
 } from "../../game/assets/manifest";
 import {
   REWARD_DEFINITIONS,
@@ -251,13 +253,14 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
   private readonly bridge: SceneBridge;
   private readonly regionId?: string;
   private readonly combatBonuses?: Readonly<Record<string, number>>;
-  private readonly characterSkillRanks?: Readonly<Record<"aegis" | "mika" | "vesper" | "nox", number>>;
+  private readonly characterSkillRanks?: Readonly<Partial<Record<PlayableCharacterId, number>>>;
   private readonly mainWeaponId?: "pulse-rifle" | "beam-sword";
-  private readonly characterId?: "aegis" | "mika" | "vesper" | "nox";
+  private readonly characterId?: PlayableCharacterId;
   private readonly partyCharacterIds?: readonly string[];
   private readonly mikaUnlocked: boolean;
   private readonly vesperUnlocked: boolean;
   private readonly noxUnlocked: boolean;
+  private readonly yunaUnlocked: boolean;
   private readonly assetProfile: AssetProfile;
   private readonly mobileAutoAim: boolean;
   private readonly portraitPresentation: boolean;
@@ -271,6 +274,7 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
   private keys: Record<string, Phaser.Input.Keyboard.Key> = {};
   private accumulator = 0;
   private hudElapsed = 0;
+  private lastBossCue = "";
   private lastRewardToken = "";
   private finishReported = false;
   private virtualDirections: Record<Direction, boolean> = { up: false, down: false, left: false, right: false };
@@ -299,12 +303,13 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
     bridge: SceneBridge,
     regionId?: string,
     combatBonuses?: Readonly<Record<string, number>>,
-    characterSkillRanks?: Readonly<Record<"aegis" | "mika" | "vesper" | "nox", number>>,
+    characterSkillRanks?: Readonly<Partial<Record<PlayableCharacterId, number>>>,
     mainWeaponId?: "pulse-rifle" | "beam-sword",
-    characterId?: "aegis" | "mika" | "vesper" | "nox",
+    characterId?: PlayableCharacterId,
     mikaUnlocked = true,
     vesperUnlocked = true,
     noxUnlocked = true,
+    yunaUnlocked = false,
     assetProfile: AssetProfile = "full",
     mobileAutoAim = false,
     portraitPresentation = false,
@@ -321,6 +326,7 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
     this.mikaUnlocked = mikaUnlocked;
     this.vesperUnlocked = vesperUnlocked;
     this.noxUnlocked = noxUnlocked;
+    this.yunaUnlocked = yunaUnlocked;
     this.assetProfile = resolveAssetProfile(assetProfile);
     this.mobileAutoAim = mobileAutoAim;
     this.portraitPresentation = portraitPresentation;
@@ -335,7 +341,7 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
   }
 
   create() {
-    this.state = createSwarmState({ duration: 600, expedition: true, regionId: this.regionId, combatBonuses: this.combatBonuses, characterSkillRanks: this.characterSkillRanks, mainWeaponId: this.mainWeaponId, characterId: this.characterId, mikaUnlocked: this.mikaUnlocked, vesperUnlocked: this.vesperUnlocked, noxUnlocked: this.noxUnlocked, partyCharacterIds: this.partyCharacterIds });
+    this.state = createSwarmState({ duration: 600, expedition: true, regionId: this.regionId, combatBonuses: this.combatBonuses, characterSkillRanks: this.characterSkillRanks, mainWeaponId: this.mainWeaponId, characterId: this.characterId, mikaUnlocked: this.mikaUnlocked, vesperUnlocked: this.vesperUnlocked, noxUnlocked: this.noxUnlocked, yunaUnlocked: this.yunaUnlocked, partyCharacterIds: this.partyCharacterIds });
     applyDebugScene(this.state, this.bridge.debugScene);
     this.gameInput = createSwarmInput();
     this.governor = createPerformanceGovernor({
@@ -402,7 +408,17 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
     this.hudElapsed += frameMs;
     const token = `${Boolean(this.state.levelupPending)}:${this.state.rewardOptions?.map((option: any) => option.id).join("|") || ""}:${this.state.levelFlow?.batchLevels ?? ""}`;
     const rewardChanged = token !== this.lastRewardToken;
-    if (rewardChanged || qualityChanged || (!this.state.levelupPending && this.hudElapsed >= (this.governor.preset.hudInterval || 150))) {
+    const boss = this.state.boss;
+    const h = boss.activePattern?.helio;
+    const timing = boss.parryWindow || boss.rageWarning ||
+      (h?.phase === 'warning' && !h.spent && !h.queued ? {life:h.remaining,parryStart:h.parryStart,duration:h.duration} : null);
+    const cue = !boss.active ? "" : timing ? (timing.life <= PERFECT_PARRY + 1e-6 ? "perfect" : timing.life <= (timing.parryStart ?? timing.duration) ? "ready" : "windup")
+      : boss.bombSequence?.phase || boss.activePattern?.phase || (boss.weakness > 0 ? "open" : boss.transformTimer > 0 ? "shift" : "idle");
+    const mid = this.state.expedition?.midBoss;
+    const inDuel = mid?.spawned && !mid.defeated;
+    const interval = timing ? 32 : boss.active || inDuel || this.state.signalRun === 6 || this.state.expedition?.mission ? 65 : (this.governor.preset.hudInterval || 150);
+    if (rewardChanged || qualityChanged || this.lastBossCue !== cue || (!this.state.levelupPending && this.hudElapsed >= interval)) {
+      this.lastBossCue = cue;
       this.lastRewardToken = token;
       this.hudElapsed = 0;
       this.refreshHud();
@@ -776,7 +792,7 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
     const cursor = this.cursorKeys;
     const bombPhase = String(this.state?.boss?.bombSequence?.phase ?? "");
     const mobilePatternInput = this.portraitPresentation && (
-      finiteNumber(this.state?.boss?.parry?.life) > 0
+      finiteNumber(this.state?.boss?.parryWindow?.life) > 0
       || ["siren", "armed", "retaliation"].includes(bombPhase)
     );
     this.gameInput.up = !mobilePatternInput && (this.virtualDirections.up || Boolean(this.keys.W?.isDown || cursor?.up?.isDown));
@@ -790,7 +806,7 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
     if (this.queuedActiveAbilities.aegisWard) this.gameInput.aegisWardPressed = true;
     if (this.queuedActiveAbilities.stratosRun) this.gameInput.stratosRunPressed = true;
     if (this.queuedActiveAbilities.helixTempest) this.gameInput.helixTempestPressed = true;
-    if (this.queuedParry || Phaser.Input.Keyboard.JustDown(this.keys.SHIFT)) this.gameInput.parryPressed = true;
+    if (Phaser.Input.Keyboard.JustDown(this.keys.SHIFT) || this.queuedParry) this.gameInput.parryPressed = true;
     if (this.queuedTag || Phaser.Input.Keyboard.JustDown(this.keys.T)) this.gameInput.tagPressed = true;
     if (this.queuedBossMechanicClick) {
       this.gameInput.bossMechanicClickX = this.queuedBossMechanicClick.x;
@@ -814,6 +830,20 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
     if (this.mobileAutoAim) {
       const player = this.state?.player;
       if (!player) return;
+      // The stick is the aiming input for a deliberately placed sword cut.
+      // Keep normal targeting unless the movement ray intersects the open pad.
+      const pad = this.state.expedition?.mission?.keyOps?.socket;
+      if (this.gameInput.aegisWardPressed && player.mainWeaponId === "beam-sword"
+        && pad?.kind === "sync" && pad.open && !pad.done) {
+        const { x, y } = this.virtualMovement;
+        const dx = pad.x - player.x, dy = pad.y - player.y;
+        const strength = Math.hypot(x,y);
+        if (strength > .15 && dx*x + dy*y > 0 && Math.hypot(dx,dy) <= 290
+          && Math.abs(dx*y - dy*x) <= pad.radius * strength) {
+          setSwarmAim(this.state, pad.x, pad.y);
+          return;
+        }
+      }
       const boss = this.state?.phase === "boss" && this.state?.boss && !this.state.boss.dead && this.state.boss.hp > 0
         ? this.state.boss
         : null;
@@ -855,7 +885,7 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
   private consumeEvents() {
     for (const event of drainSwarmEvents(this.state) || []) {
       if (event?.type === "scenario") this.narrativePaused = true;
-      this.view?.impact(event);
+      this.view?.impact(event, this.state.time);
       this.bridge.callbacks.onEvent(event);
     }
   }

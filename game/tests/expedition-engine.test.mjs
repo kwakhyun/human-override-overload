@@ -176,6 +176,7 @@ test("arena movement never substitutes for the final hostile or restores a boss-
 
 test("clearing all 300 enemies resolves MOSS by kill progress before automatic boss entry", () => {
   const state = createSwarmState({ random: seededRandom(3), duration: 360, expedition: true });
+  Object.assign(state.expedition.midBoss, {spawned:true, defeated:true});
   const input = createSwarmInput();
   state.enemies.length = 0;
   state.spawnedEnemies = state.enemyBudget;
@@ -324,12 +325,15 @@ test("outer midbosses execute three deterministic signature combat roles", () =>
   assert.equal(press.enemy.combatRole, "pressWarden");
   stepSwarm(press.state, createSwarmInput(), 1 / 60);
   assert.ok(drainSwarmEvents(press.state).some((event) => event.type === "midBossTelegraph" && event.signature === "PRESS SLAM"));
-  for (let frame = 0; frame < 50; frame += 1) stepSwarm(press.state, createSwarmInput(), 1 / 60);
+  for (let frame = 0; frame < 72; frame += 1) stepSwarm(press.state, createSwarmInput(), 1 / 60);
   assert.ok(drainSwarmEvents(press.state).some((event) => event.type === "midBossAttack" && event.signature === "PRESS SLAM"));
 
   const manta = spawnMidBoss("storm-spire");
   assert.equal(manta.enemy.combatRole, "thunderManta");
   stepSwarm(manta.state, createSwarmInput(), 1 / 60);
+  assert.equal(manta.state.enemyProjectiles.length, 0);
+  assert.ok(drainSwarmEvents(manta.state).some((event) => event.type === "midBossTelegraph" && event.signature === "ARC VOLLEY" && event.geometry.rays.length === 5));
+  for (let frame = 0; frame < 63; frame += 1) stepSwarm(manta.state, createSwarmInput(), 1 / 60);
   assert.equal(manta.state.enemyProjectiles.filter((projectile) => projectile.kind === "thunderArc").length, 5);
   assert.ok(drainSwarmEvents(manta.state).some((event) => event.type === "midBossAttack" && event.signature === "ARC VOLLEY"));
 
@@ -337,7 +341,7 @@ test("outer midbosses execute three deterministic signature combat roles", () =>
   assert.equal(chimera.enemy.combatRole, "chimeraCustodian");
   stepSwarm(chimera.state, createSwarmInput(), 1 / 60);
   assert.ok(drainSwarmEvents(chimera.state).some((event) => event.type === "midBossTelegraph" && event.signature === "CHIMERA RUSH"));
-  for (let frame = 0; frame < 30; frame += 1) stepSwarm(chimera.state, createSwarmInput(), 1 / 60);
+  for (let frame = 0; frame < 67; frame += 1) stepSwarm(chimera.state, createSwarmInput(), 1 / 60);
   assert.ok(drainSwarmEvents(chimera.state).some((event) => event.type === "midBossAttack" && event.signature === "CHIMERA RUSH"));
   assert.deepEqual(
     [press.enemy.combatRole, manta.enemy.combatRole, chimera.enemy.combatRole],

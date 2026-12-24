@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortraitMotion } from './portraitMotion.js';
 import { createCubismMotion } from './cubismMotion.js';
 import { CUBISM_PORTRAITS } from '../../game/assets/manifest.ts';
 import { applyPortraitFit, portraitFit } from './portraitFraming.js';
@@ -21,9 +22,10 @@ export function InteractivePortrait({ source, characterId, name, onReact, presen
   useEffect(() => {
     const root = rootRef.current, img = imageRef.current, canvas = canvasRef.current;
     const assets = CUBISM_PORTRAITS[characterId];
-    if (!assets) return;
+    const rescueRig = characterId === 'yuna';
+    if (!assets && !rescueRig) return;
     setReady(false);
-    const motion = createCubismMotion(characterId);
+    const motion = rescueRig ? createPortraitMotion(characterId) : createCubismMotion(characterId);
     const abort = new AbortController();
     engineRef.current = motion;
     let renderer, loading = false, disposed = false, failed = false, raf = 0, previous = 0, visible = true;
@@ -58,9 +60,11 @@ export function InteractivePortrait({ source, characterId, name, onReact, presen
       if (renderer || loading || disposed || failed || !img.naturalWidth) return;
       loading = true;
       try {
-        const { createCubismRenderer } = await import('./cubismRenderer.js');
+        const module = await (rescueRig ? import('./portraitRenderer.js') : import('./cubismRenderer.js'));
         if (disposed || renderer) return;
-        const created = await createCubismRenderer(canvas,assets,characterId,presentation,abort.signal);
+        const created = rescueRig
+          ? module.createPortraitRenderer(canvas,img,characterId,presentation)
+          : await module.createCubismRenderer(canvas,assets,characterId,presentation,abort.signal);
         if (disposed || failed) { created.destroy(); return; }
         renderer = created;
         resize();
@@ -105,7 +109,7 @@ export function InteractivePortrait({ source, characterId, name, onReact, presen
     callbackRef.current?.(zone.key);
   };
   return (
-    <div ref={rootRef} className={`interactive-portrait${ready ? ' is-rendered' : ''}`} data-portrait-renderer={ready ? 'cubism' : 'static-fallback'}
+    <div ref={rootRef} className={`interactive-portrait${ready ? ' is-rendered' : ''}`} data-portrait-renderer={ready ? (characterId === 'yuna' ? 'rescue-mesh' : 'cubism') : 'static-fallback'}
       onPointerMove={(event) => {
         if (event.pointerType !== 'mouse') return;
         const box = event.currentTarget.getBoundingClientRect();

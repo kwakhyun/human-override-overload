@@ -4,7 +4,7 @@
 
 ## 제외 범위
 
-- PNG·WebP·JPEG 등 게임 이미지, 스프라이트 아틀라스, PSD·CMO3·MOC3 등 편집·모델 파일
+- PNG·WebP·JPEG 등 게임 이미지, 스프라이트 아틀라스, PSD·CMO3·MOC3·VectorCraft·DrawCraft·VCTemplate 등 편집·모델 파일
 - `game/reference/`의 제작 입력 전체
 - `game/public/assets/overload/live2d/`의 모델·텍스처·제작 메타데이터
 - `game/output/`의 PDF 등 출력물: 원본 아틀라스가 문서에 포함될 수 있으므로 공개하지 않습니다.

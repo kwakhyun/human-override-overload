@@ -1,0 +1,164 @@
+/* The bottom HUD consumes hit tests only at its existing input controls. */
+#root .expedition-game .skill-readiness .combat-tag-switch[data-relay] {
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--tag-color) 48%, #243541);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--tag-color) 16%, #091726), #06131e 84%);
+  color: #f5fcff;
+  font-variant-numeric: tabular-nums;
+  opacity: 1;
+}
+#root .expedition-game .skill-readiness .combat-tag-switch[data-relay] > span {
+  align-items: center; justify-content: center; flex-wrap: nowrap; white-space: nowrap;
+}
+#root .expedition-game .skill-readiness .combat-tag-switch[data-relay] svg {
+  flex: none; width: 14px; height: 14px; color: var(--tag-color);
+}
+#root .expedition-game .skill-readiness .combat-tag-switch.is-ready small { color: var(--tag-color); }
+#root .expedition-game .skill-readiness .combat-tag-switch[data-relay="window"] {
+  color: #fff;
+  border-color: var(--relay-color);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--relay-color) 28%, #101828), #091524 84%);
+  box-shadow: inset 0 0 16px color-mix(in srgb, var(--relay-color) 24%, transparent);
+}
+#root .expedition-game .skill-readiness .combat-tag-switch[data-relay="window"] small { color: #fff9cf; }
+.expedition-game .skill-readiness .relay-meter {
+  position: absolute; inset: auto 0 0; height: 3px;
+  transform-origin: left; background: var(--relay-color); pointer-events: none;
+}
+.expedition-game .skill-readiness .combat-tag-switch:not([data-relay="window"]) .relay-meter {
+  background: var(--tag-color); height: 2px;
+}
+.expedition-game .skill-readiness .combat-tag-switch.is-ready[data-relay="idle"] .relay-meter {
+  display: none;
+}
+.expedition-game .expedition-combat-dock.skill-readiness:has(> .relay-strip) {
+  clip-path: none; overflow: visible;
+}
+.expedition-game .skill-readiness > .relay-strip {
+  position: absolute; inset: auto 0 100% auto;
+  display: flex; align-items: center; gap: 7px;
+  min-height: 27px; max-width: 62%;
+  padding: 4px 8px 6px 17px; pointer-events: none;
+  clip-path: polygon(11px 0,100% 0,100% 100%,0 100%,0 11px);
+  border-right: 2px solid var(--relay-color);
+  color: var(--relay-color);
+  background: linear-gradient(95deg,#04111efc,color-mix(in srgb,var(--relay-color) 14%,#091526) 105%);
+  font: 700 12px/1.2 var(--font-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em; white-space: nowrap;
+}
+.expedition-game .relay-strip > svg { flex: none; width: 16px; height: 16px; }
+.expedition-game .relay-strip > strong { font: inherit; }
+.expedition-game .relay-strip > span { color: #f5fbff; }
+.expedition-game .relay-strip > b { min-width: 34px; text-align: right; font: inherit; }
+.expedition-game .relay-strip[data-phase="window"] > b { color: #ffe6af; }
+.expedition-game.is-mobile-boss-pattern .skill-readiness > .relay-strip { display: none; }
+
+@media (min-width: 721px) and (min-height: 601px) {
+  #root .expedition-game .skill-readiness .combat-tag-switch[data-relay] {
+    position: relative;
+  }
+}
+/* Before touch layout takes over, a six-button row can narrow to 62px per
+   skill. Keep both the hotkey and the complete cooldown text visible. */
+@media (min-width: 721px) and (max-width: 1130px) and (min-height: 601px) {
+  #root .expedition-game .expedition-combat-dock.skill-readiness.has-tag {
+    top: auto !important; height: auto !important;
+  }
+  #root .expedition-game .skill-readiness.has-tag .combat-dock-abilities {
+    min-height: 0; height: auto; grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: 70px;
+  }
+  #root .expedition-game .skill-readiness.has-tag .combat-ability-chip {
+    grid-template-columns: 1fr; grid-template-rows: 16px 1fr; gap: 2px;
+    place-items: center; padding: 2px 1px 5px; width: 100%; min-width: 0; height: 70px;
+  }
+  #root .expedition-game .skill-readiness.has-tag .combat-ability-icon {
+    width: 36px; height: 16px; border: 0; background: none; box-shadow: none;
+  }
+  #root .expedition-game .skill-readiness.has-tag .combat-ability-icon > :not(kbd),
+  #root .expedition-game .skill-readiness.has-tag .combat-skill-status > svg,
+  #root .expedition-game .skill-readiness.has-tag .combat-tag-switch[data-relay] svg { display: none; }
+  #root .expedition-game .skill-readiness.has-tag .combat-ability-icon kbd {
+    position: static; display: block; line-height: 15px; height: 15px;
+    color: #c8eaf5; background: none; border: 0; padding: 0; font-size: 10px;
+  }
+  #root .expedition-game .skill-readiness.has-tag .combat-ability-copy {
+    gap: 2px; text-align: center; align-items: center; width: 100%;
+  }
+  #root .expedition-game .skill-readiness.has-tag .combat-ability-copy strong {
+    letter-spacing: -.05em; line-height: 1.1; min-height: 0;
+  }
+  #root .expedition-game .skill-readiness.has-tag .combat-skill-status { justify-content: center; font-size: 12px; }
+  #root .expedition-game .skill-readiness.has-tag .combat-tag-switch[data-relay] {
+    grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; height: 70px;
+    min-width: 0; min-height: 0; padding: 3px 0; text-align: center;
+  }
+  #root .expedition-game .skill-readiness.has-tag .combat-tag-switch[data-relay] :is(strong,small) { font-size: 11px; }
+  #root .expedition-game .skill-readiness.has-tag .combat-tag-switch[data-relay] > span { gap: 1px; }
+}
+@media (max-width: 900px), (max-height: 600px) {
+  .expedition-game .skill-readiness > .relay-strip { gap: 5px; min-height: 23px; padding: 3px 6px 5px 12px; }
+  .expedition-game .skill-readiness > .relay-strip > svg { display: none; }
+  .expedition-game .skill-readiness .combat-tag-switch > span { gap: 3px; }
+  .expedition-game .skill-readiness:has(> .relay-strip) .resonance-link { display: none; }
+}
+@media (max-width: 530px), (min-width: 721px) and (max-width: 830px) {
+  .expedition-game .skill-readiness:has(> .relay-strip) .resonance-strip > span:not(.harpoon-shield),
+  .expedition-game .skill-readiness:has(> .relay-strip) .harpoon-shield span,
+  .expedition-game .skill-readiness:has(> .relay-strip) .harpoon-gauge b,
+  .expedition-game .skill-readiness > .relay-strip > strong > span { display: none; }
+  .expedition-game .skill-readiness:has(> .relay-strip) .harpoon-gauge { padding: 0; gap: 2px; }
+  .expedition-game .skill-readiness:has(> .relay-strip) .harpoon-gauge i { width: 6px; }
+  .expedition-game .skill-readiness:has(> .relay-strip) .resonance-strip { gap: 3px; padding-right: 9px; }
+  .expedition-game .skill-readiness:has(> .relay-strip) .harpoon-shield { padding-left: 4px; font-size: 11px; }
+  .expedition-game .skill-readiness > .relay-strip { gap: 4px; padding-inline: 11px 4px; }
+}
+@media (max-width: 374px) {
+  /* The four echo pips remain on the operative above the shield. */
+  .expedition-game .skill-readiness:has(> .relay-strip) .resonance-strip:has(> .harpoon-shield) .harpoon-gauge { display: none; }
+}
+@media (max-width: 360px) {
+  .expedition-game .skill-readiness > .relay-strip { font-size: 11px; }
+  #root .expedition-game .skill-readiness .combat-ability-chip { padding-inline: 0; }
+  #root .expedition-game .skill-readiness .combat-ability-copy strong {
+    font-size: 12px; letter-spacing: -.045em;
+  }
+  #root .expedition-game .skill-readiness .combat-ability-chip:not(.is-cooling) .combat-skill-status {
+    font-size: 12px; letter-spacing: -.055em;
+  }
+  #root .expedition-game .skill-readiness .combat-ability-chip.is-cooling .combat-skill-status { font-size: 16px; }
+  #root .expedition-game .skill-readiness.has-tag .vital-cluster b { font-size: 16px; }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  /* Place the switch beside HP, including the narrow icon-free layout. */
+  #root .expedition-game .expedition-combat-dock.skill-readiness.has-tag .combat-dock-abilities {
+    position: static;
+    grid-template-columns: repeat(5, minmax(0,1fr));
+  }
+  #root .expedition-game .expedition-combat-dock.skill-readiness.has-tag .vital-cluster {
+    padding-right: 142px;
+  }
+  #root .expedition-game .expedition-combat-dock.skill-readiness.has-tag .combat-tag-switch[data-relay] {
+    display: flex !important; align-items: center; justify-content: center; gap: 6px !important;
+    position: absolute !important; inset: 1px 4px auto auto !important;
+    width: 132px !important; min-width: 0 !important; height: 29px !important;
+    min-height: 0 !important; padding: 0 3px 2px !important;
+  }
+  #root .expedition-game .expedition-combat-dock.skill-readiness.has-tag .combat-tag-switch[data-relay] :is(span,small) {
+    position: static !important; width: auto !important; height: auto !important; font-size: 11px;
+    line-height: 1.1; white-space: nowrap;
+  }
+  #root .expedition-game .skill-readiness .combat-tag-switch[data-relay] svg { display: none; }
+  #root .expedition-game .skill-readiness .combat-ability-chip .combat-ability-icon kbd { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .expedition-game .skill-readiness .combat-tag-switch[data-relay="window"]::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
+    background: linear-gradient(110deg,transparent 30%,#fff5 50%,transparent 70%);
+    animation: relay-sweep .7s ease-out both;
+  }
+  .game-reduced-motion .expedition-game .skill-readiness .combat-tag-switch[data-relay="window"]::after { content: none; }
+  @keyframes relay-sweep { from { transform: translateX(-90%); } to { transform: translateX(90%); } }
+}

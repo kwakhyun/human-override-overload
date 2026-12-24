@@ -5,11 +5,31 @@ function routeRuntimeAssetsThroughEdge() {
   return {
     name: "human-override-r2-runtime-assets",
     enforce: "pre",
+    transformIndexHtml: {
+      order: "post",
+      handler(html) {
+        // The preload URL must match the runtime URL to reuse the download.
+        return html.replace(/(<link rel="preload" as="image" href=")\.?\/assets\/overload\//g, "$1/cdn/assets/overload/");
+      },
+    },
     transform(code, id) {
       const normalized = id.replaceAll("\\", "/");
       if (!normalized.includes("/src/") || !code.includes("assets/overload/")) return null;
       const routed = code.replace(/(["'`])(?:\.\/|\/)assets\/overload\//g, "$1/cdn/assets/overload/");
       return routed === code ? null : { code: routed, map: null };
+    },
+  };
+}
+
+// Mirror the worker's read-through asset route for local production previews.
+function previewRuntimeAssets() {
+  return {
+    name: "overload-local-preview",
+    configurePreviewServer(server) {
+      server.middlewares.use((request, _response, next) => {
+        if (request.url?.startsWith("/cdn/assets/overload/")) request.url = request.url.slice(4);
+        next();
+      });
     },
   };
 }
@@ -48,6 +68,7 @@ export default defineConfig(({ command }) => ({
     },
   },
   plugins: [
+    previewRuntimeAssets(),
     ...(command === "build" ? [routeRuntimeAssetsThroughEdge()] : []),
     react(),
   ],

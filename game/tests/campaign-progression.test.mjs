@@ -12,7 +12,7 @@ import {
   getBaseUpgrade,
   getBaseUpgrades,
 } from "../src/game/content/baseUpgrades.js";
-import { BASE_NPCS } from "../src/game/content/campaign.js";
+import { BASE_NPCS, getCampaignRegions } from "../src/game/content/campaign.js";
 import {
   CHARACTER_SKILL_LOADOUTS,
   getCharacterSkillRanks,
@@ -47,6 +47,7 @@ import {
   getCampaignUpgradeStatus,
   loadCampaign,
   purchaseCampaignUpgrade,
+  recordEchoVictory,
   saveCampaign,
   setCampaignCharacter,
   sanitizeCampaign,
@@ -73,8 +74,8 @@ const FULL_CONTEXT = {
 test("HANA, ILYA, and every character skill-link progression line expose three ranks", () => {
   assert.equal(getBaseUpgrades("hana").length, 3);
   assert.equal(getBaseUpgrades("ilya").length, 5);
-  assert.equal(getBaseUpgrades("aegis").length, 4);
-  assert.equal(Object.keys(BASE_UPGRADE_LINES).length, 12);
+  assert.equal(getBaseUpgrades("aegis").length, 5);
+  assert.equal(Object.keys(BASE_UPGRADE_LINES).length, 13);
   assert.deepEqual(getBaseFacilities().map((facility) => facility.id), ["research", "equipment", "augmentation"]);
   assert.equal(getBaseFacility("research").npcId, "hana");
   assert.equal(getBaseFacility("equipment").npcId, "ilya");
@@ -96,7 +97,7 @@ test("HANA, ILYA, and every character skill-link progression line expose three r
 });
 
 test("character skill links are data-driven and migrate legacy AEGIS augments once with a core refund", () => {
-  assert.deepEqual(Object.keys(CHARACTER_SKILL_LOADOUTS), ["aegis", "mika", "vesper", "nox"]);
+  assert.deepEqual(Object.keys(CHARACTER_SKILL_LOADOUTS), ["aegis", "mika", "vesper", "nox", "yuna"]);
   for (const loadout of Object.values(CHARACTER_SKILL_LOADOUTS)) {
     assert.deepEqual(loadout.skills.map((skill) => skill.slot), ["Q", "E", "F", "R"]);
     assert.deepEqual(loadout.skills.map((skill) => skill.requiredGrade), [0, 1, 2, 3]);
@@ -113,13 +114,13 @@ test("character skill links are data-driven and migrate legacy AEGIS augments on
       "aegis-reflex-drive": 0,
     },
   });
-  assert.deepEqual(getCharacterSkillRanks(migrated), { aegis: 3, mika: 0, vesper: 0, nox: 0 });
+  assert.deepEqual(getCharacterSkillRanks(migrated), { aegis: 3, mika: 0, vesper: 0, nox: 0, yuna: 0 });
   assert.equal(migrated.augmentationCores, 16, "18 legacy cores minus the 6-core skill grade cost refunds 12 once");
   assert.equal("aegis-assault-sync" in migrated.augmentationRanks, false);
 
   const sanitizedAgain = sanitizeBaseProgression(migrated);
   assert.equal(sanitizedAgain.augmentationCores, 16, "the explicit new skill-link key makes migration idempotent");
-  assert.deepEqual(getCharacterSkillRanks(sanitizedAgain), { aegis: 3, mika: 0, vesper: 0, nox: 0 });
+  assert.deepEqual(getCharacterSkillRanks(sanitizedAgain), { aegis: 3, mika: 0, vesper: 0, nox: 0, yuna: 0 });
 
   const mixed = sanitizeBaseProgression({
     augmentationCores: 4,
@@ -129,7 +130,7 @@ test("character skill links are data-driven and migrate legacy AEGIS augments on
       "aegis-vital-frame": 1,
     },
   });
-  assert.deepEqual(getCharacterSkillRanks(mixed), { aegis: 3, mika: 0, vesper: 0, nox: 0 });
+  assert.deepEqual(getCharacterSkillRanks(mixed), { aegis: 3, mika: 0, vesper: 0, nox: 0, yuna: 0 });
   assert.equal(mixed.augmentationCores, 7, "a pre-created zero-valued skill key cannot discard legacy ranks or their refund");
   assert.equal(sanitizeBaseProgression(mixed).augmentationCores, 7, "the persisted migration version prevents a second refund");
 });
@@ -140,7 +141,7 @@ test("base progression has explicit currencies and sanitized rank maps", () => {
   assert.deepEqual(getProgressionResources(empty), { researchData: 0, equipmentParts: 0, augmentationCores: 0 });
   assert.equal(Object.keys(empty.researchRanks).length, 3);
   assert.equal(Object.keys(empty.equipmentRanks).length, 5);
-  assert.equal(Object.keys(empty.augmentationRanks).length, 4);
+  assert.equal(Object.keys(empty.augmentationRanks).length, 5);
 
   const sanitized = sanitizeBaseProgression({
     researchData: -4,
@@ -166,14 +167,16 @@ test("resource exchanges consume surplus currencies behind authored progression 
   const stocked = sanitizeBaseProgression({ researchData: 30, equipmentParts: 10 });
   assert.equal(getResourceExchangeStatus(stocked, { homeBaseUnlocked: false, completedRegionIds: [] }, "research-to-parts").reason, "base-locked");
   assert.equal(getResourceExchangeStatus(stocked, { homeBaseUnlocked: true, completedRegionIds: ["wrong-engine-core"] }, "research-to-parts").reason, "exchange-locked");
-  const context = { homeBaseUnlocked: true, completedRegionIds: ["wrong-engine-core", "glass-dune", "abyssal-archive", "glass-dune"] };
+  const duplicate = { homeBaseUnlocked: true, completedRegionIds: ["wrong-engine-core", "glass-dune", "glass-dune"] };
+  assert.equal(getResourceExchangeStatus(stocked, duplicate, "field-core-fabrication").reason, "exchange-locked");
+  const context = { homeBaseUnlocked: true, completedRegionIds: ["wrong-engine-core", "glass-dune", "abyssal-archive"] };
   const synthesis = exchangeProgressionResources(stocked, context, "research-to-parts", 2);
   assert.equal(synthesis.ok, true);
   assert.deepEqual(getProgressionResources(synthesis.progression), { researchData: 18, equipmentParts: 16, augmentationCores: 0 });
   const core = exchangeProgressionResources(synthesis.progression, context, "field-core-fabrication");
   assert.equal(core.ok, true);
-  assert.deepEqual(getProgressionResources(core.progression), { researchData: 6, equipmentParts: 8, augmentationCores: 1 });
-  assert.equal(exchangeProgressionResources(core.progression, context, "field-core-fabrication").reason, "insufficient-funds");
+  assert.deepEqual(getProgressionResources(core.progression), { researchData: 9, equipmentParts: 12, augmentationCores: 1 });
+  assert.equal(exchangeProgressionResources(core.progression, context, "field-core-fabrication", 2).reason, "insufficient-funds");
 });
 
 test("first and repeat regional victories grant distinct research and equipment rewards", () => {
@@ -214,6 +217,57 @@ test("v1 slots migrate to v2 without losing progress and receive retroactive fir
   assert.deepEqual(loadCampaign(storage), migrated);
   assert.equal(saveCampaign(migrated, storage), true);
   assert.ok(storage.values.has(CAMPAIGN_SAVE_KEY));
+});
+
+test("legacy first-clear grants and previously saved balances are never repriced", () => {
+  const slot = { id: "slot-1", completedRegionIds: getCampaignRegions().map(r => r.id) };
+  const migrated = sanitizeCampaign({ version: 1, slots: [slot] });
+  const progression = getCampaignProgression(migrated, "slot-1");
+  assert.deepEqual(getProgressionResources(progression), { researchData: 196, equipmentParts: 174, augmentationCores: 61 });
+  const current = { ...progression, researchData: 315, equipmentParts: 219, augmentationCores: 100 };
+  for (const version of [1, CAMPAIGN_SAVE_VERSION]) {
+    const campaign = sanitizeCampaign({ version, slots: [{ ...slot, progression: current }] });
+    assert.deepEqual(getCampaignProgression(campaign, "slot-1"), current);
+  }
+});
+
+test("one campaign pass funds both starting ultimates by region four and the whole roster before the finale", () => {
+  const slot = "slot-1";
+  const ids = getCampaignRegions().map(region => region.id);
+  let campaign = createCampaignSlot(createEmptyCampaign(), slot);
+  campaign = recordEchoVictory(campaign, slot, { endingMask: 1, clears: 1 });
+  const purchased = new Set();
+  let income = 0;
+  for (const [index, id] of ids.entries()) {
+    campaign = completeRegion(campaign, slot, id, { status: "victory", runId: id });
+    assert.equal(campaign.slots[0].completedRegionIds.length, index + 1);
+    income += campaign.slots[0].lastRegionRewards.augmentationCores;
+    assert.equal(income, [2, 5, 9, 13, 17, 21, 25, 30, 36][index]);
+    for (const line of Object.values(BASE_UPGRADE_LINES)) {
+      // Reserve spare cores for the initial two-person team until both
+      // ultimates are unlocked, then invest in the rest of the roster.
+      if (index < 3 && line.category === "augmentation" && !["aegis", "mika"].includes(line.characterId)) continue;
+      while (getCampaignUpgradeStatus(campaign, slot, line.id).purchasable) {
+        const purchase = purchaseCampaignUpgrade(campaign, slot, line.id);
+        assert.ok(purchase.ok);
+        campaign = purchase.campaign;
+        if (purchase.rank === 3) purchased.add(line.id);
+      }
+    }
+    const progression = getCampaignProgression(campaign, slot);
+    if (index === 2) {
+      assert.equal(getCharacterSkillRanks(progression).aegis, 3);
+      assert.equal(getCharacterSkillRanks(progression).mika, 2);
+    }
+    if (index === 3) {
+      assert.equal(getCharacterSkillRanks(progression).mika, 3);
+      assert.equal(calculateCombatBonuses(progression).damageMultiplier, 1.13);
+    }
+    if (index === 7) {
+      assert.equal(purchased.size, Object.keys(BASE_UPGRADE_LINES).length);
+      assert.equal(progression.augmentationCores, 0);
+    }
+  }
 });
 
 test("campaign victories award once per run ID and distinguish first from repeat clears", () => {

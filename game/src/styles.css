@@ -3243,7 +3243,7 @@ kbd {
 }
 
 .is-parry-window .phaser-host canvas {
-  filter: grayscale(1) contrast(1.2) brightness(0.78);
+  filter: grayscale(.25) contrast(1.1) brightness(.9);
   transition: filter 70ms linear;
 }
 

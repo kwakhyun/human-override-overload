@@ -33,7 +33,7 @@ test("VESPER launch gating and combat identity are authoritative in the simulati
   assert.equal(unlocked.player.reserveCharacterId, "aegis");
   assert.equal(unlocked.player.maxHp, 320);
   assert.equal(unlocked.player.speed, 245 * 1.12);
-  assert.equal(unlocked.player.fireRateMultiplier, 1.08);
+  assert.equal(unlocked.player.fireRateMultiplier, 1 / 1.08);
   assert.equal(unlocked.player.weaponDamageMultiplier, 1.16);
   assert.equal(unlocked.manualAbilities, unlocked.manualAbilityBanks.vesper);
   assert.equal(VESPER_MANUAL_ACTIVE_ABILITIES.empPulse.nameKo, "벡터 스텝");

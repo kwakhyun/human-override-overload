@@ -18,11 +18,14 @@ export function chooseQaReward(state) {
   if(reward)chooseLevelReward(state,reward.id);
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-export function terminalQaInput(s, branch='safe') {
+export function terminalQaInput(s, branch='safe', orbit=false) {
   const input=createSwarmInput(),p=s.player,m=s.expedition.mission;
   const enemies=s.enemies.filter(e=>!e.dead&&!(e.spawnDelay>0));
   let target;
   if(s.phase==='boss') target={x:s.boss.x-490,y:540};
+  else if(orbit && m.kind==='keys' && m.deposited===3){
+    target={x:m.hub.x+100*Math.cos(s.time*2),y:m.hub.y+100*Math.sin(s.time*2)};
+  }
   else if(m.kind==='escort')target=m.checkpoint===1&&!m.route?m.routeChoices.find(n=>n.id===branch):{x:m.ark.x-120,y:m.ark.y+100};
   else target=getTerminalTargets(m).sort((a,b)=>dist(a,p)-dist(b,p))[0]||p;
   if (p.hp < p.maxHp * .55 && s.phase === 'swarm') {

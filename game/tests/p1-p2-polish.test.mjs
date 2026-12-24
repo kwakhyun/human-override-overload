@@ -38,10 +38,12 @@ test("P1 modals trap focus, make background surfaces inert, and expose mobile ca
   assert.match(focusTrap, /event\.key !== "Tab"/);
   assert.match(focusTrap, /previouslyFocused\?\.isConnected/);
   assert.match(focusTrap, /document\.addEventListener\("keydown", trapFocus, true\)/);
-  assert.match(app, /useDialogFocusTrap\(modalRef, Boolean\(ability\)\)/);
+  assert.match(app, /useDialogFocusTrap\(tutorialSurface, Boolean\(combatTutorialAbility\)\)/);
+  assert.match(app, /ref=\{tutorialSurface\}[\s\S]*?<ExpeditionCombatDock[\s\S]*?<CombatAbilityTutorialOverlay/);
+  assert.match(app, /disabled=\{tutorialDimmed\}/);
   assert.match(app, /useDialogFocusTrap\(modalRef, !settingsOpen\)/);
   assert.match(screens, /function CarouselPosition/);
-  assert.match(screens, /className="base-facility-position"/);
+  assert.match(screens, /className="base-lobby-navigation" aria-label="헤이븐-09 시설 메뉴"/);
   assert.match(screens, /className="region-card-position"/);
   assert.match(screens, /className="home-base-surface" inert=\{modalOpen\} aria-hidden=\{modalOpen\}/);
   assert.match(screens, /inert=\{Boolean\(selectedRegion\)\}/);

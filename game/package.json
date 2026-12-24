@@ -15,7 +15,16 @@
     "db:generate": "drizzle-kit generate",
     "analyze:assets": "node scripts/production-asset-policy.mjs --report",
     "analyze:content": "node scripts/report-content-balance.mjs",
-    "generate:agent-voice": "node scripts/generate-google-agent-voice.mjs"
+    "generate:agent-voice": "node scripts/generate-google-agent-voice.mjs",
+    "artcraft:plan": "node scripts/artcraft/build-ability-art.mjs --dry-run",
+    "artcraft:build": "node scripts/artcraft/build-ability-art.mjs",
+    "artcraft:check": "node scripts/artcraft/build-ability-art.mjs --check",
+    "artcraft:verify-ui": "node scripts/verify-artcraft-ui.mjs",
+    "artcraft:visuals:plan": "node scripts/artcraft/build-visual-art.mjs --dry-run",
+    "artcraft:visuals:build": "node scripts/artcraft/build-visual-art.mjs",
+    "artcraft:visuals:check": "node scripts/artcraft/build-visual-art.mjs --check",
+    "artcraft:verify-visuals": "node scripts/verify-artcraft-visuals.mjs",
+    "artcraft:verify-skin": "node scripts/verify-artcraft-ui-skin.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.0",

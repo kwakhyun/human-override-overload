@@ -20,6 +20,7 @@ export const ASSET_KEYS = Object.freeze({
   playerMikaDirectionalAim: "mika-directional-aim-atlas",
   playerVesperDirectionalAim: "vesper-directional-aim-atlas",
   playerNoxDirectionalAim: "nox-directional-aim-atlas",
+  playerYunaDirectionalAim: "yuna-rescue-motion-atlas",
   enemyMotion: "overload-enemy-motion-atlas",
   enemyHunter: "overload-enemy-hunter-static",
   enemyRifleman: "overload-enemy-rifleman-static",
@@ -31,6 +32,13 @@ export const ASSET_KEYS = Object.freeze({
   bossForms: "overload-wrong-engine-forms",
   bossMotion: "overload-wrong-engine-motion-v2",
   combatFx: "overload-combat-fx-atlas",
+  artcraftAegisAbility: "overload-artcraft-aegis-ability-atlas",
+  artcraftSwordAbility: "overload-artcraft-sword-ability-atlas",
+  artcraftMikaAbility: "overload-artcraft-mika-ability-atlas",
+  artcraftVesperAbility: "overload-artcraft-vesper-ability-atlas",
+  artcraftNoxAbility: "overload-artcraft-nox-ability-atlas",
+  artcraftSwordFx: "overload-artcraft-sword-fx-atlas",
+  artcraftImpact: "overload-artcraft-impact-atlas",
   manualAbilityPixel: "overload-manual-ability-pixel-atlas",
   aegisWardHd: "overload-aegis-ward-hd-atlas",
   empPulseHd: "overload-emp-pulse-hd-atlas",
@@ -103,10 +111,10 @@ export const REGION_IDS = Object.freeze([DEFAULT_REGION_ID, "glass-dune", "abyss
 export type RegionId = (typeof REGION_IDS)[number];
 export type AssetProfile = "full" | "performance";
 export type MainWeaponId = "pulse-rifle" | "beam-sword";
-export type PlayableCharacterId = "aegis" | "mika" | "vesper" | "nox";
+export type PlayableCharacterId = "aegis" | "mika" | "vesper" | "nox" | "yuna";
 export type DefenseStageId = "haven-perimeter" | "relay-blackout" | "sovereign-night-siege";
 
-export const PLAYABLE_CHARACTER_IDS = Object.freeze(["aegis", "mika", "vesper", "nox"] as const);
+export const PLAYABLE_CHARACTER_IDS = Object.freeze(["aegis", "mika", "vesper", "nox", "yuna"] as const);
 
 export function resolveAssetProfile(profile?: string): AssetProfile {
   return profile === "performance" ? "performance" : "full";
@@ -127,6 +135,7 @@ export function resolveRegionId(regionId?: string): RegionId {
 }
 
 export const COMMON_GAME_ASSETS: readonly AssetDefinition[] = Object.freeze([
+    { key: ASSET_KEYS.artcraftImpact, path: "./assets/overload/artcraft/combat/impact.png", performancePath: "./assets/overload/artcraft/combat/performance/impact.png", kind: "atlas" as const, columns: 8, rows: 2 },
   { key: ASSET_KEYS.enemyHunter, path: "./assets/overload/enemies/hunter.png", kind: "image" },
   { key: ASSET_KEYS.enemyRifleman, path: "./assets/overload/enemies/suppressor.png", kind: "image" },
   { key: ASSET_KEYS.enemySniper, path: "./assets/overload/enemies/brute.png", kind: "image" },
@@ -182,33 +191,46 @@ export function getDefenseGameAssets(stageId?: string): readonly AssetDefinition
 
 export const DEFENSE_GAME_ASSETS: readonly AssetDefinition[] = getDefenseGameAssets("haven-perimeter");
 
-export const WEAPON_GAME_ASSETS: Readonly<Record<MainWeaponId, readonly AssetDefinition[]>> = Object.freeze({
-  "pulse-rifle": Object.freeze([
-    { key: ASSET_KEYS.playerDirectionalAim, path: "./assets/overload/quality-v3/aegis-operative.png", performancePath: "./assets/overload/quality-v3/performance/aegis-operative.png", kind: "motion" as const, columns: 8, rows: 8 },
+// Prior approved sheets stay locally owned and recoverable without duplicate GPU residency.
+export const RETAINED_ABILITY_ARTWORK_ASSETS: readonly AssetDefinition[] = Object.freeze([
     { key: ASSET_KEYS.manualAbilityPixel, path: "./assets/overload/quality-v3/aegis-skills.png", performancePath: "./assets/overload/quality-v3/performance/aegis-skills.png", kind: "atlas" as const, columns: 6, rows: 4 },
     { key: ASSET_KEYS.aegisWardHd, path: "./assets/overload/quality-v3/aegis-ward.png", performancePath: "./assets/overload/quality-v3/performance/aegis-ward.png", kind: "atlas" as const, columns: 6, rows: 1 },
     { key: ASSET_KEYS.empPulseHd, path: "./assets/overload/quality-v3/emp-pulse.png", performancePath: "./assets/overload/quality-v3/performance/emp-pulse.png", kind: "atlas" as const, columns: 6, rows: 1 },
-  ]),
-  "beam-sword": Object.freeze([
-    { key: ASSET_KEYS.playerSwordDirectionalAim, path: "./assets/overload/quality-v3/aegis-sword-operative.png", performancePath: "./assets/overload/quality-v3/performance/aegis-sword-operative.png", kind: "motion" as const, columns: 8, rows: 8 },
     { key: ASSET_KEYS.swordSkillPixel, path: "./assets/overload/quality-v3/sword-auto-skills.png", performancePath: "./assets/overload/quality-v3/performance/sword-auto-skills.png", kind: "atlas" as const, columns: 6, rows: 4 },
     { key: ASSET_KEYS.swordManualAbilityPixel, path: "./assets/overload/quality-v3/sword-manual-skills.png", performancePath: "./assets/overload/quality-v3/performance/sword-manual-skills.png", kind: "atlas" as const, columns: 6, rows: 4 },
+    { key: ASSET_KEYS.mikaAbilityPixel, path: "./assets/overload/quality-v3/mika-skills.png", performancePath: "./assets/overload/quality-v3/performance/mika-skills.png", kind: "atlas" as const, columns: 6, rows: 4 },
+    { key: ASSET_KEYS.vesperAbilityHd, path: "./assets/overload/quality-v3/vesper-skills.png", performancePath: "./assets/overload/quality-v3/performance/vesper-skills.png", kind: "atlas" as const, columns: 6, rows: 4 },
+    { key: ASSET_KEYS.noxAbilityHd, path: "./assets/overload/quality-v3/nox-skills.png", performancePath: "./assets/overload/quality-v3/performance/nox-skills.png", kind: "atlas" as const, columns: 6, rows: 4 },
+]);
+
+export const WEAPON_GAME_ASSETS: Readonly<Record<MainWeaponId, readonly AssetDefinition[]>> = Object.freeze({
+  "pulse-rifle": Object.freeze([
+    { key: ASSET_KEYS.artcraftAegisAbility, path: "./assets/overload/artcraft/combat/aegis-ability.png", performancePath: "./assets/overload/artcraft/combat/performance/aegis-ability.png", kind: "atlas" as const, columns: 8, rows: 4 },
+    { key: ASSET_KEYS.playerDirectionalAim, path: "./assets/overload/quality-v3/aegis-operative.png", performancePath: "./assets/overload/quality-v3/performance/aegis-operative.png", kind: "motion" as const, columns: 8, rows: 8 },
+  ]),
+  "beam-sword": Object.freeze([
+    { key: ASSET_KEYS.artcraftSwordAbility, path: "./assets/overload/artcraft/combat/sword-ability.png", performancePath: "./assets/overload/artcraft/combat/performance/sword-ability.png", kind: "atlas" as const, columns: 8, rows: 4 },
+    { key: ASSET_KEYS.artcraftSwordFx, path: "./assets/overload/artcraft/combat/sword-fx.png", performancePath: "./assets/overload/artcraft/combat/performance/sword-fx.png", kind: "atlas" as const, columns: 8, rows: 4 },
+    { key: ASSET_KEYS.playerSwordDirectionalAim, path: "./assets/overload/quality-v3/aegis-sword-operative.png", performancePath: "./assets/overload/quality-v3/performance/aegis-sword-operative.png", kind: "motion" as const, columns: 8, rows: 8 },
   ]),
 });
 
 export const OPERATIVE_GAME_ASSETS: Readonly<Record<PlayableCharacterId, readonly AssetDefinition[]>> = Object.freeze({
   aegis: Object.freeze([]),
   mika: Object.freeze([
+    { key: ASSET_KEYS.artcraftMikaAbility, path: "./assets/overload/artcraft/combat/mika-ability.png", performancePath: "./assets/overload/artcraft/combat/performance/mika-ability.png", kind: "atlas" as const, columns: 8, rows: 4 },
     { key: ASSET_KEYS.playerMikaDirectionalAim, path: "./assets/overload/quality-v3/mika-operative.png", performancePath: "./assets/overload/quality-v3/performance/mika-operative.png", kind: "motion" as const, columns: 8, rows: 8 },
-    { key: ASSET_KEYS.mikaAbilityPixel, path: "./assets/overload/quality-v3/mika-skills.png", performancePath: "./assets/overload/quality-v3/performance/mika-skills.png", kind: "atlas" as const, columns: 6, rows: 4 },
   ]),
   vesper: Object.freeze([
+    { key: ASSET_KEYS.artcraftVesperAbility, path: "./assets/overload/artcraft/combat/vesper-ability.png", performancePath: "./assets/overload/artcraft/combat/performance/vesper-ability.png", kind: "atlas" as const, columns: 8, rows: 4 },
     { key: ASSET_KEYS.playerVesperDirectionalAim, path: "./assets/overload/quality-v3/vesper-operative.png", performancePath: "./assets/overload/quality-v3/performance/vesper-operative.png", kind: "motion" as const, columns: 8, rows: 8 },
-    { key: ASSET_KEYS.vesperAbilityHd, path: "./assets/overload/quality-v3/vesper-skills.png", performancePath: "./assets/overload/quality-v3/performance/vesper-skills.png", kind: "atlas" as const, columns: 6, rows: 4 },
+  ]),
+  yuna: Object.freeze([
+    { key: ASSET_KEYS.playerYunaDirectionalAim, path: "./assets/overload/quality-v3/yuna-operative.png", performancePath: "./assets/overload/quality-v3/performance/yuna-operative.png", kind: "motion" as const, columns: 4, rows: 6 },
   ]),
   nox: Object.freeze([
+    { key: ASSET_KEYS.artcraftNoxAbility, path: "./assets/overload/artcraft/combat/nox-ability.png", performancePath: "./assets/overload/artcraft/combat/performance/nox-ability.png", kind: "atlas" as const, columns: 8, rows: 4 },
     { key: ASSET_KEYS.playerNoxDirectionalAim, path: "./assets/overload/quality-v3/nox-operative.png", performancePath: "./assets/overload/quality-v3/performance/nox-operative.png", kind: "motion" as const, columns: 8, rows: 8 },
-    { key: ASSET_KEYS.noxAbilityHd, path: "./assets/overload/quality-v3/nox-skills.png", performancePath: "./assets/overload/quality-v3/performance/nox-skills.png", kind: "atlas" as const, columns: 6, rows: 4 },
   ]),
 });
 
@@ -369,13 +391,17 @@ export function getBossGameAssetsForRegion(regionId?: string, profile: AssetProf
 }
 
 export const DOM_PREVIEW_ASSET_PATHS = Object.freeze({
-  intro: "./assets/overload/intro/start-screen-anime-v1.webp",
+  intro: "./assets/overload/horizon/aegis.webp",
+  archiveSky: "./assets/overload/intro/start-screen-anime-v1.webp",
+  dawn: "./assets/overload/horizon/dawn.webp",
+  lastEcho: "./assets/overload/horizon/yuna.webp",
   map: "./assets/overload/environment/sector-01-shattered-approach.webp",
   player: "./assets/overload/portraits/anime-v1/aegis.webp",
   portrait: "./assets/overload/portraits/anime-v1/aegis.webp",
   mikaPortrait: "./assets/overload/portraits/anime-v1/mika.webp",
   vesperPortrait: "./assets/overload/portraits/anime-v1/vesper.webp",
   noxPortrait: "./assets/overload/portraits/anime-v1/nox.webp",
+  yunaPortrait: "./assets/overload/portraits/anime-v1/yuna.webp",
   hunter: "./assets/overload/enemies/hunter.png",
   suppressor: "./assets/overload/enemies/suppressor.png",
   brute: "./assets/overload/enemies/brute.png",
@@ -433,6 +459,56 @@ export const DOM_PREVIEW_ASSET_PATHS = Object.freeze({
   rewardSquadRecall: "./assets/overload/ui/rewards/squadRecall.webp",
   rewardAiCore: "./assets/overload/ui/rewards/aiCore.webp",
 });
+
+// DOM-only skill symbols authored with VectorCraft; never part of Phaser preload.
+// ArtCraft materials are consumed directly by Three.js and DOM surfaces; never Phaser-preloaded.
+export const ARTCRAFT_ENVIRONMENT_PATHS = Object.freeze({
+  floorByStyle: Object.freeze({
+    transit: "./assets/overload/artcraft/environments/transit-deck.png",
+    glass: "./assets/overload/artcraft/environments/glass-deck.png",
+    archive: "./assets/overload/artcraft/environments/archive-deck.png",
+    foundry: "./assets/overload/artcraft/environments/foundry-deck.png",
+    storm: "./assets/overload/artcraft/environments/storm-deck.png",
+    gene: "./assets/overload/artcraft/environments/gene-deck.png",
+    eclipse: "./assets/overload/artcraft/environments/eclipse-deck.png",
+    ark: "./assets/overload/artcraft/environments/ark-deck.png",
+    throne: "./assets/overload/artcraft/environments/throne-deck.png",
+  }),
+  metal: "./assets/overload/artcraft/environments/machined-metal.png",
+});
+
+export const ARTCRAFT_UI_PATHS = Object.freeze({
+  panelGrain: "./assets/overload/artcraft/ui/panel-grain.png",
+  commandFrame: "./assets/overload/artcraft/ui/command-frame.png",
+  actionRail: "./assets/overload/artcraft/ui/action-rail.png",
+});
+
+export const ABILITY_ICON_PATHS = Object.freeze({
+  empPulse: "./assets/overload/ui/abilities/empPulse.png",
+  aegisWard: "./assets/overload/ui/abilities/aegisWard.png",
+  stratosRun: "./assets/overload/ui/abilities/stratosRun.png",
+  helixTempest: "./assets/overload/ui/abilities/helixTempest.png",
+  spectralSwordArray: "./assets/overload/ui/abilities/spectralSwordArray.png",
+  phantomRend: "./assets/overload/ui/abilities/phantomRend.png",
+  imperialSwordDomain: "./assets/overload/ui/abilities/imperialSwordDomain.png",
+  heavenfallExecution: "./assets/overload/ui/abilities/heavenfallExecution.png",
+  prismRicochet: "./assets/overload/ui/abilities/prismRicochet.png",
+  ribbonVortex: "./assets/overload/ui/abilities/ribbonVortex.png",
+  cometDuet: "./assets/overload/ui/abilities/cometDuet.png",
+  heartbeatCarnival: "./assets/overload/ui/abilities/heartbeatCarnival.png",
+  vectorStep: "./assets/overload/ui/abilities/vectorStep.png",
+  zeroMark: "./assets/overload/ui/abilities/zeroMark.png",
+  railBurst: "./assets/overload/ui/abilities/railBurst.png",
+  deadline: "./assets/overload/ui/abilities/deadline.png",
+  censorGrid: "./assets/overload/ui/abilities/censorGrid.png",
+  nullAppeal: "./assets/overload/ui/abilities/nullAppeal.png",
+  redWarrant: "./assets/overload/ui/abilities/redWarrant.png",
+  finalDecree: "./assets/overload/ui/abilities/finalDecree.png",
+  sonarBeacon: "./assets/overload/ui/abilities/sonarBeacon.png",
+  rescueBuoy: "./assets/overload/ui/abilities/rescueBuoy.png",
+  tidalTow: "./assets/overload/ui/abilities/tidalTow.png",
+  whaleSong: "./assets/overload/ui/abilities/whaleSong.png",
+} as const);
 
 export const TITLE_BGM_PATH = "./assets/audio/under-ashen-skies-title.mp3";
 export const BASE_BGM_PATH = "./assets/audio/last-light-in-haven-09.mp3";
