@@ -132,11 +132,11 @@ function ControlsSettings({ settings, onChange }) {
         <article><Mouse weight="fill" /><div><strong>조준과 전투</strong><span><kbd>마우스</kbd> 조준</span><span><kbd>Q / E / F / R</kbd> 전술 스킬</span><span><kbd>T</kbd> 전투원 교대</span></div></article>
       </div>
       <div className="settings-control-layout settings-touch-controls">
-        <article><GameController weight="fill" /><div><strong>터치 이동과 조준</strong><span>전장 빈 곳을 누른 채 드래그해 이동합니다.</span><span>가까운 적을 자동으로 조준하고 공격합니다.</span></div></article>
-        <article><Crosshair weight="fill" /><div><strong>회피와 전술 스킬</strong><span>하단의 대시·스킬·교대 버튼을 누르세요.</span><span>보스 패링과 번호 폭탄은 화면 안내에 따라 터치하세요.</span></div></article>
+        <article><GameController weight="fill" /><div><strong>이동과 자동 공격</strong><span>전장 빈 곳을 누른 채 원하는 방향으로 끌어 보세요.</span><span>가까운 적을 자동으로 조준하고 공격합니다.</span></div></article>
+        <article><Crosshair weight="fill" /><div><strong>회피와 전술 스킬</strong><span>이동하면서 다른 엄지로 대시나 스킬을 누르세요. 정지 화면에서 조작 손과 빠른 대시를 바꿀 수 있어요.</span><span>파란 신호에 패링을 누르세요. 금색에 맞추면 정밀 반격합니다.</span></div></article>
       </div>
       <ToggleRow icon={Pulse} title="터치 진동 피드백" description="지원되는 모바일 기기에서 피격과 스킬 입력을 진동으로 알립니다." checked={settings.hapticsEnabled !== false} onChange={(value) => onChange({ hapticsEnabled: value })} />
-      <aside className="settings-info-strip"><GameController weight="fill" /><span>모바일에서는 화면 드래그 이동과 자동 조준이 활성화됩니다.</span></aside>
+      <aside className="settings-info-strip"><GameController weight="fill" /><span>스킬 사용 후 3초 안에 예비 전투원으로 교대하면 5초간 지원을 받습니다.</span></aside>
     </div>
   );
 }
@@ -205,7 +205,7 @@ export function GameSettingsOverlay({ settings = {}, saved = true, onChange, onR
               </button>
             ))}
           </nav>
-          <article className="game-settings-content" id="settings-panel" role="tabpanel" aria-labelledby={`settings-tab-${activeTab}`} tabIndex={0}>
+          <article className="game-settings-content" key={activeTab} id="settings-panel" role="tabpanel" aria-labelledby={`settings-tab-${activeTab}`} tabIndex={0}>
             {activeTab === "general" && <GeneralSettings settings={settings} onChange={onChange} />}
             {activeTab === "audio" && <AudioSettings settings={settings} onChange={onChange} />}
             {activeTab === "graphics" && <GraphicsSettings settings={settings} onChange={onChange} fullscreen={fullscreen} onToggleFullscreen={toggleFullscreen} fullscreenError={fullscreenError} />}

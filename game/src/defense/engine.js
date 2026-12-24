@@ -615,6 +615,10 @@ export function getDefenseHud(state) {
     focusName:focus?ENEMY_DEFINITIONS[focus.role].label:null,
     threat:threat?{id:threat.id,role:threat.role,remaining:threat.cast.remaining,focused:threat.id===state.focusId,total:casting.length}:null,
     towerCount:state.towers.length,
+    pads:state.nodes.map(({id})=>{
+      const placed=state.towers.find(unit=>unit.nodeId===id);
+      return {id,type:placed?.type??null,rank:placed?.rank??0,jammed:placed?.jammed>0};
+    }),
     systems:DEFENSE_TOWER_IDS.map(type=>state.towers.filter(tower=>tower.type===type).length),
     selectedTower: tower ? {
       id: tower.id, type: tower.type, rank: tower.rank, maxRank: 3, specialization: tower.specialization,

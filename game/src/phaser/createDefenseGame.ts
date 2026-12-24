@@ -21,6 +21,7 @@ export type DefenseGameController = Readonly<{
   selectNode: (nodeId: string) => boolean;
   cycleNode: (direction: number) => boolean;
   setSuspended: (suspended: boolean) => void;
+  interrupt: () => void;
   setSpeed: (speed: number) => boolean;
   destroy: () => void;
 }>;
@@ -78,6 +79,7 @@ export function createDefenseGame(parent: HTMLElement, callbacks: DefenseSceneCa
     selectNode: (nodeId: string) => battle.selectNode(nodeId),
     cycleNode: (direction: number) => battle.cycleNode(direction),
     setSuspended: (suspended: boolean) => battle.setSuspended(suspended),
+    interrupt: () => battle.interrupt(),
     setSpeed: (speed: number) => battle.setSpeed(speed),
     destroy: () => {
       if (destroyed) return;

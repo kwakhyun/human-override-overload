@@ -12,7 +12,10 @@ const browser=await launchQaBrowser();
 const selected=process.argv.slice(2);
 const errors=[],results=[];
 try{
- for(const [layout,width,height,slot] of [["desktop",1366,768,0],["portrait",390,844,1],["landscape",844,390,2],["small",360,640,0],["wide",1920,1080,0]]){
+ for(const [layout,width,height,slot] of [
+   ["desktop",1366,768,0],["phone",375,667,0],["portrait",390,844,1],["landscape",844,390,2],
+   ["small",360,640,0],["wide",1920,1080,0],["tiny",320,568,0],["flat",568,320,2],["short",640,360,1],
+ ]){
   if(selected.length && !selected.includes(layout))continue;
   const touch=height>width||height<480;
   const ctx=await browser.newContext({viewport:{width,height},hasTouch:touch});
@@ -45,14 +48,28 @@ try{
       onSelect:(stageId,doctrineId)=>window.mount(window.views.DefenseArenaScreen,{stageId,doctrineId,sfx:{play:noop},showTutorial:true,onTutorialComplete:noop,onBase:noop,onFinish:result=>{window.outcome=result;window.mount(window.views.DefenseResultScreen,{result,stage,rewards:stage.rewards.firstClear,onRetry:noop,onBase:noop});}})});
   },{stages:DEFENSE_STAGES,stage});
   await shot("stages");
-  await page.locator(".defense-stage-card").nth(slot).click();
+  if(touch)await page.locator(".defense-stage-card").nth(slot).tap();
+  else await page.locator(".defense-stage-card").nth(slot).click();
   await page.waitForFunction(()=>window.battle?.view);
   await shot("guide");
   await page.keyboard.press("1");
   assert.equal(await page.evaluate(()=>battle.state.towers.length),0);
-  await page.keyboard.press("Escape");
+  if(touch)await tap(".defense-guide-skip");
+  else await page.keyboard.press("Escape");
   await page.waitForSelector(".defense-guide-overlay",{state:"hidden"});
   await shot("ready");
+  if(touch){
+    const button=page.locator("[data-defense-tower=skyfireBattery]");
+    const b=await button.boundingBox();
+    const cd=await ctx.newCDPSession(page);
+    await cd.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2}]});
+    await page.waitForFunction(()=>battle.view.preview==="skyfireBattery",null,{timeout:3500});
+    await shot("range");
+    await cd.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    await page.waitForTimeout(100);
+    assert.deepEqual(await page.evaluate(()=>[battle.view.preview,battle.state.towers.length]),[null,0]);
+    await cd.detach();
+  }
   const clickPoint=async (x,y)=>{
     const spot=await page.evaluate(({x,y})=>{
       const rectangle=battle.game.canvas.getBoundingClientRect();
@@ -69,6 +86,20 @@ try{
   await tap("[data-defense-tower=pulseSentry]");
   const first=await page.evaluate(()=>battle.state.towers[0]?.nodeId);
   assert.ok(first);
+  if(touch){
+    await tap(".hd-pad-index");
+    await shot("pads");
+    const targets=await page.locator("[data-pad]").evaluateAll(all=>all.map(el=>{
+      const b=el.getBoundingClientRect();
+      return b.height>=44&&b.width>=44&&b.bottom<=innerHeight&&b.top>=0&&b.left>=0&&b.right<=innerWidth;
+    }));
+    assert.equal(targets.length,12);
+    assert.ok(targets.every(Boolean));
+    await tap("[data-pad="+first+"]");
+    assert.equal(await page.evaluate(()=>battle.state.selectedNodeId),first);
+    await tap(".hd-upgrades button:first-child");
+    assert.equal(await page.evaluate(()=>battle.state.towers[0].targetPriority),"strong");
+  }
   if(layout==="portrait"){
     await page.evaluate(()=>{window.previousState=battle.state;});
     await page.setViewportSize({width:height,height:width});
@@ -86,7 +117,19 @@ try{
   await tap("[data-hd-upgrade]");await shot("specialization");
   await tap(".hd-branches button:first-child");await tap("[data-hd-sell]");await tap("[data-hd-sell]");
   assert.equal(await page.evaluate(()=>battle.state.towers.length),0);
-  if(selected.includes("screens")||layout==="small"||layout==="wide"){
+  if(selected.includes("screens")||["small","wide","tiny","flat","short"].includes(layout)){
+    if(touch){
+      await tap("[data-defense-tower=pulseSentry]");
+      await tap("[data-defense-wave]");
+      await tap(".hd-pad-index");
+      await page.evaluate(()=>window.dispatchEvent(new Event("blur")));
+      await tap(".hd-pad-picker header button");
+      await page.waitForTimeout(100);
+      assert.equal(await page.evaluate(()=>battle.simulationSpeed),0);
+      await shot("paused");
+      await tap("[data-defense-wave]");
+      assert.equal(await page.evaluate(()=>battle.simulationSpeed),1);
+    }
     await page.evaluate(()=>window.mount(window.views.DefenseResultScreen,{
       result:{status:"victory",rank:"A",score:92440,kills:125,waves:stage.waveCounts.length,interrupts:3,earlyCallCredits:144,coreHp:stage.baseHp,maxCoreHp:stage.baseHp,laneLeaks:[0,0,2],ace:{name:"펄스 포탑",pad:"03",kills:62}},
       stage,rewards:stage.rewards.firstClear,onRetry:()=>{},onBase:()=>{}
@@ -108,10 +151,20 @@ try{
       actions++;
       if(action.pad)await pad(action.pad);
       if(action.key==="start")await tap("[data-defense-wave]");
-      if(action.key==="protocol")await tap("[data-protocol="+action.id+"]");
+      if(action.key==="protocol"){
+        if(touch)await page.evaluate(()=>window.dispatchEvent(new Event("blur")));
+        await tap("[data-protocol="+action.id+"]");
+        if(touch){
+          assert.equal(await page.evaluate(()=>battle.simulationSpeed),0);
+          await tap(".hd-speed button:nth-child(2)");
+        }
+      }
       if(action.key==="build")await tap("[data-defense-tower="+action.id+"]");
       if(action.key==="upgrade")await tap("[data-hd-upgrade]");
-      if(action.key==="spec")await page.locator(".hd-branches button").nth(action.index).click();
+      if(action.key==="spec"){
+        const option=page.locator(".hd-branches button").nth(action.index);
+        if(touch)await option.tap();else await option.click();
+      }
       if(action.key==="focus")await clickPoint(action.x,action.y);
       if(["empSweep","orbitalStrike","emergencyRepair"].includes(action.key)){
         await tap("[data-order="+action.key+"]");

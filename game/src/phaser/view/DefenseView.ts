@@ -52,7 +52,7 @@ export class DefenseView {
   private readonly approachMarkers:Phaser.GameObjects.Text[]=[];
   private readonly motionAllowed=!window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  constructor(scene: Phaser.Scene, state: DefenseState, onSelectNode: (nodeId: string) => void, portrait = false) {
+  constructor(scene: Phaser.Scene, state: DefenseState, portrait = false) {
     this.scene = scene;
     this.portrait = portrait;
     const width = portrait ? 720 : 1280;
@@ -109,7 +109,6 @@ export class DefenseView {
         .setInteractive({ useHandCursor: true,
           hitArea:new Phaser.Geom.Circle(portrait?31:34,portrait?31:34,portrait?42:48),
           hitAreaCallback:Phaser.Geom.Circle.Contains });
-      zone.on("pointerdown", () => onSelectNode(node.id));
       zone.on("pointerover", () => zone.setScale(1.08));
       zone.on("pointerout", () => zone.setScale(1));
       this.nodeZones.set(node.id, zone);
@@ -134,17 +133,25 @@ export class DefenseView {
       : {x:Phaser.Math.Clamp(x,0,1280),y:Phaser.Math.Clamp(y,0,720)};
   }
 
-  enemyAt(state:DefenseState,x:number,y:number) {
-    let id:string|null=null, closest=Infinity;
+  pickTarget(state:DefenseState,x:number,y:number,touch:boolean) {
+    const scale=this.scene.scale;
+    const minimum=touch?23*scale.width/Math.max(1,scale.displaySize.width):0;
+    let pick:{id:string;kind:"enemy"|"pad"}|null=null,closest=Infinity;
+    for(const [id,zone] of this.nodeZones) {
+      const distance=Math.hypot(zone.x-x,zone.y-y);
+      if(distance<=Math.max(minimum,this.portrait?42:48)&&distance<closest){
+        closest=distance;pick={id,kind:"pad"};
+      }
+    }
     for(const enemy of state.enemies){
       if(enemy.hp<=0)continue;
       const p=this.toDisplay(enemy.x,enemy.y);
       const distance=Math.hypot(p.x-x,p.y-y);
-      if(distance<Math.max(this.enemySize(enemy.role)*.46,this.portrait?44:38) && distance<closest){
-        closest=distance; id=enemy.id;
+      if(distance<Math.max(minimum,this.enemySize(enemy.role)*.46,this.portrait?44:38) && distance<closest){
+        closest=distance; pick={id:enemy.id,kind:"enemy"};
       }
     }
-    return id;
+    return pick;
   }
 
   // Portrait scales x and y independently. Project world-space circles as

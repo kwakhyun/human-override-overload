@@ -1,0 +1,175 @@
+/* Small-screen sortie controls */
+#nightjar-support .support-preview, #nightjar-atlas #formation .sortie-jump { display:none; }
+/* Compare all three bonuses before committing. Keep the apply button close to
+   the thumb and let the pilot portrait take whatever space remains. */
+@media (max-width: 1040px), (max-height: 620px) {
+  #nightjar-support {
+    --edge:clamp(10px,3vw,22px); --gap:clamp(6px,1.15dvh,14px);
+    height:100dvh; width:100%; min-height:0; max-height:none; overflow:hidden;
+    display:grid; grid-template: auto minmax(0,1fr) / minmax(0,1fr);
+    background:#081a30; color:white; font-family:var(--font-ui);
+    padding:env(safe-area-inset-top) max(env(safe-area-inset-right),var(--edge)) env(safe-area-inset-bottom) max(env(safe-area-inset-left),var(--edge));
+  }
+  #nightjar-support .flight-ops-map { opacity:.85; filter:none; }
+  #nightjar-support .flight-ops-shade { background:linear-gradient(160deg,#041022da,#0d243684 34%,#04142bf5 90%); }
+  #nightjar-support button { touch-action:manipulation; }
+  #nightjar-support .flight-ops-heading { display:flex; min-height:0; padding:var(--gap) 0; border:0; box-shadow:none; background:none; justify-content:space-between; gap:6px; }
+  #nightjar-support .flight-ops-heading :is(kbd,small,p,ol), #nightjar-support .flight-ops-heading::after,
+  #nightjar-support .flight-command-board, #nightjar-support .flight-ops-record,
+  #nightjar-support .flight-ops-lark :is(small,button > span:not(.npc-portrait-camera)), #nightjar-support .flight-ops-lark::before,
+  #nightjar-support .flight-plan-brief::before,
+  #nightjar-support .flight-plan-title :is(small,em), #nightjar-support .flight-plan-index,
+  #nightjar-support .flight-plan-brief > header :is(span,small,em) { display:none; }
+  #nightjar-support .flight-ops-heading h1 {margin:0; font:810 clamp(21px,5vw,30px)/1.2 var(--font-ui); letter-spacing:-.04em}
+  #nightjar-support .campaign-back { display:flex;align-items:center;justify-content:center;gap:8px; padding:8px 12px; min-height:44px; font-size:15px; }
+  #nightjar-support .flight-ops-console {
+    display:grid; position:relative; z-index:2; min-height:0; width:auto; min-width:0; padding:0 0 var(--gap); margin:0;
+    grid-template:minmax(90px,1fr) auto auto / minmax(0,1fr);
+    grid-template-areas:"pilot" "plans" "confirm"; gap:var(--gap); overflow-y:auto; overflow-x:hidden;
+  }
+  #nightjar-support .flight-ops-lark {
+    grid-area:pilot; min-height:0; height:auto; display:grid; grid-template:minmax(0,1fr) / 37% minmax(0,1fr);
+    padding:0; border:0; background:none; overflow:hidden; align-items:stretch;
+  }
+  #nightjar-support .flight-ops-lark-portrait {
+    position:relative; inset:auto; min-height:0; width:auto; height:100%; mask-image:none;
+    background:transparent; overflow:hidden; padding:0;
+  }
+  #nightjar-support .flight-ops-lark-portrait .npc-portrait-camera {inset:0; width:100%; height:100%; }
+  #nightjar-support .flight-ops-lark > div:last-child {
+    position:relative; inset:auto; display:grid; align-self:center; align-content:center;
+    width:100%; height:auto; min-height:0; max-height:100%; overflow:auto; padding:8px 10px; gap:4px;
+    border:0; border-left:2px solid #96e9ff; background:linear-gradient(90deg,#04152be8,#04152b88);
+  }
+  #nightjar-support .flight-ops-lark strong {font:800 15px/1.2 var(--font-ui); color:#a6edff;}
+  #nightjar-support .flight-ops-lark p {font:550 clamp(13px,3.5vw,16px)/1.42 var(--font-ui); color:white; margin:0; word-break:keep-all;}
+  #nightjar-support .flight-plan-rail {
+    grid-area:plans; display:grid; grid-template:repeat(3,minmax(56px,1fr)) / minmax(0,1fr); width:100%; min-height:0; min-width:0; overflow:visible; gap:6px;
+    margin:0; padding:0; scroll-snap-type:none; border:0; background:none;
+  }
+  #nightjar-support .flight-plan-card {
+    width:100%; min-width:0; height:auto; min-height:0; padding:6px 10px; gap:3px 8px; transform:none;
+    grid-template: auto auto / 32px minmax(0,1fr) auto; align-content:center; align-items:center;
+    background:#0b2039ed; color:#e4f3ff; border:1px solid #9dd4fa50; clip-path:none; border-radius:3px;
+  }
+  #nightjar-support .flight-plan-card.is-selected { border-color:var(--flight-accent); background:linear-gradient(100deg,color-mix(in srgb,var(--flight-accent) 18%,#081c34),#06162b); box-shadow:inset 3px 0 var(--flight-accent); }
+  #nightjar-support .flight-plan-card.is-locked {opacity:.78;}
+  #nightjar-support .flight-plan-icon { grid-area:1/1/3/2; width:32px; height:32px; }
+  #nightjar-support .flight-plan-icon svg {width:21px; height:21px;}
+  #nightjar-support .flight-plan-title strong {margin:0; font:760 clamp(15px,4vw,18px)/1.28 var(--font-ui); white-space:nowrap;}
+  #nightjar-support .flight-plan-status {position:static; display:flex; padding:0; font:650 12px/1.3 var(--font-ui); color:var(--flight-accent); white-space:nowrap;}
+  #nightjar-support .support-preview {grid-area:2/2/3/4; display:block; color:#c5deed; font:540 clamp(12px,3.3vw,14px)/1.3 var(--font-ui); text-align:left;}
+  #nightjar-support .flight-plan-brief {
+    grid-area:confirm; display:flex; flex-direction:column; justify-content:center; gap:8px;
+    width:100%; height:auto; min-width:0; min-height:0; padding:12px; background:#07192ef0;
+    border:1px solid #afd8ef5e; clip-path:none; overflow:visible;
+  }
+  #nightjar-support .flight-plan-brief > header { display:block; padding:0; border:0; }
+  #nightjar-support .flight-plan-brief h2 { margin:0; font:800 20px/1.25 var(--font-ui); letter-spacing:-.03em; }
+  #nightjar-support .flight-plan-brief p {font:500 14px/1.45 var(--font-ui); margin:0; word-break:keep-all; color:#c4d8eb;}
+  #nightjar-support .flight-plan-brief dl {gap:6px; margin:0; }
+  #nightjar-support .flight-plan-brief dl > div {display:flex; justify-content:space-between; padding:7px; align-items:center; gap:3px; min-height:0;}
+  #nightjar-support .flight-plan-brief dt {font:600 12px/1.2 var(--font-ui); color:#cbe3fa; letter-spacing:0;}
+  #nightjar-support .flight-plan-brief dd {font:800 17px/1.3 var(--font-ui); margin:0;}
+  #nightjar-support .flight-plan-activate { margin:0; min-height:48px; font-size:16px; }
+  #nightjar-support .flight-plan-activate:disabled {opacity:1; color:var(--flight-accent) !important; background:#051427 !important; filter:none;}
+}
+@media (max-height:720px) and (orientation:portrait) {
+  #nightjar-support .flight-plan-brief dl { display:none; }
+}
+@media (max-width:1040px) and (orientation:landscape), (max-height:620px) and (orientation:landscape) {
+  #nightjar-support .flight-ops-console {
+    grid-template: minmax(88px,1fr) auto / minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas:"pilot confirm" "plans confirm"; gap:6px 12px;
+  }
+  #nightjar-support .flight-plan-rail {grid-template-rows:repeat(3,minmax(52px,1fr));gap:4px;}
+  #nightjar-support .flight-plan-card {padding:4px 8px;gap:2px 6px;}
+  #nightjar-support .flight-ops-lark p {font-size:13px;}
+  #nightjar-support .flight-plan-title strong {font-size:15px;}
+  #nightjar-support .support-preview {font-size:12px;}
+  #nightjar-support .flight-plan-brief {justify-content:space-between;}
+}
+
+/* Touch rosters stay recognizable even when the portrait is collapsed. */
+@media (pointer:coarse) {
+  #haven-operatives .character-roster-rail button { position:relative; }
+  #haven-operatives .character-roster-rail button span {
+    display:flex; align-items:center; justify-content:center; gap:2px;
+    position:absolute; inset:auto 0 0; background:linear-gradient(transparent,#031225ed 36%); color:#fff;
+    padding:9px 0 2px; margin:0; font:700 12px/1.15 var(--font-ui); white-space:nowrap;
+  }
+  #haven-operatives .character-roster-rail button.is-active span { color:#ffd68f; }
+  #haven-operatives .character-roster-rail button span svg { width:11px; height:11px; }
+  #haven .deck-tools button, #haven .base-record-actions button { min-height:44px; min-width:44px; }
+  #nightjar-atlas .campaign-back, #nightjar-atlas #formation .region-sortie-close { min-height:44px; }
+  #nightjar-atlas #formation .region-sortie-close kbd { display:none; }
+  #nightjar-atlas #formation .sortie-character-card { padding-bottom:22px; }
+  #nightjar-atlas #formation .sortie-character-card mark { min-height:22px; font-size:12px; padding-inline:2px; }
+  #nightjar-atlas #formation .sortie-character-card .reserve-change { background:#12344f; color:#b1ecff; border-top:1px solid #a7dcfa44; }
+  #nightjar-atlas #formation .sortie-party-order { display:grid; grid-template-columns:auto 1fr; }
+  #nightjar-atlas #formation .sortie-party-order button { min-height:46px; white-space:nowrap; padding:4px 9px; font-size:14px; }
+  #nightjar-atlas #formation .sortie-party-order button small {font-size:11px; color:#c9f1ff;}
+  #nightjar-atlas #formation .region-sortie-launch small { font-size:12px; white-space:nowrap; }
+}
+@media (max-width:730px) and (orientation:portrait), (max-width:610px) {
+  #nightjar-atlas #formation .region-sortie-command-footer { display:grid;grid-template-columns: minmax(85px,.43fr) minmax(0,1fr); gap:8px; padding:8px; }
+  #nightjar-atlas #formation .sortie-jump {
+    display:flex; align-items:center; justify-content:center; flex-direction:column;
+    border:1px solid #9cceff69; border-radius:3px; background:#112a45; color:#e0f4ff;
+    gap:2px; font:710 14px/1.3 var(--font-ui); min-height:58px;
+  }
+  #nightjar-atlas #formation .sortie-jump svg { font-size:20px; }
+  #nightjar-atlas #formation .region-sortie-launch { display:flex; align-items:center; justify-content:space-between; margin:0; min-width:0; padding:4px 10px; gap:4px; }
+  #nightjar-atlas #formation .region-sortie-launch span { display:grid; grid-template-columns:auto; gap:2px; }
+  #nightjar-atlas #formation .region-sortie-launch strong { font-size:clamp(16px,4.5vw,21px); white-space:nowrap; }
+  #nightjar-atlas #formation .region-sortie-launch svg { width:18px; height:18px; }
+  #nightjar-atlas #formation .sortie-character-options {gap:7px;}
+  #nightjar-atlas #formation .sortie-character-card {height:clamp(90px,14dvh,124px);}
+  #nightjar-atlas #formation .sortie-party-order button:nth-child(2) {display:flex;flex-direction:column;align-items:center;justify-content:center; gap:2px;}
+}
+@media (max-width:370px) {
+  #nightjar-atlas #formation .region-sortie-launch > svg:first-child {display:none;}
+  #nightjar-atlas #formation .region-sortie-launch small {font-size:11px;}
+  #nightjar-atlas #formation .sortie-character-card span strong {font-size:14px;}
+}
+@media (max-width:760px), (max-height:500px) {
+  #nightjar-atlas #formation .sortie-character-card span em {display:none;}
+  #nightjar-atlas #formation .sortie-character-loadout > header {min-height:0;}
+}
+@media (orientation:landscape) and (max-height:400px) {
+  #nightjar-support .flight-ops-heading > div {padding:0; margin:0;}
+  #nightjar-support .flight-ops-console { grid-template-rows:minmax(68px,1fr) auto; }
+  #nightjar-support .flight-ops-lark > div:last-child {padding:4px 7px; overflow-y:auto;}
+  #nightjar-support .flight-ops-lark strong {display:none;}
+  #nightjar-support .flight-plan-status {font-size:11px;}
+  #nightjar-atlas #formation .sortie-character-card {height:86px;}
+}
+@media (orientation:landscape) and (max-height:345px) {
+  #nightjar-support .flight-plan-rail { grid-template-rows:repeat(3,minmax(48px,1fr)); }
+  #nightjar-support .flight-plan-card { padding:2px 6px; }
+  #nightjar-support .flight-ops-console {grid-template-rows:minmax(52px,1fr) auto;}
+}
+@media (orientation:portrait) and (min-height:730px) and (max-width:1040px) {
+  #nightjar-support .flight-ops-lark { grid-template-columns:48% minmax(0,1fr); }
+  #nightjar-support .flight-ops-lark-portrait {width:148%; margin-left:-14%;}
+  #nightjar-support .flight-ops-lark > div:last-child {align-self:end; margin-bottom:5%; background:linear-gradient(90deg,#04152bf5,#061b2fd1);}
+  #nightjar-support .flight-plan-rail {grid-template-rows:repeat(3,clamp(60px,8dvh,84px));}
+}
+@media (orientation:portrait) and (min-height:940px) and (min-width:620px) and (max-width:1040px) {
+  #nightjar-support .flight-ops-record {display:grid; min-width:0; width:auto; margin-left:auto;}
+  #nightjar-support .flight-ops-record dt {font:600 13px/1.1 var(--font-ui);}
+  #nightjar-support .flight-ops-record dd {font-size:18px;}
+  #nightjar-support .flight-plan-card {padding:9px 18px;column-gap:14px;}
+  #nightjar-support .flight-plan-title strong {font-size:21px;}
+  #nightjar-support .flight-plan-brief p, #nightjar-support .support-preview {font-size:16px;}
+  #nightjar-support .flight-plan-brief {padding:20px;gap:12px;}
+}
+@media (pointer:coarse) {
+  #haven-operatives .facility-close kbd, #haven-workshop .facility-close kbd {display:none;}
+}
+@media (orientation:portrait) and (max-height:615px) {
+  #nightjar-atlas #formation .sortie-character-loadout {padding:10px 14px; gap:6px;}
+  #nightjar-atlas #formation .sortie-character-loadout > header h3 {font-size:16px;}
+  #nightjar-atlas #formation .sortie-character-loadout > header > span {font-size:13px; line-height:1.3; margin-top:3px;}
+  #nightjar-atlas #formation .sortie-character-card {height:78px;}
+}

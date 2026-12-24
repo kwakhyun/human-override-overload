@@ -24,7 +24,7 @@ import { useDialogFocusTrap } from "../useDialogFocusTrap.js";
 const DEFENSE_GUIDE_STEPS = Object.freeze([
   Object.freeze({ target: "core", kicker: "01 · 방어 목표", title: "헤이븐 방벽을 지키세요", description: "세 침투로의 적이 중앙 추론핵에 도달하면 방벽이 손상됩니다. 상단 내구도가 0이 되면 작전 실패입니다." }),
   Object.freeze({ target: "field", kicker: "02 · 화망 설계", title: "04번과 06번에서 세 길을 잇습니다", description: "첫 방어선은 04번 패드가 선택돼 있습니다. 펄스 포탑을 지은 뒤 06번을 눌러 반대쪽도 지키세요. 첫 공세 전에는 철거해도 비용이 모두 돌아옵니다." }),
-  Object.freeze({ target: "palette", kicker: "03 · 체계 조합", title: "강화하고, 전문화를 고르세요", description: "선두는 펄스, 밀집한 적은 전격과 포격으로 막으세요. 포탑을 눌러 2단계로 올리면 전문화를 고를 수 있습니다. 두 공세마다 지휘 기술도 얻습니다." }),
+  Object.freeze({ target: "palette", kicker: "03 · 체계 조합", title: "강화하고, 전문화를 고르세요", description: "길게 터치하거나 마우스를 올리면 사거리가 보입니다. 설치한 포탑은 2단계부터 전문화할 수 있고 두 공세마다 지휘 기술을 얻습니다." }),
   Object.freeze({ target: "wave", kicker: "04 · 지휘 개입", title: "적을 눌러 집중 사격하세요", description: "사선이 보일 때 적을 집중 공격해 충전을 끊으세요. EMP로 저격을 취소할 수 있습니다. 포격 명령 후 전장의 목표 지점을 직접 누르세요." }),
 ]);
 
@@ -81,13 +81,16 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
   const [loadProgress, setLoadProgress] = useState(0);
   const [tutorialStep, setTutorialStep] = useState(showTutorial ? 0 : -1);
   const [leaving,setLeaving]=useState(false);
+  const [padsOpen,setPadsOpen]=useState(false);
+  const [peek,setPeek]=useState(null);
+  const hold=useRef(null);
   const [flash,setFlash]=useState("");
   const timer=useRef(0);
   const ready=useRef(false);
   const stage = getDefenseStage(stageId);
   const tutorialActive = tutorialStep>=0;
   const choosing=Boolean(hud?.choices?.length);
-  const modal=tutorialActive||leaving||choosing;
+  const modal=tutorialActive||leaving||choosing||padsOpen;
   const modalRef=useRef(modal);
   modalRef.current=modal;
 
@@ -97,6 +100,40 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
     setFlash(text);
     timer.current=window.setTimeout(()=>setFlash(""),1900);
   },[]);
+
+  const stopHold=useCallback(()=>{
+    if(!hold.current)return;
+    window.clearTimeout(hold.current.timer);
+    hold.current=null;
+    setPeek(null);
+    controllerRef.current?.previewTower(null);
+  },[]);
+
+  useEffect(()=>{
+    const interrupt=()=>{
+      stopHold();
+      controllerRef.current?.interrupt();
+    };
+    const visibility=()=>{if(document.hidden)interrupt();};
+    document.addEventListener("visibilitychange",visibility);
+    window.addEventListener("blur",interrupt);
+    window.addEventListener("pagehide",interrupt);
+    return ()=>{
+      window.clearTimeout(hold.current?.timer);
+      document.removeEventListener("visibilitychange",visibility);
+      window.removeEventListener("blur",interrupt);
+      window.removeEventListener("pagehide",interrupt);
+    };
+  },[stopHold]);
+
+  useEffect(()=>{stopHold();},[hud?.selectedNodeId,modal,hud?.aiming,stopHold]);
+
+  const closePads=(id)=>{
+    setPadsOpen(false);
+    if(!id)return;
+    controllerRef.current?.setSuspended(false);
+    controllerRef.current?.selectNode(id);
+  };
 
   const finishTutorial = useCallback(() => {
     controllerRef.current?.setSuspended(false);
@@ -158,9 +195,9 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
 
   useEffect(() => {
     if(!ready.current)return;
-    if(leaving||choosing)controllerRef.current?.setSuspended(true);
+    if(leaving||choosing||padsOpen)controllerRef.current?.setSuspended(true);
     else controllerRef.current?.setSuspended(tutorialActive);
-  }, [loadProgress, tutorialActive,leaving,choosing]);
+  }, [loadProgress,tutorialActive,leaving,choosing,padsOpen]);
 
   const pick = useCallback(id=>controllerRef.current?.chooseProtocol(id),[]);
   useEffect(() => {
@@ -187,7 +224,8 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
       }
       if (event.key === "Escape") {
         event.preventDefault();
-        if(leaving)setLeaving(false);
+        if(padsOpen)setPadsOpen(false);
+        else if(leaving)setLeaving(false);
         else if(hud?.aiming||hud?.selling)controllerRef.current?.cancelAim();
         else if(!choosing)controllerRef.current?.setSpeed(hud?.simulationSpeed === 0 ? 1 : 0);
       }
@@ -195,7 +233,7 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
     };
     window.addEventListener("keydown", escape, true);
     return () => window.removeEventListener("keydown", escape, true);
-  }, [advanceTutorial, finishTutorial, hud?.simulationSpeed, hud?.aiming,hud?.selling,hud?.choices,tutorialActive,leaving,modal,pick,choosing]);
+  }, [advanceTutorial, finishTutorial, hud?.simulationSpeed, hud?.aiming,hud?.selling,hud?.choices,tutorialActive,leaving,modal,pick,choosing,padsOpen]);
 
   const tower=hud?.selectedTower;
   const def=tower && DEFENSE_TOWER_DEFINITIONS[tower.type];
@@ -211,11 +249,12 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
   const canCall=hud?.towerCount && hud?.readyToStart;
   const title=threat?.role==="siegeWalker"?"주포 충전":"포대 교란";
   const slots=hud?.protocols||[];
-  const message=hud?.aiming?"전장에 포격할 지점을 누르세요. 빈 곳은 발사되지 않습니다."
+  const message=peek?peek.role+" · 손을 떼면 미리보기 종료"
+    :hud?.aiming?"적 무리를 누르면 발사합니다."
     :hud?.selling?"한 번 더 누르면 철거합니다."
     :flash || (hud?.simulationSpeed===0 ? "작전 정지 · 배치와 강화는 계속할 수 있습니다."
     :firstWave && !hud?.towerCount ? (stage.order===1?"04·06번에 펄스 포탑을 배치하면 세 길을 지킬 수 있어요.":stage.order===2?"09·12번에서 포격을 교차해 세 길을 막으세요.":"09·10번 합류로를 지키고 06번을 강화하세요.")
-    : firstWave?"첫 공세 전에는 철거 비용을 모두 돌려받습니다."
+    : firstWave?"첫 공세 전 철거 시 전액 환급"
     :hud?.focusName?"집중 사격 · "+hud.focusName+"  /  다시 누르면 해제"
     :hud?.tip);
   const core=hud?.baseHp??stage.baseHp;
@@ -229,7 +268,7 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
         </div>
         <div className="hd-wave">
           <div><small>WAVE {String(hud?.wave || 1).padStart(2,"0")} / {stage.waveCounts.length}</small><b>{hud?.currentName || stage.name}</b></div>
-          <strong>{combat?`잔존 ${hud?.liveEnemies}`:"배치 중"}</strong>
+          <strong>{hud?.aiming?"포격 조준":hud?.simulationSpeed===0?"일시정지":combat?`잔존 ${hud?.liveEnemies}`:hud?.intermission>0?Math.ceil(hud.intermission)+"초 후 시작":"배치 중"}</strong>
           <i><span style={{width:(hud?.waveProgress||0)*100+"%"}}/></i>
         </div>
         <div className="hd-stock"><Target weight="duotone"/><span><small>격파</small><b>{hud?.kills||0}</b></span></div>
@@ -258,7 +297,8 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
       <aside className={`hd-dock ${tower?"has-selected-tower":"is-deployment"} ${combat?"is-combat":"is-preparation"}`} inert={modal}
         aria-label={hud?.phase === "wave" ? "방어전 전술 명령" : "방어전 출격 준비"}>
         <div className="hd-info">
-          {hud?.aiming?<button className="hd-order" onClick={()=>controllerRef.current?.cancelAim()}>포격 취소 <kbd>ESC</kbd></button>
+          {peek?<div className="hd-intel"><b>{peek.name}</b></div>
+          :hud?.aiming?<button className="hd-order" onClick={()=>controllerRef.current?.cancelAim()}>{flash==="범위 안에 적이 없습니다."?"범위 내 적 없음":"적 무리를 터치해 발사"} · 포격 취소 <kbd>ESC</kbd></button>
           :threat?<button className="hd-order" data-highlight={!threat.focused} onClick={()=>controllerRef.current?.focusEnemy(threat.id)}><Crosshair weight="bold"/>{title} {threat.remaining.toFixed(1)}초 · {threat.focused?"지정 해제":"집중 사격"}</button>
           :<div className="hd-intel"><small>{combat&&!finalWave?"다음 공세":"적 구성"}</small>
             {Object.entries(hud?.nextWave||{}).filter(([,n])=>n>0).map(([id,n])=><span key={id} data-heavy={id==="siegeWalker"||id==="elite"}>{enemyLabels[id]} <b>{n}</b></span>)}
@@ -267,9 +307,10 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
         </div>
         <div className="hd-select">
           <small>PAD {pad}</small>
+          <button className="hd-pad-index" aria-haspopup="dialog" aria-label={pad+"번 선택 중 · 배치판 열기"} disabled={!hud || hud.aiming} onClick={()=>{controllerRef.current?.setSuspended(true);setPadsOpen(true);}}><b>{pad}</b><span>배치판</span></button>
           <div className="defense-pad-stepper">
-            <button onClick={() => controllerRef.current?.cycleNode(-1)} aria-label="이전 건설 패드"><ArrowLeft weight="bold"/></button>
-            <button onClick={()=>controllerRef.current?.cycleNode(1)} aria-label="다음 건설 패드"><ArrowRight weight="bold"/></button>
+            <button disabled={hud?.aiming} onClick={() => controllerRef.current?.cycleNode(-1)} aria-label="이전 건설 패드"><ArrowLeft weight="bold"/></button>
+            <button disabled={hud?.aiming} onClick={() => controllerRef.current?.cycleNode(1)} aria-label="다음 건설 패드"><ArrowRight weight="bold"/></button>
           </div>
         </div>
         {!tower?<div className="hd-towers" data-defense-tower-palette>
@@ -278,12 +319,39 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
             const preview=()=>controllerRef.current?.previewTower(tower.id);
             const clear=()=>controllerRef.current?.previewTower(null);
             return <button key={tower.id} data-defense-tower={tower.id} aria-label={tower.name+" "+tower.cost} disabled={disabled}
-                style={{"--accent":tower.color}} title={tower.description} onFocus={preview} onBlur={clear} onPointerEnter={preview} onPointerLeave={clear}
-                onClick={()=>controllerRef.current?.buildTower(tower.id)}>
+                style={{"--accent":tower.color}} title={tower.description}
+                onFocus={e=>{if(e.currentTarget.matches(":focus-visible"))preview();}} onBlur={clear}
+                onPointerEnter={e=>{if(e.pointerType==="mouse")preview();}} onPointerLeave={clear}
+                onContextMenu={e=>e.preventDefault()}
+                onPointerDown={e=>{
+                  if(disabled || e.pointerType==="mouse" || !e.isPrimary)return;
+                  stopHold();
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  const button=e.currentTarget;
+                  delete button.dataset.inspected;
+                  hold.current={timer:window.setTimeout(()=>{
+                    button.dataset.inspected="true";
+                    preview();setPeek(tower);
+                  },350)};
+                }}
+                onPointerUp={e=>{
+                  if(!e.isPrimary || e.pointerType==="mouse")return;
+                  const r=e.currentTarget.getBoundingClientRect();
+                  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){
+                    e.currentTarget.dataset.inspected="true";
+                  }
+                  stopHold();
+                }} onPointerCancel={stopHold} onLostPointerCapture={stopHold}
+                onClick={e=>{
+                  const held=e.currentTarget.dataset.inspected;
+                  delete e.currentTarget.dataset.inspected;
+                  if(held&&e.detail)return;
+                  clear();controllerRef.current?.buildTower(tower.id);
+                }}>
               <kbd>{index+1}</kbd><TowerArt type={tower.id}/><span><b>{["펄스 포탑","연쇄 전격","광역 포격","감속 방벽"][index]}</b><em>{tower.cost}</em></span>
             </button>
           })}
-        </div>:<div className="hd-management">
+        </div>:<div className="hd-management" inert={hud?.aiming}>
           <div className="hd-stats"><b>{def.name} Lv.{tower.rank}</b>
             <span>{tower.jammed>0?"교란 "+tower.jammed.toFixed(1)+"초":tower.specialization?def.branches[tower.specialization].name:"공격 "+tower.damage+" · 사거리 "+tower.range}</span>
             <em>{tower.kills} 격파 · 피해 {tower.totalDamage.toLocaleString()}</em>
@@ -305,14 +373,14 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
             const Icon=abilityIcons[ability.id];
             return <button key={ability.id} data-order={ability.id} disabled={!ability.ready || (hud.aiming&&index!==1)} aria-label={ability.name} title={ability.detail}
               onClick={()=>controllerRef.current?.activateAbility(ability.id)}><kbd>{"QWE"[index]}</kbd><Icon weight="duotone"/>
-              <b>{hud.aiming&&index===1?"취소":["EMP","포격","수리"][index]}</b><em>{ability.cooldownRemaining>0?Math.ceil(ability.cooldownRemaining)+"초":ability.cost}</em>
+              <b>{hud.aiming&&index===1?"취소":["EMP","포격","수리"][index]}</b>{!(hud.aiming&&index===1)&&<em>{ability.cooldownRemaining>0?Math.ceil(ability.cooldownRemaining)+"초":ability.cost}</em>}
             </button>
           })}
         </section>
         <div className="defense-command-actions">
-          <button data-defense-wave disabled={combat?false:!canCall} aria-label={combat?"작전 정지 또는 재개":"웨이브 시작"}
+          <button data-defense-wave disabled={!!hud?.aiming||(!combat&&!canCall)} aria-label={combat?"작전 정지 또는 재개":"웨이브 시작"}
             onClick={()=>combat?controllerRef.current?.setSpeed(hud.simulationSpeed===0?1:0):controllerRef.current?.startWave()}>
-            <small>{combat?"ESC":hud?.intermission>0?Math.ceil(hud.intermission)+"초 · +"+hud.earlyCallBonus:"SPACE"}</small>
+            <small>{combat?"잔존 "+hud?.liveEnemies:hud?.intermission>0?Math.ceil(hud.intermission)+"초 · +"+hud.earlyCallBonus:"공세 "+(hud?.wave||1)}</small>
             <b>{combat?(hud?.simulationSpeed===0?"계속 진행":"작전 정지"):hud?.earlyCallBonus>0?"공세 즉시 호출":canCall?"웨이브 시작":"포탑 배치"}</b>
           </button>
         </div>
@@ -320,8 +388,36 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
       {tutorialActive && <DefenseSpotlightGuide stepIndex={tutorialStep} onNext={advanceTutorial} onBack={() => setTutorialStep((step) => Math.max(0, step - 1))} onSkip={finishTutorial} />}
       {choosing && <OrderDialog options={hud.choices} systems={hud.systems} wave={hud.wave-1} onPick={pick}/>}
       {leaving && <OrderDialog onClose={()=>setLeaving(false)} onExit={onBase}/>}
+      {padsOpen && <PadPicker hud={hud} onClose={closePads}/>}
     </main>
   );
+}
+
+function PadPicker({hud,onClose}){
+  const ref=useRef(null);
+  useDialogFocusTrap(ref,true);
+  return <div className="hd-modal hd-pad-picker">
+    <article role="dialog" aria-modal="true" aria-labelledby="hd-pad-title" ref={ref} tabIndex={-1}>
+      <header>
+        <h2 id="hd-pad-title">배치판</h2>
+        <span>작전 정지 중 · {hud.towerCount}/{hud.pads.length} 배치</span>
+        <button onClick={()=>onClose()}>닫기</button>
+      </header>
+      <section aria-label="건설 패드 바로 선택">
+        {hud.pads.map(slot=>{
+          const unit=DEFENSE_TOWER_DEFINITIONS[slot.type];
+          const number=slot.id.slice(-2);
+          const description=unit?unit.name+" "+slot.rank+"단계":"빈 패드";
+          return <button key={slot.id} data-pad={slot.id} aria-pressed={slot.id===hud.selectedNodeId}
+            aria-label={number+"번 "+description} onClick={()=>onClose(slot.id)}
+            style={{"--accent":unit?.color||"#b8d2e4"}}>
+            <b>{number}</b>{unit&&<TowerArt type={unit.id}/>}
+            <small>{slot.jammed?"교란":unit?["펄스","전격","포격","감속"][unit.atlasRow]+" Lv."+slot.rank:"빈 패드"}</small>
+          </button>;
+        })}
+      </section>
+    </article>
+  </div>;
 }
 
 function TowerArt({type}){

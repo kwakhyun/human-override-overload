@@ -1,7 +1,9 @@
 import { YUNA_KIT } from './YunaWelcome.jsx';
+import { detectMobileRuntime } from '../../platform/mobileRuntime.ts';
 import { contactDialogue, contactStatus, stationFor } from './havenContacts.js';
 import './haven-contacts.css';
 import './stations.css';
+import './touch-sortie.css';
 import { yunaLinkLevel } from '../../game/save/campaignSave.js';
 import { TERRAIN_TACTICS } from '../../game/content/regionalTerrain.js';
 import { SORTIE_BRIEFINGS } from '../../game/content/sortieBriefings.js';
@@ -154,6 +156,9 @@ const CHARACTER_ACTIVE_LOADOUTS = Object.freeze({
   ]),
 });
 
+export const SKILL_GUIDE_BY_ID = Object.freeze(Object.fromEntries(
+  Object.values(CHARACTER_ACTIVE_LOADOUTS).flat().map(skill => [skill.id, skill])
+));
 export { MIKA_RECRUIT_DIALOGUE };
 
 const ABILITY_CATEGORY_KO = Object.freeze({
@@ -792,6 +797,8 @@ function CharacterInformationPanel({ facility, onPurchase, onClose, onCharacterC
     if (!selected) return;
     setInspectedSlot(null);
     setProfileId(characterId);
+    // A new operative should open at their own stats or first skill.
+    dialogRef.current?.querySelector('.character-profile-content, .character-upgrade-content')?.scrollTo(0, 0);
     if (selected.unlocked) onCharacterChange?.(characterId);
   };
   const purchaseUpgrade = (upgradeId) => {
@@ -1299,7 +1306,7 @@ export function LarkFlightOperationsScreen({ campaign, pilot, plans = [], active
   }, [onBack]);
 
   return (
-    <main className="campaign-shell flight-ops-screen">
+    <main id="nightjar-support" className="campaign-shell flight-ops-screen">
       {background && <img className="campaign-background flight-ops-map" src={background} alt="나이트자 항로 작전 전략 지도" />}
       <div className="flight-ops-shade" aria-hidden="true" />
       <header className="flight-ops-heading">
@@ -1375,13 +1382,18 @@ export function LarkFlightOperationsScreen({ campaign, pilot, plans = [], active
                 style={{ "--flight-accent": plan.accent }}
                 aria-pressed={selected}
                 aria-label={`${plan.koreanName}, ${unlocked ? active ? "현재 적용 중" : "적용 가능" : `권역 ${plan.unlockClears}곳 해방 필요`}`}
-                onClick={() => unlocked && setSelectedPlanId(plan.id)}
+                onClick={() => {
+                  if (!unlocked) return;
+                  setPilotReactionIndex(-1);
+                  setSelectedPlanId(plan.id);
+                }}
                 disabled={!unlocked}
                 key={plan.id}
               >
                 <span className="flight-plan-index">0{plan.order}</span>
                 <span className="flight-plan-icon">{unlocked ? <Icon weight="fill" /> : <Lock weight="fill" />}</span>
                 <span className="flight-plan-title"><small>{plan.category}</small><strong>{plan.koreanName}</strong><em>{plan.callSign}</em></span>
+                <span className="support-preview">{plan.effects.map(effect => effect.label+' '+effect.value).join(' · ')}</span>
                 <span className="flight-plan-status">{unlocked ? active ? <><CheckCircle weight="fill" /> 적용 중</> : "적용 가능" : `권역 ${plan.unlockClears}곳 해방`}</span>
               </button>
             );
@@ -1389,7 +1401,7 @@ export function LarkFlightOperationsScreen({ campaign, pilot, plans = [], active
         </nav>
 
         {selectedPlan && (
-          <article className="flight-plan-brief" style={{ "--flight-accent": selectedPlan.accent }}>
+          <article className="flight-plan-brief" aria-live="polite" style={{ "--flight-accent": selectedPlan.accent }}>
             <header>
               <span><SelectedIcon weight="fill" /></span>
               <div><small>{selectedPlan.routeCode} · {selectedPlan.category}</small><h2>{selectedPlan.koreanName}</h2><em>{selectedPlan.callSign}</em></div>
@@ -1491,11 +1503,38 @@ export function DefenseStageSelectScreen({ stages, campaign, assets, onSelect, o
   );
 }
 
+// Desktop examples include cursor callouts and keyboard-specific directions.
+// The touch guide reuses the same ability data and replaces only input hints.
+const TOUCH_GUIDE_COPY = {
+  starterMovement: {
+    summary: "전장 빈 곳에 엄지를 대고 가고 싶은 방향으로 끌어 보세요.",
+    details: ["가까운 적을 자동으로 조준하고 공격해요."],
+    timing: "적을 한쪽으로 모으면서 넓게 돌아보세요.",
+    callouts: [{ label: "이동 방향", x: 35, y: 63 }, { label: "자동 조준", x: 65, y: 34 }],
+  },
+  starterSurvival: {
+    summary: "이동하는 손은 그대로 두고 다른 엄지로 대시를 누르세요.",
+    details: ["맞기 직전에 대시하면 다시 쓸 때까지 0.8초가 줄어요."],
+    timing: "공명 100%에서 대시하면 주위 적탄이 사라지고 6초간 피해가 30% 증가해요.",
+    quote: "위험한 길은 대시로 건너. 손을 뗄 필요 없어.",
+  },
+  empPulse: { summary: "적이 모이면 정지 펄스를 누르세요. 범위 안의 기계가 잠시 멈춰요.", timing: "저격수와 자폭 드론이 동시에 접근할 때 사용하세요." },
+  aegisWard: { summary: "공격이 닿기 전에 방벽을 누르세요. 5초간 방벽이 따라옵니다." },
+  stratosRun: { summary: "적이 줄지어 다가올 때 기총 소사를 누르세요. 세 편대가 나란히 사격합니다.", timing: "적 대열 끝으로 이동해 한 번에 많은 적을 맞히세요." },
+  helixTempest: { summary: "포위되면 나선 폭풍을 누르세요. 네 개의 랜스가 3.2초 동안 주변을 휩씁니다." },
+  spectralSwordArray: { summary: "환검진을 누르면 여러 자루의 환검이 주변을 즉시 베어 냅니다." },
+  phantomRend: { summary: "유령 참격을 누르면 조준한 적을 향해 파고들며 경로의 적을 관통합니다.", timing: "목표 뒤편이 안전한지 확인하고 누르세요." },
+  imperialSwordDomain: { timing: "적 무리가 가까이 모였을 때 천검 영역으로 정리하세요." },
+  heavenfallExecution: { timing: "적이 가장 많이 모인 순간이나 보스 코어가 열린 순간에 누르세요." },
+};
+
 export function AbilityGuideScreen({ assets, npc, guideType = "rifle", onComplete, onBack }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [rheaReactionIndex, setRheaReactionIndex] = useState(-1);
   const guideEntries = guideType === "sword" ? SWORD_ABILITY_GUIDE : guideType === "starter" ? STARTER_BRIEFING_GUIDE : MANUAL_ABILITY_GUIDE;
-  const ability = guideEntries[activeIndex];
+  const touch = typeof window !== "undefined" && detectMobileRuntime(window).autoAim;
+  const selected = guideEntries[activeIndex];
+  const ability = touch ? { ...selected, ...TOUCH_GUIDE_COPY[selected.id] } : selected;
   const ActiveIcon = ABILITY_ICON[ability.icon] || Crosshair;
   const portrait = assetSource(assets?.controlOfficer);
   const background = assetSource(assets?.homeBase);
@@ -1504,7 +1543,7 @@ export function AbilityGuideScreen({ assets, npc, guideType = "rifle", onComplet
   const rheaDialogue = npc?.portraitDialogue?.length ? npc.portraitDialogue : npc?.dialogue || [];
   const rheaGuideLine = rheaReactionIndex >= 0 && rheaDialogue.length
     ? localizeWorldText(rheaDialogue[rheaReactionIndex % rheaDialogue.length])
-    : ability.quote;
+    : touch && guideType !== "starter" ? ability.timing : ability.quote;
 
   const advanceGuide = useCallback(() => {
     if (final) onComplete?.();
@@ -1547,17 +1586,21 @@ export function AbilityGuideScreen({ assets, npc, guideType = "rifle", onComplet
         <header>
           <div>
             <small>{guideType === "sword" ? "신규 장비 해금 · 공명 검술 실전 교본" : guideType === "starter" ? "첫 출격 · 필수 조작 2단계" : "헤이븐-09 · 실제 전투 화면으로 배우기"}</small>
-            <h1 id="ability-guide-title">{guideType === "sword" ? "빔 소드 전용 Q · E · F · R" : guideType === "starter" ? "이동과 생존, 두 가지만 먼저" : "Q · E · F · R, 이것만 기억하세요"}</h1>
+            <h1 id="ability-guide-title">{touch
+              ? (guideType === "sword" ? "빔 소드 전용 검술" : guideType === "starter" ? "두 손으로 익히는 첫 전투" : "전술 스킬 사용법")
+              : (guideType === "sword" ? "빔 소드 전용 Q · E · F · R" : guideType === "starter" ? "이동과 생존, 두 가지만 먼저" : "Q · E · F · R, 이것만 기억하세요")}</h1>
           </div>
           {onBack && <button type="button" className="campaign-back" onClick={onBack}><ArrowLeft weight="bold" /> 기지로</button>}
         </header>
 
-        <div className="ability-circuit-separation" role="note" aria-label="자동 스킬과 수동 스킬의 차이">
+        {touch ? <div className="touch-guide-tip">
+          {guideType === "starter" ? "기본 공격은 자동 · 이동과 대시는 직접" : "아래 스킬을 눌러 사용법을 확인하세요."}
+        </div> : <div className="ability-circuit-separation" role="note" aria-label="자동 스킬과 수동 스킬의 차이">
           <span><i>{guideType === "sword" ? "기본" : "자동"}</i><b>{guideType === "sword" ? "자동 근접 베기" : guideType === "starter" ? "기본 공격" : "레벨업 기술"}</b><em>{guideType === "sword" ? "주변 적 자동 공격" : guideType === "starter" ? "포인터 방향 자동 발사" : "자동 발동"}</em></span>
           <span className="is-manual"><i>직접</i><b>{guideType === "starter" ? "이동 · 대시" : "Q · E · F · R"}</b><em>{guideType === "sword" ? "짧은 주기의 전용 검술" : guideType === "starter" ? "스킬은 전투 중 안내" : "직접 사용 · 레벨업 기술과 별도"}</em></span>
-        </div>
+        </div>}
 
-        <nav className="ability-guide-tabs" aria-label="사용 스킬 선택">
+        <nav className="ability-guide-tabs" aria-label={guideType === "starter" ? "조작 안내" : "사용 스킬 선택"}>
           {guideEntries.map((entry, index) => {
             const Icon = ABILITY_ICON[entry.icon] || Crosshair;
             return (
@@ -1568,23 +1611,23 @@ export function AbilityGuideScreen({ assets, npc, guideType = "rifle", onComplet
                 onClick={() => setActiveIndex(index)}
                 key={entry.id}
               >
-                <kbd>{entry.key}</kbd><AbilityIcon abilityId={entry.id} fallback={Icon} /><span><b>{entry.koreanName}</b><small>{entry.cooldownLabel || `${entry.cooldown}초`}</small></span>
+                {!touch && <kbd>{entry.key}</kbd>}<AbilityIcon abilityId={entry.id} fallback={Icon} /><span><b>{entry.koreanName}</b><small>{entry.cooldownLabel || `${entry.cooldown}초`}</small></span>
               </button>
             );
           })}
         </nav>
 
-        <div className={`ability-guide-detail ability-${ability.id}`}>
+        <div className={`ability-guide-detail ability-${ability.id}`} key={ability.id} aria-live="polite">
           <figure className="ability-guide-example">
             {example ? <img src={example} alt={ability.exampleAlt} /> : guideType === "sword" ? (
               <div className={`ability-guide-sword-demo is-${ability.id}`} aria-label={`${ability.koreanName} 검술 범위 예시`}>
                 <span className="sword-demo-core"><Sword weight="fill" /></span>
                 <i /><i /><i /><i />
-                <strong><kbd>{ability.key}</kbd>{ability.koreanName}</strong>
+                <strong>{!touch && <kbd>{ability.key}</kbd>}{ability.koreanName}</strong>
               </div>
             ) : <div className="ability-guide-example-missing">전투 예시 불러오는 중</div>}
             <span className="ability-guide-live-badge">{guideType === "sword" ? "검술 범위 예시" : "실제 전투 화면"}</span>
-            {ability.callouts.map((callout) => (
+            {(!touch || guideType === "starter") && ability.callouts.map((callout) => (
               <span className="ability-example-callout" style={{ left: `${callout.x}%`, top: `${callout.y}%` }} key={callout.label}>
                 <i />{callout.label}
               </span>
@@ -1592,7 +1635,7 @@ export function AbilityGuideScreen({ assets, npc, guideType = "rifle", onComplet
           </figure>
           <article className="ability-guide-copy">
             <header>
-              <div className="ability-guide-emblem"><AbilityIcon abilityId={ability.id} fallback={ActiveIcon} /><kbd>{ability.key}</kbd></div>
+              <div className="ability-guide-emblem"><AbilityIcon abilityId={ability.id} fallback={ActiveIcon} />{!touch && <kbd>{ability.key}</kbd>}</div>
               <div><small>{ABILITY_CATEGORY_KO[ability.category] || ability.category} · {ability.cooldownLabel || `${ability.cooldown}초`}</small><h2>{ability.koreanName}</h2><span>{ability.name}</span></div>
             </header>
             <p>{ability.summary}</p>
@@ -1626,6 +1669,24 @@ function FormationPortrait({ character, assets }) {
 export function RegionSelectScreen({ initialRegionId, regions, clusters = [], campaign, assets, weapons = [], equippedWeaponId = "pulse-rifle", characters = [], selectedCharacterId = "aegis", onCharacterChange, onSelect, onBack }) {
   const regionRailRef = useRef(null);
   const sortieDialogRef = useRef(null);
+  const loadoutRef = useRef(null);
+  const [atLoadout, setAtLoadout] = useState(false);
+  const loadoutStart = layout => loadoutRef.current.getBoundingClientRect().top - layout.getBoundingClientRect().top + layout.scrollTop;
+  const jumpToSection = () => {
+    const layout = loadoutRef.current?.parentElement;
+    if (!layout) return;
+    layout.scrollTo({
+      top: atLoadout ? 0 : loadoutStart(layout),
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  };
+  const [touch, setTouch] = useState(() => window.matchMedia('(pointer: coarse)').matches);
+  useEffect(() => {
+    const input = window.matchMedia('(pointer: coarse)');
+    const update = () => setTouch(input.matches);
+    input.addEventListener('change', update);
+    return () => input.removeEventListener('change', update);
+  }, []);
   const background = assetSource(assets?.regionMap);
   const unlocked = new Set(campaign?.unlockedRegionIds || ["wrong-engine-core"]);
   const completed = new Set(campaign?.completedRegionIds || []);
@@ -1659,10 +1720,13 @@ export function RegionSelectScreen({ initialRegionId, regions, clusters = [], ca
   const [partyIds, setPartyIds] = useState(() => defaultSortieParty(selectedCharacterId, availableCharacters.map(character => character.id)));
   const selectedParty = partyIds.filter(id => availableCharacters.some(character => character.id === id)).slice(0, 2);
   const selectedCharacter = availableCharacters.find(character => character.id === selectedParty[0]) || null;
+  const reserve = availableCharacters.find(character => character.id === selectedParty[1]);
+  useEffect(() => { setAtLoadout(false); }, [selectedRegionId]);
   const togglePartyMember = (id) => {
-    const next = selectedParty.includes(id)
-      ? selectedParty.length > 1 ? selectedParty.filter(member => member !== id) : selectedParty
-      : selectedParty.length < 2 ? [...selectedParty, id] : selectedParty;
+    const removing = selectedParty.includes(id);
+    if (removing && selectedParty.length === 1) return;
+    if (!removing && !touch && selectedParty.length >= 2) return;
+    const next = removing ? selectedParty.filter(member => member !== id) : [...selectedParty.slice(0,1), id];
     setPartyIds(next);
     if (next[0] && next[0] !== selectedParty[0]) onCharacterChange?.(next[0]);
   };
@@ -1842,7 +1906,11 @@ export function RegionSelectScreen({ initialRegionId, regions, clusters = [], ca
             </button>
             <div className="region-sortie-kicker"><span>{selectedRegion.chapterLabel}</span><i>{completed.has(selectedRegion.id) ? "해방 완료" : "첫 공략"}</i></div>
           </header>
-          <div className="region-sortie-layout">
+          <div className="region-sortie-layout" onScroll={event => {
+            const layout = event.currentTarget;
+            const start = Math.min(loadoutStart(layout), layout.scrollHeight - layout.clientHeight);
+            setAtLoadout(start > 0 && layout.scrollTop >= start - 3);
+          }}>
             <section className="region-sortie-briefing">
               <h2 className="region-mixed-name" id="region-sortie-title" style={{"--briefing-art": `url("${selectedRegion.assets.dom.thumbnail.path}")`}}><span>{selectedRegion.koreanName || selectedRegion.name}</span><em>{selectedRegion.name}</em></h2>
               <p>{localizeWorldText(selectedRegion.description)}</p>
@@ -1890,12 +1958,12 @@ export function RegionSelectScreen({ initialRegionId, regions, clusters = [], ca
                 )}
               </div>
             </section>
-            <section className="sortie-character-loadout" aria-labelledby="sortie-character-title">
+            <section className="sortie-character-loadout" ref={loadoutRef} aria-labelledby="sortie-character-title">
               <header>
                 <div><small>출격 편성 · {selectedParty.length} / 2명</small><h3 id="sortie-character-title">함께 출격할 전투원</h3></div>
                 <span>{selectedParty.length > 1 ? "스킬 사용 후 3초 안에 교대하면 5초간 동료가 지원합니다." : "최대 2명 편성 · 선택한 두 전투원만 태그로 교대할 수 있습니다."}</span>
               </header>
-              <div className="sortie-party-order" aria-label="출격 순서">
+              <div className="sortie-party-order" aria-label="출격 순서" aria-live="polite">
                 {selectedParty.map((id, index) => <button key={id} type="button" aria-pressed={index === 0} onClick={() => makeLead(id)}>
                   {index === 0 ? '선봉' : '교대'} · {availableCharacters.find(character => character.id === id)?.koreanName}
                   {index > 0 && <small>선봉으로 변경</small>}
@@ -1910,12 +1978,13 @@ export function RegionSelectScreen({ initialRegionId, regions, clusters = [], ca
                       className={`sortie-character-card is-${character.accent}${selected ? " is-selected" : ""}`}
                       aria-pressed={selected}
                       data-ui-sound={selected ? "click" : "uiConfirm"}
-                      disabled={!selected && selectedParty.length >= 2}
+                      disabled={!touch && !selected && selectedParty.length >= 2}
                       title={character.description}
                       onClick={() => togglePartyMember(character.id)}
                       key={character.id}
                     >
                       <FormationPortrait character={character} assets={assets} />
+                      {touch && !selected && <mark className="reserve-change"><Plus weight="bold"/>{selectedParty.length > 1 ? "교대원 변경" : "교대원 추가"}</mark>}
                       {selected && <mark><CheckCircle weight="fill" /> {selectedParty[0] === character.id ? "선봉" : "교대"} · {selectedParty.length > 1 ? "눌러서 제외" : "선택됨"}</mark>}
                     </button>
                   );
@@ -1930,9 +1999,12 @@ export function RegionSelectScreen({ initialRegionId, regions, clusters = [], ca
             </section>
           </div>
           <footer className="region-sortie-command-footer">
+            <button type="button" className="sortie-jump" onClick={jumpToSection}>
+              {atLoadout ? <><MapTrifold weight="duotone"/>작전 정보</> : <><User weight="duotone"/>편성 변경</>}
+            </button>
             <span className={formationConfirmed ? "is-confirmed" : "is-pending"}>{formationConfirmed ? <CheckCircle weight="fill" /> : <Crosshair weight="bold" />} {formationConfirmed ? "현재 편성으로 즉시 출격할 수 있습니다." : "사용 가능한 전투원과 장비를 선택하세요."}</span>
             <button type="button" className="region-sortie-launch command-ui-button" data-ui-sound={formationConfirmed ? "uiConfirm" : "denied"} disabled={!formationConfirmed} onClick={() => formationConfirmed && onSelect(selectedRegion.id, selectedParty)}>
-              <AirplaneTilt weight="fill" /><span><small>{selectedCharacter?.koreanName || "이지스"} 선봉</small><strong>{formationConfirmed ? (repeatOperation ? "즉시 재출격" : "이 편성으로 출격") : "편성 확인 필요"}</strong></span><ArrowRight weight="bold" />
+              <AirplaneTilt weight="fill" /><span><small>{selectedCharacter?.koreanName || "이지스"} 선봉{touch && reserve && " · "+reserve.koreanName+" 교대"}</small><strong>{formationConfirmed ? (repeatOperation ? "즉시 재출격" : "이 편성으로 출격") : "편성 확인 필요"}</strong></span><ArrowRight weight="bold" />
             </button>
           </footer>
         </section>

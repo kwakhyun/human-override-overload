@@ -22,6 +22,7 @@ export function detectMobileRuntime(environment: RuntimeWindow = window): Mobile
     nativeShell,
     touchOptimized,
     portrait,
-    autoAim: touchOptimized && portrait,
+    // Keep mouse aiming on touchscreen PCs with a primary precision pointer.
+    autoAim: touchOptimized && (nativeShell || coarsePointer || !environment.matchMedia?.("(pointer: fine)")?.matches),
   });
 }

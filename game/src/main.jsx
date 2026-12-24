@@ -25,6 +25,8 @@ import "./styles/defense-briefing.css";
 import "./styles/field.css";
 import "./styles/boss-duel.css";
 import "./styles/field-encounters.css";
+import "./styles/mobile-entry.css";
+import "./styles/mobile-battle.css";
 import { applyArtcraftTheme } from "./ui/artcraftTheme.js";
 
 applyArtcraftTheme();

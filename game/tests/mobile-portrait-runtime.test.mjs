@@ -13,14 +13,16 @@ test("portrait touch runtime uses the native viewport, a tactical camera, and de
   ]);
 
   assert.match(platform, /touchOptimized = nativeShell \|\| touchPoints > 0 \|\| coarsePointer/);
-  assert.match(platform, /autoAim: touchOptimized && portrait/);
+  assert.match(platform, /autoAim: touchOptimized && \(nativeShell \|\| coarsePointer/);
   assert.match(createGame, /detectMobileRuntime\(window\)/);
   assert.match(createGame, /initialQuality === "performance" \|\| mobileRuntime\.touchOptimized/);
   assert.match(createGame, /Phaser\.Scale\.RESIZE : Phaser\.Scale\.FIT/);
-  assert.match(createGame, /const portraitPresentation = mobileRuntime\.portrait && mobileRuntime\.touchOptimized/);
+  assert.match(createGame, /const portraitPresentation = mobileRuntime\.portrait && touchViewport/);
+  assert.match(createGame, /sizeObserver\?\.disconnect\(\)/);
   assert.match(createGame, /new OverloadScene\([\s\S]*mobileRuntime\.autoAim, portraitPresentation, availableCharacterIds\)/);
   assert.match(scene, /private readonly mobileAutoAim: boolean/);
-  assert.match(scene, /private readonly portraitPresentation: boolean/);
+  assert.match(scene, /this\.portraitPresentation = this\.scale\.height >= this\.scale\.width/);
+  assert.match(scene, /this\.view\?\.setTouchViewport\(true, this\.portraitPresentation\)/);
   assert.match(scene, /new BattleView\(this, this\.state\.regionId, this\.portraitPresentation\)/);
   assert.match(view, /resolvePortraitBossCameraFocus/);
   assert.match(view, /const safeWidth = Math\.max\(1, finite\(viewportWidth, WIDTH\) \* 0\.82\)/);
@@ -29,7 +31,7 @@ test("portrait touch runtime uses the native viewport, a tactical camera, and de
   assert.match(view, /portraitBossFocus\?\.mechanicActive/);
   assert.match(view, /const portraitMechanicScale = this\.portraitPresentation \? 1\.35 : 1/);
   assert.match(scene, /const tapRadius = Math\.max\(64, finiteNumber\(bomb\?\.radius, 66\) \* camera\.zoom \+ 26\)/);
-  assert.match(scene, /const mobilePatternInput = this\.portraitPresentation/);
+  assert.match(scene, /const mobilePatternInput = this\.mobileAutoAim && bombPhase === "armed"/);
   assert.match(scene, /enemy\.dead \|\| enemy\.hp <= 0 \|\| enemy\.spawnDelay > 0/);
   assert.match(scene, /distanceSq = \(enemy\.x - player\.x\) \*\* 2 \+ \(enemy\.y - player\.y\) \*\* 2/);
   assert.match(scene, /if \(target\) setSwarmAim\(this\.state, target\.x, target\.y\)/);
@@ -46,11 +48,12 @@ test("portrait combat owns the full safe viewport and exposes a touch-anywhere f
 
   assert.doesNotMatch(activeRuntime, /needsLandscape|landscape-guard|가로 모드로 회전/);
   assert.match(app, /const FLOATING_JOYSTICK_BLOCKED_SELECTOR/);
-  assert.match(app, /const radius = 58/);
+  assert.match(app, /steerStick\(pointer\.startX, pointer\.startY/);
   assert.match(app, /const deadzone = 0\.12/);
   assert.match(app, /surface\.setPointerCapture\?\.\(event\.pointerId\)/);
   assert.match(app, /onMove\(unitX \* activeMagnitude, unitY \* activeMagnitude, event\)/);
-  assert.match(app, /disabled=\{mobileBossPatternActive\}/);
+  assert.match(app, /const movementLocked = mobileBossPatternActive \|\| preparing \|\| paused/);
+  assert.match(app, /disabled=\{movementLocked\}/);
   assert.match(app, /onPointerDown=\{\(event\) => \{[\s\S]*controllerRef\.current\?\.parry\?\.\(\)/);
   assert.match(app, /빈 곳을 누른 채 드래그해 이동 · 가까운 적 자동 조준/);
   assert.match(html, /viewport-fit=cover/);

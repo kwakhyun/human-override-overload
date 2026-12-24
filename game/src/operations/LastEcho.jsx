@@ -12,6 +12,17 @@ import {
   DEFAULT_SIGNAL_TEAM, SIGNAL_ROUTES, SIGNAL_TEAMS, summarizeSignals,
 } from "./signalRun.js";
 import "./lastEcho.css";
+import "./LastEchoTouch.css";
+import { detectMobileRuntime } from "../platform/mobileRuntime.ts";
+
+const touchLeadTips = {
+  aegis: "정지 펄스로 회로를 멈추고 3.6초 안에 소총이나 기총 소사로 추가 방전을 일으키세요.",
+  sword: "환검진이나 유령 참격을 맞힌 뒤 월광 참격이 적중하면 잠시 무적이 됩니다.",
+  mika: "스킬을 맞히면 4초 동안 헤일로가 반사됩니다. 리본 와류로 적을 모아 보세요.",
+  vesper: "제로 마크 안에 레일 버스트를 쏘면 피해가 75% 증가합니다.",
+  nox: "검열 격자나 적색 영장을 맞히고 5초 안에 영장 세 개를 연결하세요.",
+  yuna: "탐색 부표 안에서 견인 파도를 쓰면 피해가 50% 늘고 작살 메아리도 한 칸 돌아옵니다.",
+};
 
 const leadTips = {
   aegis: "Q로 회로를 정지시키고 3.6초 안에 소총탄이나 F로 추가 방전을 일으키세요.",
@@ -86,7 +97,7 @@ function RouteCard({ route, selected, onSelect }) {
       aria-pressed={selected} onClick={onSelect} data-ui-sound="detectionTick">
       <img src={region.assets.dom.thumbnail.path} alt="" />
       {boss && <span className="echo-boss" aria-hidden="true" style={{ backgroundImage: 'url("' + boss.path + '")' }} />}
-      <span className="echo-risk">{route.hard ? "고위험 · ×" + route.multiplier : "일반 · 체력 +" + route.maxHpFlat}</span>
+      <span className="echo-risk">{route.hard ? "고위험 · 점수 ×" + route.multiplier : "일반 · 체력 +" + route.maxHpFlat}</span>
       <span className="echo-tick">{selected && <Check weight="bold" />}</span>
       <strong>{region.koreanName}</strong>
       <span className="echo-threat">적 {route.enemies}기 + 보스 <b>신호 +{route.signals}</b></span>
@@ -120,8 +131,10 @@ function EchoDialog({ exit, record, guest, close, onBase }) {
   return (
     <div className="echo-shade" onClick={event => { if (event.target === event.currentTarget) close(); }}>
       <section className="echo-dialog" role="dialog" aria-modal="true" aria-labelledby="echo-caption" ref={ref}>
-        <button type="button" className="echo-close" aria-label="닫기" onClick={close}><X weight="bold" /></button>
-        <h2 id="echo-caption">{exit ? "구조를 중단할까요?" : "교신 기록"}</h2>
+        <header className="echo-dialog-heading">
+          <h2 id="echo-caption">{exit ? "구조를 중단할까요?" : "교신 기록"}</h2>
+          <button type="button" className="echo-close" aria-label="닫기" onClick={close}><X weight="bold" /></button>
+        </header>
         {exit ? <>
           <p>이번 작전에서 얻은 신호와 강화가 사라집니다. 다음 출격은 첫 구간에서 시작합니다.</p>
           <div className="echo-actions">
@@ -268,6 +281,7 @@ export function LastEcho({ slotId, records, onRecordsChange, artwork, onBase, re
   }
 
   if (launch) {
+    const tips = typeof window !== "undefined" && detectMobileRuntime(window).autoAim ? touchLeadTips : leadTips;
     return (
       <div className={"combat-runtime-shell " + (ready ? "is-live" : "is-preparing")}>
         {renderCombat({
@@ -282,7 +296,7 @@ export function LastEcho({ slotId, records, onRecordsChange, artwork, onBase, re
             <strong>{getRegion(launch.regionId).koreanName}</strong>
             <progress max={1} value={progress} />
             <span>중계기 연결 중　{Math.floor(progress * 100)}%</span>
-            <p>{leadTips[launch.mainWeaponId === "beam-sword" ? "sword" : launch.characterId]}</p>
+            <p>{tips[launch.mainWeaponId === "beam-sword" ? "sword" : launch.characterId]}</p>
           </div>
         </div>}
       </div>
@@ -335,7 +349,7 @@ export function LastEcho({ slotId, records, onRecordsChange, artwork, onBase, re
           <>
             <div className="echo-choice-label">
               <strong>항로 선택</strong>
-              <span>{history.length ? "보유 강화 · " + history.map(leg => leg.route.perk).join(" / ") : "항로 강화는 마지막 구간까지 유지됩니다"}</span>
+              <span>{history.length ? "보유 강화 · " + history.map(leg => leg.route.perk).join(" / ") : "강화는 마지막 구간까지 유지됩니다"}</span>
             </div>
             <div className="echo-choices" role="group" aria-label="항로 선택">
               {choices.map(route => <RouteCard route={route} key={route.id}
@@ -343,7 +357,8 @@ export function LastEcho({ slotId, records, onRecordsChange, artwork, onBase, re
             </div>
             <div className="echo-deploy">
               <SignalTeam teamIndex={teamIndex} onTeam={setTeamIndex} />
-              <button type="button" className="echo-launch" onClick={deploy} data-ui-sound="uiConfirm">
+              <button type="button" className="echo-launch" onClick={deploy} data-ui-sound="uiConfirm"
+                aria-label={stage + "구간 " + (hard ? "고위험" : "일반") + " 항로 출격, " + choices[Number(hard)].perk}>
                 {stage}구간 출격 <ArrowRight weight="bold" />
               </button>
             </div>

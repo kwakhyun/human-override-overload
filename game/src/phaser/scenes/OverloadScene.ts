@@ -184,6 +184,9 @@ function applyDebugScene(game: any, debugScene: string | null) {
   game.stats.kills = game.enemyBudget;
   game.phaseTransition = 0.01;
   if (game.expedition) {
+    // Bring developer boss previews through the same objective gates as a clear.
+    if (game.expedition.midBoss) game.expedition.midBoss.defeated = true;
+    if (game.expedition.mission) game.expedition.mission.complete = true;
     game.expedition.distance = game.expedition.routeLength;
     game.expedition.progress = 1;
     game.expedition.reachedGate = true;
@@ -263,7 +266,7 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
   private readonly yunaUnlocked: boolean;
   private readonly assetProfile: AssetProfile;
   private readonly mobileAutoAim: boolean;
-  private readonly portraitPresentation: boolean;
+  private portraitPresentation: boolean;
   private initialQuality: "cinematic" | "balanced" | "performance" = "balanced";
   private screenShakeEnabled = true;
   private state: any;
@@ -349,8 +352,10 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
       initialQuality: this.initialQuality,
       maxAutoQuality: this.initialQuality,
     });
+    if (this.mobileAutoAim) this.portraitPresentation = this.scale.height >= this.scale.width;
     this.applyQualityLimit();
     this.view = new BattleView(this, this.state.regionId, this.portraitPresentation);
+    this.view.setTouchViewport(this.mobileAutoAim, this.portraitPresentation);
     this.view.setScreenShakeEnabled(this.screenShakeEnabled);
     if (this.state.phase === "boss" || this.state.expedition?.bossRoom || isTerminal(this.state)) {
       this.prepareBossAssets();
@@ -600,7 +605,13 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
     };
     const onScaleResize = () => {
       this.applyQualityLimit();
-      this.view?.syncPresentationViewport();
+      if (this.mobileAutoAim) {
+        this.portraitPresentation = this.scale.height >= this.scale.width;
+        this.view?.setTouchViewport(true, this.portraitPresentation);
+      } else {
+        this.view?.syncPresentationViewport();
+      }
+      if (this.view && this.state) this.view.syncCamera(this.state);
     };
 
     gameEvents.on(Phaser.Core.Events.BLUR, onBlur);
@@ -681,7 +692,7 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
       if (this.externallySuspended || this.isRuntimeInterrupted()) return;
       if (this.state?.boss?.bombSequence?.phase !== "armed") return;
       const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-      if (!this.portraitPresentation) {
+      if (!this.mobileAutoAim) {
         this.queuedBossMechanicClick = { x: world.x, y: world.y };
         return;
       }
@@ -791,10 +802,9 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
   private captureInput() {
     const cursor = this.cursorKeys;
     const bombPhase = String(this.state?.boss?.bombSequence?.phase ?? "");
-    const mobilePatternInput = this.portraitPresentation && (
-      finiteNumber(this.state?.boss?.parryWindow?.life) > 0
-      || ["siren", "armed", "retaliation"].includes(bombPhase)
-    );
+    // Only numbered bomb taps take over the battlefield. Parry and pursuit
+    // still allow steering and dodging with the other thumb.
+    const mobilePatternInput = this.mobileAutoAim && bombPhase === "armed";
     this.gameInput.up = !mobilePatternInput && (this.virtualDirections.up || Boolean(this.keys.W?.isDown || cursor?.up?.isDown));
     this.gameInput.down = !mobilePatternInput && (this.virtualDirections.down || Boolean(this.keys.S?.isDown || cursor?.down?.isDown));
     this.gameInput.left = !mobilePatternInput && (this.virtualDirections.left || Boolean(this.keys.A?.isDown || cursor?.left?.isDown));
@@ -896,10 +906,10 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
   }
 
   private applyQualityLimit() {
-    const logicalWidth = this.portraitPresentation
+    const logicalWidth = this.mobileAutoAim
       ? Math.max(1, Math.round(Number(this.scale.gameSize.width) || 1280))
       : 1280;
-    const logicalHeight = this.portraitPresentation
+    const logicalHeight = this.mobileAutoAim
       ? Math.max(1, Math.round(Number(this.scale.gameSize.height) || 720))
       : 720;
     this.renderPolicy = applyAdaptiveRenderPolicy(this.game, this.governor.preset, logicalWidth, logicalHeight);

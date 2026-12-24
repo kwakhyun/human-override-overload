@@ -146,3 +146,39 @@
   #fronts .defense-stage-card:not(.is-locked) {border-color:var(--honey);}
 }
 @media (prefers-reduced-motion:reduce) {#fronts .front-art {transition:none;}}
+/* Phone browsers may leave only 320×568 CSS pixels between their bars. */
+@media (pointer:coarse), (max-width:760px) {
+  #fronts {overscroll-behavior-y:contain;touch-action:pan-y pinch-zoom;scroll-padding-block:14px;}
+  #fronts .fronts-doctrine button, #fronts .defense-stage-card, #fronts .campaign-back {touch-action:manipulation;}
+  #fronts .fronts-heading .campaign-back {margin:0;min-height:44px;}
+  #fronts .fronts-doctrine button.is-selected::after {
+    content:"";position:absolute;right:6px;top:5px;width:9px;height:5px;
+    border-left:2px solid var(--doctrine-accent);border-bottom:2px solid var(--doctrine-accent);transform:rotate(-45deg);
+  }
+}
+@media (orientation:portrait) and (max-height:615px) {
+  #fronts {padding-block:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom));gap:7px}
+  #fronts .fronts-doctrine header {margin-bottom:5px;}
+  #fronts .fronts-doctrine button {gap:3px;padding:4px 2px;}
+  #fronts .fronts-doctrine button span {gap:1px;}
+  #fronts .fronts-list {min-height:342px;grid-template-rows:repeat(3,minmax(110px,1fr));gap:6px;}
+  #fronts .defense-stage-card {gap:3px;padding-block:4px;}
+  #fronts .front-stats {gap:6px;}
+}
+@media (orientation:landscape) and (max-height:530px) {
+  #fronts {padding:max(6px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));}
+  #fronts .fronts-heading {gap:7px}
+  #fronts .fronts-doctrine > div {gap:5px}
+  #fronts .fronts-doctrine button {min-height:clamp(60px,20vh,98px);gap:7px;padding:4px 6px;}
+  #fronts .fronts-doctrine button span {gap:1px}
+  #fronts .defense-stage-card-top {gap:4px;padding:4px 5px;}
+  #fronts .defense-stage-card-top span {font-size:10px;}
+}
+@media (orientation:landscape) and (max-width:620px) {
+  #fronts {grid-template-columns:192px 1fr;gap:6px 10px;}
+  #fronts .fronts-doctrine header {margin-bottom:4px;}
+  #fronts .fronts-doctrine svg {font-size:18px}
+  #fronts .fronts-heading h1 {font-size:16px}
+  #fronts .fronts-heading .campaign-back {padding-inline:5px}
+  #fronts .defense-stage-card-top span {display:none;}
+}

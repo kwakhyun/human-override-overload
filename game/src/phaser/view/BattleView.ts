@@ -458,7 +458,8 @@ export class BattleView {
   terrainLoading = false;
   private readonly scene: Phaser.Scene;
   private readonly mainCamera: Phaser.Cameras.Scene2D.Camera;
-  private readonly portraitPresentation: boolean;
+  private portraitPresentation: boolean;
+  private touchViewport = false;
   private readonly hudCamera: Phaser.Cameras.Scene2D.Camera;
   private readonly regionAssets: RegionVisualAssets;
   private readonly maps: Array<Phaser.GameObjects.TileSprite | Phaser.GameObjects.Image>;
@@ -1016,14 +1017,28 @@ export class BattleView {
     return this.userZoomFactor;
   }
 
+  setTouchViewport(touch: boolean, portrait: boolean) {
+    const rotated = portrait !== this.portraitPresentation;
+    this.touchViewport = touch;
+    this.portraitPresentation = portrait;
+    if (rotated) {
+      const height = portrait ? WORLD_HEIGHT + 360 : WORLD_HEIGHT;
+      this.bossMap.setDisplaySize(portrait ? height * (16 / 9) : WORLD_WIDTH, height);
+      this.bossRevealStartedAt = -1;
+      this.fieldFocus.x = this.fieldFocus.y = this.fieldFocus.zoom = 0;
+    }
+    this.syncPresentationViewport();
+  }
+
   syncPresentationViewport() {
     const width = Math.max(1, finite(this.scene.scale.gameSize.width, WIDTH));
     const height = Math.max(1, finite(this.scene.scale.gameSize.height, HEIGHT));
     // RESIZE leaves the canvas styling unset. When the GPU backing buffer
     // scales down, standalone/mobile embeds must still match the 3D surface.
-    if (this.portraitPresentation) {
+    if (this.touchViewport) {
       this.scene.game.canvas.style.width = '100%';
       this.scene.game.canvas.style.height = '100%';
+      this.mainCamera.setSize(width, height);
     }
     this.hudCamera.setSize(width, height);
   }
@@ -1066,7 +1081,7 @@ export class BattleView {
     // values reveal roughly 1,060x2,480 world units in a 360×844 arena view.
     // Boss rooms dynamically fit the player, boss silhouette, and every live
     // mechanic target rather than magnifying the center of a 16:9 crop.
-    const portraitBossFocus = this.portraitPresentation && bossStageActive
+    const portraitBossFocus = this.touchViewport && bossStageActive
       ? resolvePortraitBossCameraFocus(
         state,
         Math.max(1, this.mainCamera.width),
@@ -1074,10 +1089,12 @@ export class BattleView {
         this.userZoomFactor,
       )
       : null;
-    let targetZoom = this.portraitPresentation
+    let targetZoom = this.touchViewport
       ? bossStageActive
         ? portraitBossFocus?.zoom ?? clamp(0.66 * this.userZoomFactor, 0.6, 0.78)
-        : clamp(0.34 * this.userZoomFactor, 0.3, 0.48)
+        : this.portraitPresentation
+          ? clamp(this.mainCamera.width / 1080 * this.userZoomFactor, 0.3, 0.58)
+          : clamp(Math.min(this.mainCamera.width / 1420, this.mainCamera.height / 820) * this.userZoomFactor, .32, .96)
       : bossStageActive
         ? clamp(engineZoom * this.userZoomFactor, 0.68, 0.98)
         : clamp(engineZoom * this.userZoomFactor, 0.84, 1.42);

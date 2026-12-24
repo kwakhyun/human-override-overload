@@ -1,0 +1,96 @@
+/* Make the selected route, retained perks and team switcher visible together. */
+@media (pointer:coarse), (max-width:940px) {
+  .last-echo .echo-header button, .last-echo .echo-team button {
+    min-width:44px; min-height:44px; flex-shrink:0;
+  }
+  .last-echo .echo-header, .last-echo .echo-console { flex:none; }
+  .last-echo .echo-console { padding-bottom:max(8px,env(safe-area-inset-bottom)); }
+  .last-echo .echo-deploy .echo-team, .last-echo .echo-launch { min-height:46px; }
+  .last-echo .echo-members { min-width:0; }
+  .last-echo .echo-members small { font-size:12px; text-wrap:balance; }
+  .last-echo .echo-risk { display:block; padding-right:21px; white-space:nowrap; }
+  .last-echo .echo-route strong { text-shadow:0 1px 4px #020812,0 0 9px #01070a; }
+  .last-echo .echo-route::before { background:linear-gradient(0deg,#071320 13%,#051322e8 33%,transparent 76%),linear-gradient(100deg,#02111fee,#0013226e 66%,transparent 94%); }
+  .last-echo .echo-threat b { white-space:nowrap; }
+  .last-echo .echo-perk { margin-top:auto; font-size:12px; }
+  .last-echo .echo-threat { padding-bottom:6px; }
+  .last-echo .echo-perk svg { flex:none; }
+  .last-echo .echo-note { color:#d5e7f0; font-size:12px; }
+  .last-echo .echo-shade {
+    padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+            max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+    grid-template-rows:minmax(0,1fr); z-index:5;
+  }
+  .last-echo .echo-dialog { max-height:100%; padding:0 16px 16px; overscroll-behavior:contain; touch-action:pan-y; }
+  .last-echo .echo-dialog-heading {
+    position:sticky; top:0; z-index:1; margin:0 -16px; padding:4px 6px 4px 16px;
+    display:flex; align-items:center; justify-content:space-between;
+    background:#07182a; border-bottom:1px solid var(--echo-line);
+  }
+  .last-echo .echo-dialog h2 { margin:0; font-size:20px; }
+  .last-echo .echo-dialog .echo-close { position:static; }
+  .last-echo .echo-dialog .echo-numbers { border-top:0; margin-top:3px; }
+  .last-echo .echo-dialog p { line-height:1.48; }
+}
+@media (max-width:380px) and (orientation:portrait) {
+  .last-echo .echo-console { padding-top:max(10px,2vh); }
+  .last-echo .echo-route { padding:8px; }
+  .last-echo .echo-risk { font-size:12px; letter-spacing:-.025em; }
+  .last-echo .echo-faces { margin-right:0; }
+  .last-echo .echo-team .echo-members { margin-inline:5px 0; }
+  .last-echo .echo-team .echo-members b { font-size:13px; }
+  .last-echo .echo-team .echo-members small { font-size:11px; }
+  .last-echo .echo-result { margin-top:10px; }
+  .last-echo .echo-numbers { padding-block:8px; margin-block:8px; }
+  .last-echo .echo-final-score strong { font-size:32px; }
+  .last-echo .echo-result .echo-actions { margin-top:10px; }
+  .last-echo .echo-leg { padding-block:4px; }
+  .last-echo .echo-chapter { gap:8px; }
+  .last-echo .echo-choice-label { gap:6px; }
+  .last-echo .echo-choice-label span { text-wrap:balance; }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  .last-echo { --echo-gutter:2.5vw; }
+  .last-echo .echo-art { height:100%; object-position:80% 34%; }
+  .last-echo .echo-scrim { background:linear-gradient(90deg,#010d19f5 2%,#061523ce 48%,#02142788 65%,transparent 83%); }
+  .last-echo .echo-header { gap:12px; padding-top:max(4px,env(safe-area-inset-top)); }
+  .last-echo .echo-header button { font-size:13px; padding-inline:12px; }
+  .last-echo .echo-console {
+    padding-block:5px max(5px,env(safe-area-inset-bottom)); margin-block:auto;
+    width:min(max(65vw,420px),calc(100% - 2 * var(--echo-gutter) - env(safe-area-inset-right) - env(safe-area-inset-left)));
+  }
+  .last-echo .echo-chapter { float:right; gap:8px; font-size:12px; padding-top:3px; }
+  .last-echo .echo-chapter i { display:none; }
+  .last-echo .echo-chapter > span { gap:3px; }
+  .last-echo .echo-transmission b { float:left; padding-right:8px; font-size:13px; }
+  .last-echo .echo-transmission small, .last-echo .echo-transmission svg:last-child { display:none; }
+  .last-echo .echo-transmission p { line-height:1.4; font-size:13px; margin:0; }
+  .last-echo .echo-choice-label { margin:6px 0 4px; }
+  .last-echo .echo-choice-label strong { font-size:13px; }
+  .last-echo .echo-choice-label span { font-size:12px; }
+  .last-echo .echo-console h1 { font-size:26px; margin:0 0 6px; }
+  .last-echo .echo-route { padding:6px 9px; }
+  .last-echo .echo-route strong { margin:7px 0 4px; font-size:16px; }
+  .last-echo .echo-threat { font-size:12px; padding-bottom:4px; }
+  .last-echo .echo-perk { padding-top:4px; }
+  .last-echo .echo-actions,.last-echo .echo-deploy { display:flex; gap:8px; margin-top:7px; }
+  .last-echo .echo-faces { display:none; }
+  .last-echo .echo-result { margin-top:5px; }
+  .last-echo .echo-final-score > div { display:flex; align-items:center; gap:8px; }
+  .last-echo .echo-final-score strong { font-size:25px; }
+  .last-echo .echo-numbers { margin-block:4px; padding-block:6px; }
+  .last-echo .echo-numbers span b { display:inline; margin-left:3px; font-size:13px; }
+  .last-echo .echo-leg { padding-block:3px; }
+  .last-echo .echo-note { margin-top:5px; line-height:1.35; }
+}
+@media (max-height:345px) and (orientation:landscape) {
+  .last-echo .echo-console { padding-top:1px; padding-bottom:max(3px,env(safe-area-inset-bottom)); }
+  .last-echo .echo-console h1 { font-size:22px; margin-bottom:4px; }
+  .last-echo .echo-route strong { margin-top:5px; }
+  .last-echo .echo-transmission p { line-height:1.32; }
+  .last-echo .echo-actions, .last-echo .echo-deploy { margin-top:4px; }
+  .last-echo .echo-leg { padding-block:2px; }
+  .last-echo .echo-note { margin-top:2px; }
+  .last-echo .echo-numbers { padding-block:3px; margin-block:3px; }
+  .last-echo .echo-result { margin-top:2px; }
+}

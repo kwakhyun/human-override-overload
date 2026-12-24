@@ -500,7 +500,7 @@ test("boss parry and numbered bombs use repeat-safe Shift and authoritative worl
   assert.match(scene, /this\.cameras\.main\.getWorldPoint\(pointer\.x, pointer\.y\)/);
   assert.match(scene, /const screenX = camera\.x \+ \(finiteNumber\(bomb\?\.x\) - camera\.worldView\.left\) \* camera\.zoom/);
   assert.match(scene, /const tapRadius = Math\.max\(64, finiteNumber\(bomb\?\.radius, 66\) \* camera\.zoom \+ 26\)/);
-  assert.match(scene, /const mobilePatternInput = this\.portraitPresentation/);
+  assert.match(scene, /const mobilePatternInput = this\.mobileAutoAim && bombPhase === "armed"/);
   assert.match(scene, /this\.gameInput\.moveX = mobilePatternInput \? 0 : this\.virtualMovement\.x/);
   assert.match(engine, /bossMechanicClickX/);
   assert.match(engine, /clicked\.order !== sequence\.expectedOrder/);
@@ -648,7 +648,8 @@ test("directional hero art, rifle-origin projectiles, reticle cue, and wheel zoo
   assert.match(foreground, /drawPixelDottedLine\([\s\S]*?COLORS\.cyan[\s\S]*?0\.32/);
   assert.match(foreground, /graphics\.strokeCircle\(aimX, aimY, bombTargeting \? 8 : 4\)/);
   assert.match(camera, /this\.userZoomFactor = clamp/);
-  assert.match(camera, /clamp\(0\.34 \* this\.userZoomFactor, 0\.3, 0\.48\)/);
+  assert.match(camera, /clamp\(this\.mainCamera\.width \/ 1080 \* this\.userZoomFactor, 0\.3, 0\.58\)/);
+  assert.match(camera, /Math\.min\(this\.mainCamera\.width \/ 1420, this\.mainCamera\.height \/ 820\)/);
   assert.match(camera, /bossStageActive[\s\S]*?0\.68, 0\.98[\s\S]*?0\.84, 1\.42/);
   assert.match(scene, /Phaser\.Input\.Events\.POINTER_WHEEL/);
   assert.match(scene, /addEventListener\("wheel", blockCanvasWheel, \{ passive: false \}\)/);

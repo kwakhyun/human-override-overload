@@ -6,7 +6,13 @@ import { AbilityIcon } from '../abilities/AbilityIcon.jsx';
 import { ResonanceHud } from './ResonanceHud.jsx';
 import { getPlayableCharacter } from '../../game/content/characters.js';
 import { relayPresentation } from './relayPresentation.js';
+import { combatPress } from './touchControl.js';
 import './relay.css';
+
+const TOUCH_NAMES = {
+  dash: "대시", empPulse: "펄스", aegisWard: "방벽", stratosRun: "항공 지원", helixTempest: "섬멸",
+  prismRicochet: "프리즘", heartbeatCarnival: "카니발", railBurst: "레일포", whaleSong: "고래 노래",
+};
 
 const ABILITY_COOLDOWN_FALLBACK = Object.freeze({
   dash: 2.35,
@@ -139,7 +145,7 @@ export function ExpeditionCombatDock({ hud, compact = false, onDash, onTag, onAc
             <button
               type="button"
               className={`combat-ability-chip is-${slot.state}${slot.ultimate ? " is-ultimate" : ""}${tutorialTarget ? " is-tutorial-target" : ""}${tutorialDimmed ? " is-tutorial-dimmed" : ""}`}
-              onClick={activate}
+              {...(tutorialAbilityId ? { onClick: activate } : combatPress(activate))}
               aria-label={`${slot.key} ${slot.label}. ${slot.status}`}
               aria-keyshortcuts={slot.key === "SPACE" ? "Space" : slot.key}
               aria-disabled={tutorialAbilityId ? !tutorialTarget : !acceptsInput}
@@ -159,6 +165,7 @@ export function ExpeditionCombatDock({ hud, compact = false, onDash, onTag, onAc
                 <kbd>{slot.key}</kbd>
               </span>
               <span className="combat-ability-copy">
+                {TOUCH_NAMES[slot.id] && <strong hidden className="touch-name" aria-hidden="true">{TOUCH_NAMES[slot.id]}</strong>}
                 <strong>{slot.label}</strong>
                 <b className="combat-skill-status"><StatusIcon weight="fill" aria-hidden="true" />{slot.status}</b>
                 {slot.activeRemaining > 0 && <small className="combat-skill-duration">효과 {formatCooldown(slot.activeRemaining)}초</small>}
@@ -181,7 +188,7 @@ export function ExpeditionCombatDock({ hud, compact = false, onDash, onTag, onAc
             className={`combat-tag-switch${relay.enabled ? " is-ready" : " is-cooling"} is-${player.reserveCharacterId}`}
             data-relay={relay.phase}
             style={{ '--tag-color': relay.accent, '--relay-color': relay.color }}
-            onClick={() => onTag?.()}
+            {...combatPress(() => onTag?.())}
             disabled={Boolean(tutorialAbilityId) || (!relay.enabled && !(player.hp > 0 && !player.stunned && player.tagCooldown > 0 && player.tagCooldown <= ACTION_BUFFER_SECONDS))}
             aria-label={relay.label}
             title={relay.label}

@@ -1,4 +1,4 @@
-import { YunaWelcome, YUNA_KIT } from './ui/campaign/YunaWelcome.jsx';
+import { YunaWelcome } from './ui/campaign/YunaWelcome.jsx';
 import { LastEcho } from './operations/LastEcho.jsx';
 import { HorizonWordmark } from './ui/HorizonWordmark.jsx';
 import { resolveSortieRoster } from './game/content/sortieFormation.js';
@@ -8,6 +8,9 @@ import { OperativePortraitImage } from './ui/portrait/InteractivePortrait.jsx';
 import { StorySceneScreen, StoryArchiveScreen } from './ui/campaign/StoryScreens.jsx';
 import { STORY_ART, STORY_EPISODES, isStoryAvailable } from './game/content/storyEpisodes.js';
 import { ExpeditionCombatDock } from './ui/combat/ExpeditionCombatDock.jsx';
+import { detectMobileRuntime } from './platform/mobileRuntime.ts';
+import { readTouchControls, storeTouchControls, steerStick } from './ui/combat/touchControl.js';
+import { ACTION_BUFFER_SECONDS } from './swarm/actionBuffer.js';
 import { GuardianCue, FieldCue } from './ui/combat/FieldCue.jsx';
 import { BossCue } from './ui/combat/BossCue.jsx';
 import { TerminalMissionReadout } from './ui/combat/TerminalMissionReadout.jsx';
@@ -108,6 +111,7 @@ import {
   HomeBaseScreen,
   LarkFlightOperationsScreen,
   MANUAL_ABILITY_GUIDE,
+  SKILL_GUIDE_BY_ID,
   RegionSelectScreen,
   ReturnCinematicScreen,
   SaveSlotScreen,
@@ -422,14 +426,22 @@ function IntroScreen({ assets, assetError, onStart, onEcho, musicPlaying, onTogg
       {manual && <section className="horizon-manual" role="dialog" aria-modal="true" aria-labelledby="control-title" ref={manualRef}>
         <article>
           <header><h2 id="control-title">전투 조작</h2><button type="button" onClick={() => setManual(false)} aria-label="조작 안내 닫기"><X weight="bold" /></button></header>
-          <dl aria-label="모바일 게임 조작">
+          {detectMobileRuntime(window).autoAim ? <dl aria-label="모바일 게임 조작">
+            <dt>이동</dt><dd>전장 빈 곳을 누른 채 원하는 방향으로 드래그하세요.</dd>
+            <dt>자동 공격</dt><dd>가까운 적을 자동으로 조준해 공격합니다.</dd>
+            <dt>위상 대시</dt><dd>대시 버튼을 누르거나, 이동 중 다른 손으로 빈 곳을 톡 누르세요.</dd>
+            <dt>전술 스킬</dt><dd>하단의 준비된 기술을 누르면 즉시 발동합니다.</dd>
+            <dt>패링</dt><dd>파란 신호에 패링을 누르세요. 금색에 맞추면 정밀 반격합니다.</dd>
+            <dt>교대</dt><dd>스킬 사용 후 3초 안에 예비 전투원을 누르면 5초간 지원합니다.</dd>
+            <dt>일시 정지</dt><dd>오른쪽 위 정지 버튼에서 조작 손과 빠른 대시를 바꿀 수 있습니다.</dd>
+          </dl> : <dl aria-label="키보드와 마우스 조작">
             <dt>이동</dt><dd>WASD · 방향키 / 빈 곳을 드래그</dd>
             <dt>자동 공격</dt><dd>마우스로 조준 / 터치 시 가까운 적 추적</dd>
             <dt>위상 대시</dt><dd>Space / 대시 버튼</dd>
             <dt>전술 스킬</dt><dd>Q · E · F · R / 해금한 스킬을 터치</dd>
             <dt>교대</dt><dd>T / 예비 전투원 터치 · 스킬 후 3초 안에 교대하면 5초간 지원</dd>
             <dt>일시 정지</dt><dd>Esc / 우측 상단 정지 버튼</dd>
-          </dl>
+          </dl>}
           <strong>공명 대시</strong>
           <p>적을 연달아 처치하거나 피격 직전에 대시해 공명을 채우세요. 보스 타격과 패링도 공명을 충전합니다. 100%에서 대시하면 주변 탄막이 사라지고 6초 동안 공격 피해가 30% 증가합니다.</p>
           <p>유나를 먼저 조작하려면 잔향 구조전에서 체험 출격하세요. ‘게임 시작’으로 들어간 기지에서 세 구간을 완수하면 유나가 정식으로 합류합니다.</p>
@@ -439,7 +451,30 @@ function IntroScreen({ assets, assetError, onStart, onEcho, musicPlaying, onTogg
   );
 }
 
-function CombatAbilityTutorialOverlay({ ability, stepIndex, totalSteps, portrait, onNext, onBack, onSkip }) {
+const TOUCH_SKILL_TIPS = {
+  empPulse: "빈 곳을 밀어 이동하면 가까운 적을 자동 조준해요. 펄스로 기계 무리를 잠시 멈추세요.",
+  aegisWard: "포위되거나 보스의 공격이 닿기 직전에 방벽을 펼치세요.",
+  stratosRun: "적 대열이 일직선으로 모일 때 항공 지원을 부르세요.",
+  helixTempest: "적이 사방에서 몰려올 때 쓰세요. 다시 사용하기까지 시간이 오래 걸려요.",
+  spectralSwordArray: "적이 모였을 때 검기를 여러 갈래로 보내세요.",
+  phantomRend: "적을 관통해 포위를 벗어나세요. 지나갈 곳의 경고선도 살피세요.",
+  imperialSwordDomain: "적이 한곳에 몰리면 검진을 펼치세요.",
+  heavenfallExecution: "보스의 코어가 열리면 거대한 검을 떨어뜨리세요.",
+  prismRicochet: "서로 가까이 붙은 적을 노려 칼날을 연달아 튕기세요.",
+  ribbonVortex: "적이 가까이 붙었을 때 주변을 한 번에 베세요.",
+  cometDuet: "적 무리를 가로지르며 공격하세요. 돌진할 길의 위험 표시를 먼저 확인하세요.",
+  heartbeatCarnival: "적이 사방에서 몰려오면 링 블레이드를 퍼뜨리세요.",
+  vectorStep: "공격이 닿기 직전에 회피하며 사격하세요.",
+  zeroMark: "체력이 높은 적에게 표식을 남긴 뒤 레일 버스트로 이어 가세요.",
+  railBurst: "일렬로 몰려오는 적을 한 발로 관통하세요.",
+  deadline: "강한 적에게 표식을 남기고 빠르게 집중 사격하세요.",
+  censorGrid: "적이 몰려오는 길에 격자를 펼쳐 발을 묶으세요.",
+  nullAppeal: "적의 방어를 차단하고 다음 공격을 준비하세요.",
+  redWarrant: "적들이 모인 순간을 노려 연쇄 판결을 내리세요.",
+  finalDecree: "위험한 적이 많아지면 전장에 최종 판결을 내리세요.",
+};
+
+function CombatAbilityTutorialOverlay({ ability, stepIndex, totalSteps, portrait, onNext, onBack, onSkip, touch }) {
 
   useEffect(() => {
     if (!ability) return undefined;
@@ -471,7 +506,7 @@ function CombatAbilityTutorialOverlay({ ability, stepIndex, totalSteps, portrait
           <small>레아 · 실전 인터페이스 {stepIndex + 1} / {totalSteps}</small>
           <header><kbd>{ability.key}</kbd><div><h2 id="combat-tutorial-title">{ability.koreanName}</h2><span>{ability.name}</span></div></header>
           <p>{ability.overlayPrompt}</p>
-          <b><kbd>SPACE</kbd> 또는 강조된 {ability.key} 버튼을 눌러 {stepIndex === totalSteps - 1 ? "전투를 시작하세요." : "다음 설명으로 이동하세요."}</b>
+          <b>{touch ? "아래 금색 테두리의 스킬을 눌러 " : <><kbd>SPACE</kbd> 또는 강조된 {ability.key} 버튼을 눌러 </>}{stepIndex === totalSteps - 1 ? "전투를 시작하세요." : "다음 설명으로 이동하세요."}</b>
         </div>
         <footer>
           <button type="button" onClick={onBack} disabled={stepIndex === 0}><ArrowLeft weight="bold" /> 이전</button>
@@ -510,7 +545,7 @@ function TagCutsceneOverlay({ cutscene }) {
   );
 }
 
-function PauseOverlay({ echoReturnLabel, audioSettings, settingsSaved, onAudioSettingsChange, onResume, onRestart, onBase }) {
+function PauseOverlay({ echoReturnLabel, audioSettings, settingsSaved, onAudioSettingsChange, onResume, onRestart, onBase, touchControls, onTouchChange }) {
   const modalRef = useRef(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
@@ -546,6 +581,16 @@ function PauseOverlay({ echoReturnLabel, audioSettings, settingsSaved, onAudioSe
         ) : (
           <>
             <p>전투 시뮬레이션과 입력이 정지되었습니다.</p>
+            {touchControls && <section className="touch-options" aria-label="터치 조작">
+              <fieldset><legend>스킬과 대시 위치</legend>
+                <div>{['left','right'].map(hand=><button type="button" key={hand} aria-pressed={touchControls.hand===hand}
+                  onClick={()=>onTouchChange({...touchControls,hand})}>{hand==='left'?'왼손':'오른손'}</button>)}</div>
+              </fieldset>
+              <button type="button" role="switch" aria-checked={touchControls.quickDash}
+                onClick={()=>onTouchChange({...touchControls,quickDash:!touchControls.quickDash})}>
+                <span>빠른 대시<small>이동 중 다른 손으로 빈 곳 터치</small></span><i aria-hidden="true"/>
+              </button>
+            </section>}
             <div>
               <button type="button" className="pause-resume" onClick={onResume} autoFocus><Play weight="fill" /><span>계속</span><kbd>ESC</kbd></button>
               <button type="button" onClick={() => setSettingsOpen(true)}><GearSix weight="fill" /><span>게임 설정</span></button>
@@ -652,8 +697,10 @@ const FLOATING_JOYSTICK_BLOCKED_SELECTOR = [
   ".combat-tutorial-layer",
 ].join(",");
 
-function FloatingTouchJoystick({ surfaceRef, onMove, disabled = false }) {
+function FloatingTouchJoystick({ surfaceRef, onMove, onQuickDash, disabled = false }) {
   const joystickRef = useRef(null);
+  const quickDash = useRef(null);
+  quickDash.current = onQuickDash;
 
   useEffect(() => {
     const surface = surfaceRef.current;
@@ -666,13 +713,14 @@ function FloatingTouchJoystick({ surfaceRef, onMove, disabled = false }) {
       onMove(0, 0);
       return undefined;
     }
-    const pointer = { id: null, startX: 0, startY: 0 };
-    const radius = 58;
+    const pointer = { id: null, startX: 0, startY: 0, moving: false };
+    const radius = Math.min(48, Math.max(34, Math.min(surface.clientWidth, surface.clientHeight) * .11));
+    joystick.style.setProperty("--stick-diameter", `${radius * 2}px`);
     const deadzone = 0.12;
 
     const setVisual = (clientX, clientY, knobX = 0, knobY = 0, active = false) => {
       const bounds = surface.getBoundingClientRect();
-      const visualRadius = 72;
+      const visualRadius = radius + 4;
       const x = Math.max(visualRadius, Math.min(bounds.width - visualRadius, clientX - bounds.left));
       const y = Math.max(visualRadius, Math.min(bounds.height - visualRadius, clientY - bounds.top));
       joystick.style.setProperty("--joystick-x", `${x}px`);
@@ -683,23 +731,25 @@ function FloatingTouchJoystick({ surfaceRef, onMove, disabled = false }) {
     };
 
     const update = (event) => {
-      const rawX = event.clientX - pointer.startX;
-      const rawY = event.clientY - pointer.startY;
-      const distance = Math.hypot(rawX, rawY);
-      const clampScale = distance > radius ? radius / distance : 1;
-      const knobX = rawX * clampScale;
-      const knobY = rawY * clampScale;
-      const magnitude = Math.min(1, distance / radius);
-      const activeMagnitude = magnitude <= deadzone ? 0 : (magnitude - deadzone) / (1 - deadzone);
-      const unitX = distance > 0 ? rawX / distance : 0;
-      const unitY = distance > 0 ? rawY / distance : 0;
+      const { startX, startY, knobX, knobY, unitX, unitY, activeMagnitude } =
+        steerStick(pointer.startX, pointer.startY, event.clientX, event.clientY, radius, deadzone);
+      pointer.startX = startX;
+      pointer.startY = startY;
+      pointer.moving = activeMagnitude > .15;
       setVisual(pointer.startX, pointer.startY, knobX, knobY, true);
       onMove(unitX * activeMagnitude, unitY * activeMagnitude, event);
     };
 
     const begin = (event) => {
-      if (event.pointerType === "mouse" || pointer.id !== null) return;
+      if (event.pointerType === "mouse") return;
       if (event.target instanceof Element && event.target.closest(FLOATING_JOYSTICK_BLOCKED_SELECTOR)) return;
+      if (pointer.id !== null) {
+        if (pointer.id !== event.pointerId && pointer.moving && event.pointerType === 'touch') {
+          event.preventDefault();
+          quickDash.current?.();
+        }
+        return;
+      }
       pointer.id = event.pointerId;
       pointer.startX = event.clientX;
       pointer.startY = event.clientY;
@@ -718,6 +768,7 @@ function FloatingTouchJoystick({ surfaceRef, onMove, disabled = false }) {
     const end = (event) => {
       if (pointer.id === null || (event?.pointerId !== undefined && pointer.id !== event.pointerId)) return;
       pointer.id = null;
+      pointer.moving = false;
       joystick.classList.remove("is-active");
       joystick.style.setProperty("--joystick-knob-x", "0px");
       joystick.style.setProperty("--joystick-knob-y", "0px");
@@ -733,6 +784,7 @@ function FloatingTouchJoystick({ surfaceRef, onMove, disabled = false }) {
     window.addEventListener("blur", cancel);
     document.addEventListener("visibilitychange", cancel);
     return () => {
+      cancel();
       surface.removeEventListener("pointerdown", begin);
       surface.removeEventListener("pointermove", move);
       surface.removeEventListener("pointerup", end);
@@ -925,6 +977,12 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
   const [openingNarrativeComplete, setOpeningNarrativeComplete] = useState(!showCombatTutorial);
   const [runRevision, setRunRevision] = useState(0);
   const [hudDensityPreference, setHudDensityPreference] = useState("auto");
+  const [touchRuntime] = useState(() => detectMobileRuntime(window).autoAim);
+  const [touchControls, setTouchControls] = useState(readTouchControls);
+  const changeTouchControls = next => {
+    setTouchControls(next);
+    storeTouchControls(next);
+  };
   const airstrikeBannerShownRef = useRef(false);
   const autoBossEntryHandledRef = useRef(false);
   const combatTutorialActiveRef = useRef(false);
@@ -1207,11 +1265,11 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
     return Boolean(state) && !state.locked && Number(state.rank || 0) > 0;
   }).map(ability => {
     const actual = hud.abilities[ability.id];
-    const skill = YUNA_KIT.find(entry => entry.id === actual.id);
-    if (!skill) return ability;
-    return { id: actual.id, key: actual.key, name: actual.name, koreanName: actual.nameKo,
-      overlayPrompt: skill.description };
-  }), [hud?.abilities]);
+    const skill = SKILL_GUIDE_BY_ID[actual.id];
+    if (!skill || (!touchRuntime && actual.id === ability.id)) return ability;
+    return { id: actual.id, key: actual.key, name: actual.name, koreanName: actual.nameKo || skill.name,
+      overlayPrompt: skill.description || TOUCH_SKILL_TIPS[actual.id] || skill.detail };
+  }), [hud?.abilities, touchRuntime]);
 
   const pauseCombat = useCallback(() => {
     if (preparing || pausedRef.current || combatTutorialActiveRef.current || dialogue || rewardOpen) return;
@@ -1223,13 +1281,18 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
 
   useEffect(() => {
     const onHidden = () => { if (document.hidden) pauseCombat(); };
+    const orientation = touchRuntime ? window.matchMedia("(orientation: portrait)") : null;
+    orientation?.addEventListener?.("change", pauseCombat);
+    window.addEventListener("pagehide", pauseCombat);
     window.addEventListener("blur", pauseCombat);
     document.addEventListener("visibilitychange", onHidden);
     return () => {
+      orientation?.removeEventListener?.("change", pauseCombat);
+      window.removeEventListener("pagehide", pauseCombat);
       window.removeEventListener("blur", pauseCombat);
       document.removeEventListener("visibilitychange", onHidden);
     };
-  }, [pauseCombat]);
+  }, [pauseCombat, touchRuntime]);
 
   useEffect(() => {
     if (!showCombatTutorial || !openingNarrativeComplete || combatTutorialHandledRef.current || combatTutorialStep >= 0) return;
@@ -1344,7 +1407,8 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
   const bombSlowMotion = bombPhase === "siren" || bombPhase === "armed";
   const bombTargeting = bombPhase === "armed";
   const bombRetaliation = bombPhase === "retaliation";
-  const mobileBossPatternActive = parryActive || bombSlowMotion || bombRetaliation;
+  const mobileBossPatternActive = bombTargeting;
+  const movementLocked = mobileBossPatternActive || preparing || paused || Boolean(dialogue || rewardOpen || combatTutorialStep >= 0);
   const bombArmorActive = Boolean(hud?.boss?.bombArmor?.active);
   const hudAutoFocusEligible = Number(hud?.time || 0) >= 6 || Number(hud?.kills || 0) > 0;
   const hudFocusMode = Boolean(
@@ -1383,6 +1447,7 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
   return (
     <main
       className={`expedition-game is-phaser-runtime${parryActive ? " is-parry-window" : ""}${bossSiren ? " is-boss-siren" : ""}${bombSlowMotion ? " is-bomb-slow-motion" : ""}${bombTargeting ? " is-bomb-targeting" : ""}${bombRetaliation ? " is-bomb-retaliation" : ""}${mobileBossPatternActive ? " is-mobile-boss-pattern" : ""}${hudFocusMode ? " is-hud-focus" : ""}${isCriticalHealth ? " is-low-health" : ""}`}
+      data-touch-hand={touchRuntime ? touchControls.hand : undefined}
       aria-hidden={preparing ? "true" : undefined}
       inert={preparing}
     >
@@ -1401,7 +1466,7 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
             <div className="expedition-hud" aria-label="필수 전투 정보">
               <div className={`route-objective${guardian ? ' is-boss is-guardian' : hud?.boss ? ' is-boss' : field ? ' is-field' : ''}${mission || hud?.boss || field ? ' has-mission' : ''}`}>
                 <span>{guardian ? (mission ? '중간 보스 · 임무 정지' : '중간 보스') : combatBonuses?.signalStage ? `잔향 구조전 · ${combatBonuses.signalStage} / 3` : hud?.boss ? `${hud.boss.stage || 1}단계` : mission ? `${mission.kind === 'keys' ? '인증' : mission.kind === 'escort' ? '호송' : '중계'} ${Math.floor(routeRatio * 100)}%` : `${hud?.expedition?.bossRoom ? 4 : Math.min(3, (hud?.expedition?.checkpoint || 0) + 1)} / 4 구간`}</span>
-                <strong>{hud?.boss ? localizeBossName(hud.boss.name) : field && (!mission || guardian) ? field.label : localizeObjective(hud?.expedition?.objective, hud)}</strong>
+                <strong>{hud?.boss ? (touchRuntime ? localizeBossName(hud.boss.name).split(' · ')[0] : localizeBossName(hud.boss.name)) : field && (!mission || guardian) ? field.label : localizeObjective(hud?.expedition?.objective, hud)}</strong>
                 <div><i style={{ width: `${routeRatio * 100}%` }} /></div>
                 {openingProtection?.active && (
                   <em className="combat-entry-shield" aria-hidden="true">
@@ -1468,6 +1533,7 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
             ) : null}
             {combatTutorialStep >= 0 && (
               <CombatAbilityTutorialOverlay
+                touch={touchRuntime}
                 ability={combatTutorialAbility}
                 stepIndex={combatTutorialStep}
                 totalSteps={combatTutorialAbilities.length}
@@ -1501,14 +1567,14 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
                 aria-label="지금 보스 공격 패링"
               >
                 <span><kbd>SHIFT</kbd><strong>{precise ? '정밀 반격' : cue?.helio || cue?.chrono ? '이번 공격 반사' : cue?.optional ? '분노 차단' : '지금 패링'}</strong></span>
-                <small>{precise ? cue?.helio || cue?.chrono ? '대시 회복 · 무피격 시 노출 연장' : '코어 노출 연장 · 대시 회복' : '금색 구간에서 정밀 반격'}</small>
+                <small>{touchRuntime ? (precise ? '대시 회복' : '금색에 정밀 반격') : precise ? cue?.helio || cue?.chrono ? '대시 회복 · 무피격 시 노출 연장' : '코어 노출 연장 · 대시 회복' : '금색 구간에서 정밀 반격'}</small>
               </button>
             )}
             {bombSequence && (
               <div className={`boss-bomb-directive is-${bombSequence.phase}`} role="status" aria-live="assertive">
                 <Warning weight="fill" />
                 <span>
-                  <small>{bombRetaliation ? "실패 · 슬로우 모션 해제" : bombSequence.phase === "siren" ? "전역 폭발 경보 · 슬로우 모션" : "숫자 순서대로 폭탄 클릭"}</small>
+                  <small>{bombRetaliation ? "폭탄 추적 중 · 이동해 회피" : bombSequence.phase === "siren" ? "전역 폭발 경보 · 슬로우 모션" : touchRuntime ? "번호 순서대로 폭탄 터치" : "숫자 순서대로 폭탄 클릭"}</small>
                   <strong>{bombRetaliation ? `남은 폭탄 ${bombSequence.retaliationCount}개 추적 중` : bombSequence.phase === "siren" ? `${bombSequence.count}개 설치 중` : `다음 번호 ${bombSequence.expectedOrder}`}</strong>
                 </span>
                 <b>{Math.max(0, Number(bombSequence.timer || 0)).toFixed(1)}초</b>
@@ -1531,11 +1597,13 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
               <span>{hud?.player?.characterId === "yuna" ? "작살 4회 적중 · 해류 메아리" : hud?.player?.characterId !== "aegis" ? "포인터 방향으로 자동 공격" : mainWeaponId === "beam-sword" ? "포인터 방향 · 빔 소드 자동 베기" : "포인터로 조준 · 소총 자동 발사"}</span>
             </div>
             <div className="touch-controls expedition-touch-controls" aria-label="화면 어디서나 드래그하여 이동">
-              <FloatingTouchJoystick surfaceRef={frameRef} onMove={setTouchMovement} disabled={mobileBossPatternActive} />
+              <FloatingTouchJoystick surfaceRef={frameRef} onMove={setTouchMovement} disabled={movementLocked}
+                onQuickDash={touchRuntime && touchControls.quickDash && !playerStunned
+                  && hud?.player?.dashCooldown <= ACTION_BUFFER_SECONDS ? activateDash : null} />
               <span className="portrait-touch-hint">빈 곳을 누른 채 드래그해 이동 · 가까운 적 자동 조준</span>
             </div>
             <NarrativePanel dialogue={dialogue} assets={assets} region={region} bossStage={hud?.boss?.stage} characterId={hud?.player?.characterId || characterId} onAdvance={advanceDialogue} />
-            {paused && <PauseOverlay echoReturnLabel={echoReturnLabel} audioSettings={audioSettings} settingsSaved={settingsSaved} onAudioSettingsChange={onAudioSettingsChange} onResume={resumeCombat} onRestart={restartCombat} onBase={onBase ? returnToBase : null} />}
+            {paused && <PauseOverlay echoReturnLabel={echoReturnLabel} audioSettings={audioSettings} settingsSaved={settingsSaved} onAudioSettingsChange={onAudioSettingsChange} onResume={resumeCombat} onRestart={restartCombat} onBase={onBase ? returnToBase : null} touchControls={touchRuntime ? touchControls : null} onTouchChange={changeTouchControls} />}
           </div>
       </section>
 
@@ -1571,7 +1639,7 @@ function ResultScreen({ result, assets, region, onRestart, onBase, onContinue })
     sniper: "저격선이 고정되면 옆으로 빠지세요. 같은 방향으로 계속 물러나면 사선에 남게 됩니다.",
     rifleman: "소총병의 연사가 시작되면 탄막을 가로질러 대시하세요. 공명이 가득 찼다면 주변 탄환도 사라집니다.",
     bossParryFail: "파란 구간부터 Shift 또는 패링 버튼으로 막을 수 있습니다. 금색 구간에 대시하면 반격 없이 빠져나옵니다.",
-    bossRage: "분노 탄막은 첫 조준 방향에 고정됩니다. 빈 부채꼴로 빠지거나 파란 신호에 맞춰 Shift로 차단하세요.",
+    bossRage: "분노 탄막은 첫 조준 방향에 고정됩니다. 빈 부채꼴로 빠지거나 파란 신호에 맞춰 패링하세요.",
     bossSweep: "광선 회전 방향을 확인하고, 닿기 직전에 광선을 가로질러 대시하세요.",
     boss: ({
       railBarrage:'화살표 쪽으로 먼저 비키고, 1번 선로가 청록색으로 바뀌면 돌아가세요. 0.4초를 지키면 반격 시간이 늘어납니다.',

@@ -57,9 +57,7 @@ export class DefenseScene extends Phaser.Scene {
     this.view?.destroy();
     this.scale.setGameSize(width,height);
     this.cameras.main.setViewport(0,0,width,height);
-    this.view = new DefenseView(this, this.state, (nodeId) => {
-      if (!this.aiming) this.selectNode(nodeId);
-    }, this.portrait);
+    this.view = new DefenseView(this, this.state, this.portrait);
     this.view.reticle=reticle;
     this.view.render(this.state);
   }
@@ -82,8 +80,10 @@ export class DefenseScene extends Phaser.Scene {
         if(activateDefenseAbility(this.state,"orbitalStrike",point)) this.cancelAim();
         else this.callbacks.onEvent({type:"defenseEmptyStrike"});
       } else {
-        const target=this.view.enemyAt(this.state,p.worldX,p.worldY);
-        if(target)this.focusEnemy(target);
+        // A unit passing a pad must never issue two commands for one tap.
+        const target=this.view.pickTarget(this.state,p.worldX,p.worldY,p.wasTouch);
+        if(target?.kind==="pad")this.selectNode(target.id);
+        else if(target)this.focusEnemy(target.id);
       }
     });
     this.input.keyboard?.on("keydown-SPACE", () => this.startWave());
@@ -286,6 +286,17 @@ export class DefenseScene extends Phaser.Scene {
 
   setSuspended(suspended: boolean) {
     this.suspended = suspended;
+    if(suspended) {
+      this.selling=false;
+      if(this.view)this.view.preview=null;
+    }
+  }
+
+  interrupt() {
+    // Preserve the pause even if interrupted inside a suspended guide or picker.
+    if(this.state.phase==="wave" || this.state.waveIndex>0)this.simulationSpeed=0;
+    if(this.view)this.view.preview=null;
+    this.cancelAim();
   }
 
   setSpeed(speed: number) {

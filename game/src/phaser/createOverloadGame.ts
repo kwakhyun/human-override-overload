@@ -69,12 +69,13 @@ export function createOverloadGame(
     : "full";
   const availableCharacterIds = resolveSortieRoster(launch) as PlayableCharacterId[];
   const bootScene = new BootScene(regionId, assetProfile, launch.mainWeaponId, [...availableCharacterIds], callbacks.onLoadProgress);
-  const portraitPresentation = mobileRuntime.portrait && mobileRuntime.touchOptimized;
-  const presentationWidth = portraitPresentation
-    ? Math.max(1, Math.round(window.visualViewport?.width || window.innerWidth || parent.clientWidth))
+  const touchViewport = mobileRuntime.autoAim;
+  const portraitPresentation = mobileRuntime.portrait && touchViewport;
+  const presentationWidth = touchViewport
+    ? Math.max(1, parent.clientWidth || window.innerWidth)
     : 1280;
-  const presentationHeight = portraitPresentation
-    ? Math.max(1, Math.round(window.visualViewport?.height || window.innerHeight || parent.clientHeight))
+  const presentationHeight = touchViewport
+    ? Math.max(1, parent.clientHeight || window.innerHeight)
     : 720;
   const battleScene = new OverloadScene(bridge, regionId, launch.combatBonuses, launch.characterSkillRanks, launch.mainWeaponId, launch.characterId, launch.mikaUnlocked, launch.vesperUnlocked, launch.noxUnlocked, launch.yunaUnlocked, assetProfile, mobileRuntime.autoAim, portraitPresentation, availableCharacterIds);
   battleScene.configurePresentationSettings(initialQuality, launch.screenShakeEnabled !== false);
@@ -114,7 +115,7 @@ export function createOverloadGame(
       // Portrait combat needs the phone's real aspect ratio. ENVELOP crops the
       // 16:9 canvas down to a narrow center strip before the battle camera is
       // applied, which hides nearby enemies even at a low world zoom.
-      mode: portraitPresentation ? Phaser.Scale.RESIZE : Phaser.Scale.FIT,
+      mode: touchViewport ? Phaser.Scale.RESIZE : Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
       width: presentationWidth,
       height: presentationHeight,
@@ -129,22 +130,14 @@ export function createOverloadGame(
     audio: { noAudio: true },
   });
 
-  let removePortraitResizeListener: (() => void) | null = null;
-  if (portraitPresentation) {
-    const resizePortraitRenderer = () => {
-      const width = Math.max(1, Math.round(window.visualViewport?.width || window.innerWidth));
-      const height = Math.max(1, Math.round(window.visualViewport?.height || window.innerHeight));
-      game.scale.resize(width, height);
-      game.renderer.resize(width, height);
-    };
-    resizePortraitRenderer();
-    window.addEventListener("resize", resizePortraitRenderer, { passive: true });
-    window.visualViewport?.addEventListener("resize", resizePortraitRenderer, { passive: true });
-    removePortraitResizeListener = () => {
-      window.removeEventListener("resize", resizePortraitRenderer);
-      window.visualViewport?.removeEventListener("resize", resizePortraitRenderer);
-    };
-  }
+  // The same scene survives rotations, address bar changes and split-screen.
+  // Phaser resizes its renderer first, then the scene reapplies backing scale.
+  const sizeObserver = touchViewport ? new ResizeObserver(() => {
+    const width = parent.clientWidth, height = parent.clientHeight;
+    if (!game.isBooted || !width || !height) return;
+    if (game.scale.width !== width || game.scale.height !== height) game.scale.resize(width, height);
+  }) : null;
+  sizeObserver?.observe(parent);
 
   const qaProfiler = import.meta.env.DEV
     ? installDevRuntimeProfiler(game, battleScene, () => {
@@ -202,7 +195,7 @@ export function createOverloadGame(
         bossStage: state?.boss?.stage,
         bossPattern: state?.boss?.activePattern?.type ?? null,
         mobileAutoAim: mobileRuntime.autoAim,
-        portraitPresentation,
+        portraitPresentation: touchViewport && game.scale.height >= game.scale.width,
         cameraZoom: presentation?.zoom,
         cameraViewportWidth: presentation?.viewportWidth,
         cameraViewportHeight: presentation?.viewportHeight,
@@ -230,7 +223,7 @@ export function createOverloadGame(
     destroy: () => {
       if (destroyed) return;
       destroyed = true;
-      removePortraitResizeListener?.();
+      sizeObserver?.disconnect();
       qaProfiler?.destroy();
       game.destroy(true);
       parent.replaceChildren();
