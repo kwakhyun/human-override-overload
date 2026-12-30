@@ -74,7 +74,8 @@ try {
     await openSave(page);
     for (const [index,count,percent] of [[0,6,67],[1,9,100]]) {
       const card=page.locator('.save-slot-card').nth(index);
-      assert.match(await card.textContent(),new RegExp(`해방 권역 ${count} / 9 · 전체 달성률 ${percent}%`));
+      assert.ok((await card.textContent()).includes(`해방 구역 ${count} / 9`));
+      assert.equal(await card.locator('.save-slot-meter').getAttribute('aria-label'),`전체 달성률 ${percent}%`);
       assert.equal(await card.locator('.save-slot-meter > i').evaluate(el=>el.style.width),`${percent}%`);
       assert.equal(await card.locator('.save-slot-status-tag').textContent(),index===0?'진행 중':'완료');
     }

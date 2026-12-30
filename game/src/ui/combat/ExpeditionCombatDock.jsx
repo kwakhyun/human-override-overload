@@ -111,7 +111,7 @@ export function ExpeditionCombatDock({ hud, compact = false, onDash, onTag, onAc
   useEffect(() => () => window.clearTimeout(damageTimerRef.current), []);
 
   return (
-    <aside className={`expedition-combat-dock skill-readiness${compact ? " is-commercial-compact" : ""}${player.reserveCharacterId ? " has-tag" : ""}${tutorialAbilityId ? " is-tutorial-active" : ""}${healthRatio <= 0.3 ? " is-danger-state" : ""}`} aria-label="생존 및 액티브 능력 상태">
+    <aside className={`expedition-combat-dock skill-readiness${compact ? " is-commercial-compact" : ""}${player.reserveCharacterId ? " has-tag" : ""}${tutorialAbilityId ? " is-tutorial-active" : ""}${healthRatio <= 0.3 ? " is-danger-state" : ""}`} aria-label="내구도와 전술 스킬 상태">
       <div className={`vital-cluster${healthRatio <= 0.3 ? " is-critical" : ""}`}>
         {damageWarning && <i className="vital-damage-flash" key={`damage-${damagePulse}`} aria-hidden="true" />}
         <span>{characterName} 내구도 <small>레벨 {hud?.level || 1}</small></span>

@@ -146,10 +146,11 @@ test("active HUD and HAVEN interactions expose Korean-first copy with NPC menu p
   assert.match(combatPresentation, /function localizeObjective/);
   assert.match(combatPresentation, /normalized\.includes\("GATE SEALED"\)/);
   assert.match(combatPresentation, /clearPhase === "panic"/);
-  assert.match(combatPresentation, /\? \(expedition\?\.bossRoom \? "보스 구역 교전" : "전방 작전 계속"\)/);
+  assert.match(combatPresentation, /\? \(expedition\?\.bossRoom \? "보스 구역 교전" : "계속 전진"\)/);
   assert.match(combatPresentation, /오답 엔진[\s\S]*거울 폭군[\s\S]*침몰한 예언자/);
   assert.match(combatPresentation, /bossGroggy: \["보스 그로기 · 피해 2\.5배"/);
-  assert.match(app, /<strong>\{REWARD_NAMES_KO\[option\.id\]/);
+  assert.match(app, /<strong>\{option\.koreanName \|\| option\.name\}<\/strong>/);
+  assert.match(app, /<p>\{option\.description\}<\/p>/);
   assert.match(screens, /function NpcPortrait/);
   assert.match(screens, /className=\{`base-menu-button npc-\$\{npc\.id\}/);
   for (const id of ["hana", "ilya", "lark", "rhea"]) assert.match(screens, new RegExp(`${id}: Object\\.freeze`));

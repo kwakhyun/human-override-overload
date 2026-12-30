@@ -3,7 +3,7 @@
 export const SIGNAL_ROUTES = Object.freeze([
   { regionId: "wrong-engine-core", enemies: 36, bossHp: 120000, pressure: 1, perk: "재생 보호막 +65" },
   { regionId: "glass-dune", enemies: 48, bossHp: 196000, pressure: 1.45, perk: "공격력 +18%" },
-  { regionId: "neon-foundry", enemies: 48, bossHp: 180000, pressure: 1.3, perk: "초당 체력 +2" },
+  { regionId: "neon-foundry", enemies: 48, bossHp: 180000, pressure: 1.3, perk: "매초 체력 2 회복" },
   { regionId: "storm-spire", enemies: 70, bossHp: 280000, pressure: 1.9, perk: "자동 연쇄 번개 2단계" },
   { regionId: "abyssal-archive", enemies: 64, bossHp: 236000, pressure: 1.6, perk: "대시 무적 +0.25초" },
   { regionId: "gene-vault", enemies: 90, bossHp: 370000, pressure: 2.35, perk: "자동 충격파 3단계" },
@@ -13,7 +13,7 @@ export const SIGNAL_ROUTES = Object.freeze([
 })));
 
 export const SIGNAL_TEAMS = Object.freeze([
-  { party: ["aegis", "mika"], role: "소총 · 광역 제압" },
+  { party: ["aegis", "mika"], role: "펄스 소총 · 광역 제압" },
   { party: ["vesper", "nox"], role: "저격 · 표식 처형" },
   { party: ["aegis", "nox"], role: "빔 소드 · 근접 돌파", sword: true },
   { party: ["mika", "vesper"], role: "연쇄 굴절 · 기동 사격" },

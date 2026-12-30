@@ -58,7 +58,7 @@ test("character management owns weapon selection and region confirmation stays c
   const campaignScreens = await readFile(new URL("../src/ui/campaign/CampaignScreens.jsx", import.meta.url), "utf8");
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   assert.match(campaignScreens, /className="character-weapon-management"/);
-  assert.match(campaignScreens, /출격 전 이 화면에서 장비와 증강 트리를 확정합니다/);
+  assert.match(campaignScreens, /무기에 따라 전투 중 선택할 증강이 달라집니다/);
   assert.match(campaignScreens, /onWeaponChange\?\.\(weapon\.id\)/);
   assert.match(campaignScreens, /유리 사구 최초 클리어 필요/);
   assert.doesNotMatch(campaignScreens, /className="sortie-equipment-summary"/);

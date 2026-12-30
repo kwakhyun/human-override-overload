@@ -7,10 +7,10 @@ export const TERMINAL_PATTERN_LABELS = Object.freeze({
   relayCrossfire: ['중계 교차 포격', '광선 사이로 이동 · 보스 앞 돌파 원 확보'],
   solarSweep: ['태양 추적 광선', '회전 방향 확인 · 광선 안쪽으로 파고들기'],
   railBarrage: ['궤도 열차포', '1번 선로 이탈 · 청록색으로 바뀌면 복귀'],
-  wakeMines: ['잔향 기뢰', '기뢰의 숫자 순서 확인 · 원 밖으로 이동'],
-  gravityWake: ['중력 파문', '물결마다 위치가 바뀌는 틈으로 통과'],
+  wakeMines: ['잔향 기뢰', '기뢰 번호 순서대로 폭발 · 원 밖으로'],
+  gravityWake: ['중력 파문', '파문마다 달라지는 틈을 통과'],
   verdictGrid: ['반전 판결', '× 표시를 피해 폭발한 칸으로 이동'],
-  memoryReplay: ['경로 재판', '기록된 발자취에서 벗어나기'],
+  memoryReplay: ['경로 재판', '지나온 길 밖으로 이동'],
   throneCollapse: ['왕좌 붕괴', '피난 원에 머문 뒤 화살표를 따라 이동'],
 });
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -131,7 +131,7 @@ function arkPattern(type, boss, player, stage, cast, wave, pattern) {
     if (stage>=2 && boss.patternIndex%6===0) {
       history.reverse();
       pattern.reversed=true;
-      pattern.advice='역순 기폭 · 1번부터 이탈';
+      pattern.advice='경로 역순 · 1번부터 폭발';
     }
     history.forEach((p, i) => wave([circle(p.x, p.y, 115)], i * .55, 2.25, .62, 86));
   } else {
@@ -165,7 +165,7 @@ function thronePattern(type, boss, player, stage, cast, wave, pattern) {
     const history = sampledTrail(boss, player, 4 + stage);
     if (stage === 3) {
       history.reverse();
-      pattern.advice = '역순 재생 · 가장 최근 발자취부터 폭발';
+      pattern.advice = '방금 지나온 자리부터 폭발';
     }
     history.forEach((p, i) => {
       const marks = [circle(p.x, p.y, 120)];
@@ -320,6 +320,6 @@ export function stepTerminalBossPattern(state, dt, damage, emit) {
     boss.patternCooldown = boss.weakness + .7;
     emit('objectiveCheckpoint', { text: p.hit ? '코어 노출 · 반격 기회'
       : p.chrono?.secured ? '시간 역전 · 코어 노출 ' + boss.weakness.toFixed(1) + '초'
-      : c?.secured ? '근접 돌파 성공 · 코어 노출 ' + boss.weakness.toFixed(1) + '초' : '완전 회피 · 코어 장시간 노출' });
+      : c?.secured ? '근접 돌파 성공 · 코어 노출 ' + boss.weakness.toFixed(1) + '초' : '모두 회피 · 코어 노출 연장' });
   }
 }

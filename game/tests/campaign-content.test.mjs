@@ -147,7 +147,7 @@ test("the base has HANA, ILYA, SERA, and RHEA with authored portraits and intera
   assert.equal(BASE_NPCS.rhea.portraitKey, "rheaControlOfficer");
   assert.equal(BASE_NPCS.rhea.portraitPath, "./assets/overload/portraits/anime-v1/rhea.webp");
   assert.equal(BASE_NPCS.rhea.interaction, "open-ability-guide");
-  assert.equal(BASE_NPCS.rhea.interactionLabel, "사용 스킬 브리핑");
+  assert.equal(BASE_NPCS.rhea.interactionLabel, "기본 조작 복습");
   assert.ok(BASE_NPCS.rhea.dialogue.length > 0);
   assert.equal(getBaseNpc("LARK").interaction, "open-flight-operations");
   assert.equal(getBaseNpc("LARK").interactionLabel, "항공 지원 전술");

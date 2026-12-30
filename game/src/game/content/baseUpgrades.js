@@ -33,7 +33,7 @@ export const BASE_RESOURCE_EXCHANGES = deepFreeze({
     ownerId: "hana",
     name: "APPLIED MATERIAL SYNTHESIS",
     koreanName: "응용 재료 합성",
-    description: "남는 전투 연구 자료를 장비 제작에 쓸 수 있는 규격 부품으로 전환합니다.",
+    description: "남는 연구 자료를 활용해 장비 부품을 만듭니다.",
     requiresCompletedRegions: 2,
     costs: { researchData: 6 },
     rewards: { equipmentParts: 3 },
@@ -43,7 +43,7 @@ export const BASE_RESOURCE_EXCHANGES = deepFreeze({
     ownerId: "hana",
     name: "FIELD CORE FABRICATION",
     koreanName: "현장 코어 제작",
-    description: "연구 자료와 장비 부품을 소모해 고난도 동기화에 필요한 코어를 제작합니다.",
+    description: "연구 자료와 장비 부품으로 동기화 코어를 만듭니다.",
     requiresCompletedRegions: 3,
     costs: { researchData: 9, equipmentParts: 4 },
     rewards: { augmentationCores: 1 },
@@ -58,7 +58,7 @@ const HANA_RESEARCH_LINES = {
     currencyId: "researchData",
     name: "COMBAT FORECAST",
     koreanName: "전투 예측 모델",
-    description: "SOVEREIGN의 대응 패턴을 미리 분석해 모든 공격의 피해를 높입니다.",
+    description: "소버린의 대응 방식을 미리 분석해 모든 공격의 피해를 높입니다.",
     ranks: [
       { rank: 1, cost: 3, requiresCompletedRegions: 1, bonuses: { damageMultiplier: 0.04 } },
       { rank: 2, cost: 6, requiresCompletedRegions: 2, bonuses: { damageMultiplier: 0.04 } },
@@ -72,7 +72,7 @@ const HANA_RESEARCH_LINES = {
     currencyId: "researchData",
     name: "ADAPTIVE LEARNING",
     koreanName: "적응 학습 회로",
-    description: "전투 데이터를 빠르게 분석해 출격 중 얻는 경험치를 늘립니다.",
+    description: "전투 기록을 빠르게 분석해 작전 중 얻는 경험치를 늘립니다.",
     ranks: [
       { rank: 1, cost: 2, requiresCompletedRegions: 1, bonuses: { xpGainMultiplier: 0.08 } },
       { rank: 2, cost: 5, requiresCompletedRegions: 2, bonuses: { xpGainMultiplier: 0.08 } },
@@ -86,7 +86,7 @@ const HANA_RESEARCH_LINES = {
     currencyId: "researchData",
     name: "THREAT CARTOGRAPHY",
     koreanName: "위협 지도화",
-    description: "안전한 경로를 실시간으로 계산해 AEGIS의 이동 속도를 높입니다.",
+    description: "안전한 경로를 실시간으로 계산해 모든 전투원의 이동 속도를 높입니다.",
     ranks: [
       { rank: 1, cost: 2, requiresCompletedRegions: 1, bonuses: { moveSpeedMultiplier: 0.04 } },
       { rank: 2, cost: 4, requiresCompletedRegions: 2, bonuses: { moveSpeedMultiplier: 0.04 } },
@@ -103,7 +103,7 @@ const ILYA_EQUIPMENT_LINES = {
     currencyId: "equipmentParts",
     name: "PULSE EMITTER",
     koreanName: "펄스 소총 방출기",
-    description: "펄스 소총과 사격 계열 증강의 피해를 영구적으로 높입니다.",
+    description: "펄스 소총과 사격 계열 증강으로 주는 피해가 영구히 증가합니다.",
     ranks: [
       { rank: 1, cost: 2, requiresCompletedRegions: 0, bonuses: { rifleDamageMultiplier: 0.08 } },
       { rank: 2, cost: 6, requiresCompletedRegions: 1, bonuses: { rifleDamageMultiplier: 0.1 } },
@@ -117,7 +117,7 @@ const ILYA_EQUIPMENT_LINES = {
     currencyId: "equipmentParts",
     name: "EDGE RESONATOR",
     koreanName: "빔 소드 공명기",
-    description: "빔 소드의 기본 베기와 모든 검술 증강의 피해를 영구적으로 높입니다.",
+    description: "빔 소드의 기본 베기와 검술 증강으로 주는 피해가 영구히 증가합니다.",
     ranks: [
       { rank: 1, cost: 2, requiresCompletedRegions: 0, bonuses: { swordDamageMultiplier: 0.1 } },
       { rank: 2, cost: 6, requiresCompletedRegions: 1, bonuses: { swordDamageMultiplier: 0.12 } },
@@ -131,7 +131,7 @@ const ILYA_EQUIPMENT_LINES = {
     currencyId: "equipmentParts",
     name: "ACCELERATOR COIL",
     koreanName: "가속 코일",
-    description: "소총 구동계를 교체해 기본 사격과 사격 증강의 발사 속도를 높입니다.",
+    description: "소총의 구동 장치를 교체해 기본 사격과 사격 계열 증강의 발사 속도를 높입니다.",
     ranks: [
       { rank: 1, cost: 3, requiresCompletedRegions: 1, bonuses: { fireRateMultiplier: 0.05 } },
       { rank: 2, cost: 7, requiresCompletedRegions: 2, bonuses: { fireRateMultiplier: 0.06 } },
@@ -145,7 +145,7 @@ const ILYA_EQUIPMENT_LINES = {
     currencyId: "equipmentParts",
     name: "REACTIVE PLATING",
     koreanName: "반응 장갑",
-    description: "충격 분산 장갑판을 보강해 출격 시 최대 내구도를 영구적으로 늘립니다.",
+    description: "충격을 분산하는 장갑판을 덧대 최대 내구도를 영구히 늘립니다.",
     ranks: [
       { rank: 1, cost: 3, requiresCompletedRegions: 1, bonuses: { maxHpFlat: 35 } },
       { rank: 2, cost: 6, requiresCompletedRegions: 2, bonuses: { maxHpFlat: 45 } },
@@ -159,7 +159,7 @@ const ILYA_EQUIPMENT_LINES = {
     currencyId: "equipmentParts",
     name: "NANITE INJECTOR",
     koreanName: "나나이트 주입기",
-    description: "회복 키트와 전투 중 복구 효과를 강화합니다.",
+    description: "회복 키트와 전투 중 복구 효과로 회복하는 내구도가 늘어납니다.",
     ranks: [
       { rank: 1, cost: 2, requiresCompletedRegions: 1, bonuses: { healingMultiplier: 0.1 } },
       { rank: 2, cost: 5, requiresCompletedRegions: 2, bonuses: { healingMultiplier: 0.12 } },
@@ -171,7 +171,7 @@ const ILYA_EQUIPMENT_LINES = {
 const LEGACY_AEGIS_AUGMENTATION_LINES = {
   "aegis-assault-sync": {
     id: "aegis-assault-sync", ownerId: "aegis", category: "augmentation", currencyId: "augmentationCores",
-    name: "ASSAULT SYNCHRONIZATION", koreanName: "공격 동기화", description: "전투 신경과 주무기 코어의 반응을 맞춰 모든 공격의 피해를 영구적으로 높입니다.",
+    name: "ASSAULT SYNCHRONIZATION", koreanName: "공격 동기화", description: "주무기 코어를 신경계와 동기화해 모든 공격의 피해를 영구히 높입니다.",
     ranks: [
       { rank: 1, cost: 2, requiresCompletedRegions: 1, bonuses: { damageMultiplier: 0.06 } },
       { rank: 2, cost: 5, requiresCompletedRegions: 3, bonuses: { damageMultiplier: 0.08 } },
@@ -180,7 +180,7 @@ const LEGACY_AEGIS_AUGMENTATION_LINES = {
   },
   "aegis-vital-frame": {
     id: "aegis-vital-frame", ownerId: "aegis", category: "augmentation", currencyId: "augmentationCores",
-    name: "VITAL FRAME", koreanName: "생존 프레임", description: "신체 보조 프레임과 충격 분산층을 강화해 최대 내구도를 크게 늘립니다.",
+    name: "VITAL FRAME", koreanName: "생존 프레임", description: "보조 프레임을 보강해 최대 내구도를 늘립니다.",
     ranks: [
       { rank: 1, cost: 2, requiresCompletedRegions: 1, bonuses: { maxHpFlat: 55 } },
       { rank: 2, cost: 5, requiresCompletedRegions: 3, bonuses: { maxHpFlat: 75 } },
@@ -189,7 +189,7 @@ const LEGACY_AEGIS_AUGMENTATION_LINES = {
   },
   "aegis-reflex-drive": {
     id: "aegis-reflex-drive", ownerId: "aegis", category: "augmentation", currencyId: "augmentationCores",
-    name: "REFLEX DRIVE", koreanName: "반응 가속", description: "시각·운동 보조 장치의 반응을 높여 이동과 기본 공격을 모두 빠르게 만듭니다.",
+    name: "REFLEX DRIVE", koreanName: "반응 가속", description: "보조 장치의 반응 시간을 줄여 이동과 기본 공격 속도를 높입니다.",
     ranks: [
       { rank: 1, cost: 2, requiresCompletedRegions: 1, bonuses: { moveSpeedMultiplier: 0.04, fireRateMultiplier: 0.04 } },
       { rank: 2, cost: 5, requiresCompletedRegions: 3, bonuses: { moveSpeedMultiplier: 0.05, fireRateMultiplier: 0.05 } },
@@ -218,7 +218,7 @@ export const BASE_FACILITIES = deepFreeze({
     id: "research",
     npcId: "hana",
     name: "HANA RESEARCH",
-    koreanName: "HANA 연구실",
+    koreanName: "하나의 연구실",
     currencyId: "researchData",
     upgradeIds: Object.keys(HANA_RESEARCH_LINES),
   },
@@ -226,7 +226,7 @@ export const BASE_FACILITIES = deepFreeze({
     id: "equipment",
     npcId: "ilya",
     name: "ILYA EQUIPMENT",
-    koreanName: "ILYA 장비고",
+    koreanName: "일리야의 정비소",
     currencyId: "equipmentParts",
     upgradeIds: Object.keys(ILYA_EQUIPMENT_LINES),
   },
@@ -234,7 +234,7 @@ export const BASE_FACILITIES = deepFreeze({
     id: "augmentation",
     npcId: "aegis",
     name: "AEGIS AUGMENTATION",
-    koreanName: "인물 동기화",
+    koreanName: "전투원 동기화",
     currencyId: "augmentationCores",
     upgradeIds: Object.keys(AEGIS_AUGMENTATION_LINES),
   },

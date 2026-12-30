@@ -62,7 +62,7 @@ function radial(state, arena, angle, direction) {
   }
   return {
     radius: 120, width: radius, warning: 0.98,
-    advice: twin ? '두 틈 중 하나로 이동해 느린 탄까지 넘기세요.' : '탄이 퍼지기 전에 빈 부채꼴로 이동하세요.',
+    advice: twin ? '두 틈 중 하나로 들어가 느린 탄환까지 피하세요.' : '탄환이 퍼지기 전에 빈틈으로 이동하세요.',
     geometry: { kind: 'radial', centerX: boss.x, centerY: boss.y, rays, ...gap },
   };
 }
@@ -121,8 +121,8 @@ function lanes(state, type, angle, direction, center) {
   return {
     x: center.x, y: center.y, radius: 96, width: beamHalfWidth, warning: parallel ? 1.12 : 1.06,
     advice: parallel ? '세 줄이 동시에 발사됩니다. 줄 사이로 이동하세요.'
-      : laneCount === 3 ? '여섯 갈래 교차점에서 멀어져 선 사이에 서세요.'
-      : '십자 교차점에서 대각선으로 벗어나세요.',
+      : laneCount === 3 ? '여섯 줄이 겹치는 곳을 피해 선 사이에 서세요.'
+      : '선이 교차하는 지점에서 대각선으로 피하세요.',
     geometry: { kind: type, centerX: center.x, centerY: center.y, laneCount, beamHalfWidth, collisionHalfWidth, lanes },
   };
 }
@@ -140,7 +140,7 @@ function rotation(state, type, angle, direction) {
       startAngle, endAngle, angle: startAngle, dual, radius, width: beamHalfWidth,
       warning: 1.1, activeLife: foundry ? 1.58 : 1.32,
       advice: dual ? '반대편에도 빔이 있습니다. 빔을 가로질러 대시하세요.'
-        : '회전하는 빔을 향해 대시해 통과하세요.',
+        : '회전하는 빔을 가로질러 대시하세요.',
       geometry: {
         kind: type, originX: boss.x, originY: boss.y, radius, beamHalfWidth, angle: startAngle,
         collisionHalfWidth: beamHalfWidth + player.radius, secondary: dual,
@@ -205,7 +205,7 @@ function salvos(state, arena, type, angle, direction, center) {
       if (state.time - path[i].time <= 3.25) place(path[i].x, path[i].y);
     }
     interval = 0.23;
-    advice = '지나온 길이 거꾸로 폭발합니다. 옆으로 빠지세요.';
+    advice = '방금 지나온 길부터 차례로 폭발합니다. 옆으로 피하세요.';
   } else if (regionId === 'neon-foundry') {
     const vertical = (type === 'solarFlare') === (stage !== 2);
     const axis = vertical ? Math.PI / 2 : 0;
@@ -223,13 +223,13 @@ function salvos(state, arena, type, angle, direction, center) {
       for (let i = 0; i < 3; i++) offset(angle + direction * (i + 0.5) * TAU / 3, 305);
     }
     interval = 0.16;
-    advice = '중앙부터 터집니다. 삼각형의 변 사이로 빠지세요.';
+    advice = '중앙부터 터집니다. 삼각형 밖으로 피하세요.';
   } else if (type === 'bombs') {
     const lead = Math.hypot(player.vx, player.vy) > 25 ? Math.atan2(player.vy, player.vx) : angle + direction * Math.PI / 2;
     place(center.x, center.y);
     for (let i = 1; i < 4 + stage; i++) offset(lead, i * 108);
     interval = 0.165;
-    advice = '앞길을 따라 폭발합니다. 진행 방향을 꺾으세요.';
+    advice = '이동하는 방향을 따라 폭발합니다. 방향을 바꾸세요.';
   } else if (type === 'mirrorShards') {
     // Converge on the center, leaving both perpendicular exits open.
     const line = angle + (stage === 2 ? Math.PI / 2 : 0);
@@ -239,7 +239,7 @@ function salvos(state, arena, type, angle, direction, center) {
     }
     place(center.x, center.y);
     interval = 0.16;
-    advice = '양끝부터 터집니다. 마지막 중앙을 피하세요.';
+    advice = '양끝부터 터집니다. 마지막에는 중앙을 피하세요.';
   } else {
     place(center.x, center.y);
     for (let i = 0; i < 3 + stage; i++) offset(angle + direction * i * TAU / (3 + stage), 206);

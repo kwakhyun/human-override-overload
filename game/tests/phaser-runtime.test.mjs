@@ -551,8 +551,8 @@ test("the compact region-aware tactical minimap plots the square arena, AEGIS, a
   assert.match(app, /getRegionArenaAsset\(hud\?\.regionId \|\| region\?\.id, "performance"\)/);
   assert.match(app, /className="route-minimap-backdrop"/);
   assert.match(app, /<RouteMinimap hud=\{hud\} region=\{region\} \/>/);
-  assert.match(app, /현재 출현 적 \$\{hostiles\}기/);
-  assert.match(app, /<b>출현 \{hostiles\}<\/b>/);
+  assert.match(app, /전장에 남은 적 \$\{hostiles\}기/);
+  assert.match(app, /<b>적 \{hostiles\}기<\/b>/);
   assert.match(app, /전술 지도/);
   assert.doesNotMatch(app, /ROUTE NAV|KEEP EAST/);
   assert.match(app, /expedition\.traces/);
@@ -574,8 +574,16 @@ test("level-up cards load authored reward illustrations for every active option"
   assert.match(app, /haloMatrix: "rewardPulse"/);
   assert.match(app, /prismTempo: "rewardFireRate"/);
   assert.match(app, /heartGuard: "rewardShield"/);
-  assert.match(app, /heartGuard: "하트 가드"/);
-  assert.match(app, /현재 전투원을 따라 이동하며/);
+  const { REWARD_DEFINITIONS } = await import("../src/swarm/engine.js");
+  assert.equal(REWARD_DEFINITIONS.heartGuard.koreanName, "하트 가드");
+  assert.match(REWARD_DEFINITIONS.sentry.description, /전투원 곁/);
+  for (const reward of Object.values(REWARD_DEFINITIONS)) {
+    assert.match(reward.koreanName, /[가-힣]/, reward.id);
+    assert.match(reward.description, /[가-힣]/, reward.id);
+    const hasArt = app.includes(reward.id + ': "reward');
+    const hasSwordIcon = app.split('function RewardArtwork')[1].split('return <Sword')[0].includes('"' + reward.id + '"');
+    assert.ok(hasArt || hasSwordIcon, reward.id);
+  }
   assert.match(app, /assets\?\.\[REWARD_ART_KEYS\[id\]\]/);
   assert.match(overlay, /modalRef\.current\?\.focus\(\{ preventScroll: true \}\)/);
   assert.match(overlay, /className=\{`reward-card is-\$\{meta\.color\}`\}/);

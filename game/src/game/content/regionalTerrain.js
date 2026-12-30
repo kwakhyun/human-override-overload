@@ -75,13 +75,13 @@ export function getRegionalTerrain(regionId) { return REGIONAL_TERRAIN[regionId]
 export const TERRAIN_TACTICS = Object.freeze({
   'wrong-engine-core': { effect: 'coolant', label: '냉각 탱크', color: 0x76eaff, hint: '냉각 탱크를 깨고 적을 냉각 지대로 유인' },
   'glass-dune': { effect: 'shards', label: '굴절 수정', color: 0xffdc84, hint: '수정을 깨면 파편이 주변 적을 추적' },
-  'abyssal-archive': { effect: 'data', label: '기록 서버', color: 0x89bdff, hint: '서버 파괴 후 데이터 회수로 스킬 가속' },
+  'abyssal-archive': { effect: 'data', label: '기록 서버', color: 0x89bdff, hint: '서버 파괴 후 데이터 회수 · 스킬 대기 −2초' },
   'neon-foundry': { effect: 'heat', label: '용광로', color: 0xffb16a, hint: '용광로를 깨고 적을 잔열 속으로 유인' },
-  'storm-spire': { effect: 'conduit', label: '축전기', color: 0xcbabff, hint: '축전기를 깨면 코일까지 송전선 방전' },
+  'storm-spire': { effect: 'conduit', label: '축전기', color: 0xcbabff, hint: '축전기를 깨면 코일까지 전류가 흐름' },
   'gene-vault': { effect: 'spores', label: '배양 캡슐', color: 0xa6ed81, hint: '배양 캡슐 파괴 후 포자 안에서 회복' },
   'eclipse-relay': { effect: 'relay', label: '중계 방전', color: 0x7eeedc, hint: '점령할 중계기 안에서 대시해 방전' },
-  'ark-transit': { effect: 'repair', label: '선체 수리', color: 0x7cffe0, hint: '방주 후미 정비 원에서 1.2초간 수리' },
-  'sovereign-throne': { effect: 'return', label: '귀환선', color: 0xc1b1ff, hint: '키 운반 중 귀환선을 따라가면 대시 가속' },
+  'ark-transit': { effect: 'repair', label: '선체 수리', color: 0x7cffe0, hint: '방주 뒤쪽 원에 1.2초 머물러 수리' },
+  'sovereign-throne': { effect: 'return', label: '귀환선', color: 0xc1b1ff, hint: '키를 들고 귀환선 통과 · 대시 회복 가속' },
 });
 
 export function createTerrainState(regionId, enabled = true) {

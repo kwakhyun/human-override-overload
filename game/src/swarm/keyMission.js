@@ -3,7 +3,7 @@
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const inside = (a, b) => distance(a, b) <= b.radius;
 const keys = {
-  a: { name: '기록', benefit: '기술 재사용 −3초', angle: -Math.PI / 2 },
+  a: { name: '기록', benefit: '스킬 대기 −3초', angle: -Math.PI / 2 },
   b: { name: '생존', benefit: '내구도 8% 회복', angle: .2 },
   c: { name: '판결', benefit: '공명 +30', angle: Math.PI },
 };
@@ -33,7 +33,7 @@ function vault(m,p,dt) {
     k.socket.done=!!node.decoded;
   }
   const socket=k.socket;
-  m.message=target ? spec.name+' 키 해독 중' : '인증고 선택 · 키 '+m.deposited+'/3';
+  m.message=target ? spec.name+' 키 해독 중' : '인증고로 이동 · 키 '+m.deposited+'/3';
   if (!target) {
     socket.hold=0;
     hint(m, spec.name+' 키', '귀환선 통과 시 '+spec.benefit);
@@ -48,8 +48,8 @@ function vault(m,p,dt) {
       m.signals.push(confirmation(m,socket,'decode',{key:node.id}));
     }
   }
-  if (socket.done) hint(m,'해독 가속','청록 접점 성공 · 1.5초 단축','success',1);
-  else hint(m,'해독 가속','청록 원에서 0.55초 유지','ready',socket.hold/socket.required);
+  if (socket.done) hint(m,'해독 가속','해독 시간 1.5초 단축','success',1);
+  else hint(m,'해독 가속','청록색 원 안에 0.55초','ready',socket.hold/socket.required);
   if (node.charge<6-1e-6) return;
   node.complete=true;
   node.charge=6;
@@ -139,18 +139,18 @@ function sync(m,p,dt,rendReady) {
   if (inRange && k.beat<4 && m.channel+1e-6>=k.beat*4) prepareSync(m,p,k.beat);
   else if (k.socket) k.socket.life=Math.max(0,k.socket.life-dt);
   const s=k.socket;
-  m.message=inRange?'최종 접속 · 역류 '+k.beat+'/4':'중앙 원으로 복귀 · 진행 보존';
+  m.message=inRange?'최종 접속 · 역류 '+k.beat+'/4':'중앙으로 복귀 · 진행 유지';
   if (s) {
     s.open=s.life<=1.1+1e-6 && s.life>1e-6;
     const counter=counterAtSocket(m,p);
     if (counter) m.signals.push(counter);
     const touching=inRange && inside(p,s);
     s.wasInside=touching;
-    if (!inRange) hint(m,'접속 일시정지','밖에서도 적 공격 주의','danger');
-    else if (s.done && s.precise) hint(m,'정밀 차단 '+k.precise+'회','사격 중단 · 대시 −0.8초','success',1);
+    if (!inRange) hint(m,'접속 일시정지','원 밖에서도 공격 주의','danger');
+    else if (s.done && s.precise) hint(m,'정밀 차단 '+k.precise+'회','사격 차단 · 대시 −0.8초','success',1);
     else if (s.done) hint(m,'역류 차단 '+k.parries+'회','주변 탄막 제거','success',1);
-    else if (s.open) hint(m,'지금 진입',rendReady?'청록 원 조준 시 참격 착지':'청록 원에서 사격 차단','ready',s.life/1.1);
-    else if (s.life>1.1) hint(m,touching?'차단 대기':'역류 예고',touching?'원 안 유지 · 탄막 제거':'원 수축 후 진입 시 정밀 차단','normal',(2.6-s.life)/1.5);
+    else if (s.open) hint(m,'지금 진입',rendReady?'청록 원을 조준해 참격':'청록 원에서 사격 차단','ready',s.life/1.1);
+    else if (s.life>1.1) hint(m,touching?'차단 대기':'역류 예고',touching?'원 안 유지 · 탄막 제거':'원이 작아질 때 들어가면 정밀 차단','normal',(2.6-s.life)/1.5);
     else hint(m,'저격 주의','원 안을 돌며 회피','danger');
   }
   if (inRange) m.channel=Math.min(16,m.channel+dt);

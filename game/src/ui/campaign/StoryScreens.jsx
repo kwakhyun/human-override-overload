@@ -112,7 +112,7 @@ export function StorySceneScreen({ episodeId, onComplete, replay = false }) {
       <StoryArt art={current.art} title={episode.title} />
       <header className="story-header">
         <div hidden={gallery}><span>{episode.subtitle}</span><h1>{episode.title}</h1></div>
-        <nav aria-label="장면 조작">
+        <nav aria-label="장면 보기 설정">
           {!gallery && (
             <button type="button" onClick={finish} className="story-exit">
               {replay ? <ArrowLeft weight="bold" /> : <SkipForward weight="fill" />}
@@ -148,7 +148,7 @@ export function StorySceneScreen({ episodeId, onComplete, replay = false }) {
             </button>
             <button type="button" className="story-auto" aria-pressed={auto} aria-label="대사 자동 재생"
               disabled={last} onClick={() => { setAuto(value => !value); nextButton.current?.focus({ preventScroll: true }); }}>
-              {auto ? <Pause weight="fill" /> : <Play weight="fill" />} AUTO
+              {auto ? <Pause weight="fill" /> : <Play weight="fill" />} 자동
             </button>
             <span className="story-key-hint">SPACE / ENTER</span>
             <button type="button" ref={nextButton} data-story-next data-dialog-initial-focus
@@ -222,8 +222,8 @@ export function StoryArchiveScreen({ completedRegionIds, echoRecord, initialId, 
           ))}
         </div>
         <p className="story-archive-note">{echoMode
-          ? '첫 완수 시 유나가 합류합니다. 수집한 신호에 따라 세 가지 결말이 열립니다.'
-          : '구역을 처음 클리어하면 새 기록이 열립니다. 다시 보기는 작전 진행에 영향을 주지 않습니다.'}</p>
+          ? '처음 구조에 성공하면 유나가 합류합니다. 모은 신호에 따라 세 가지 결말을 볼 수 있습니다.'
+          : '처음 해방한 구역의 기록이 여기에 남습니다. 다시 봐도 작전 진행 상황은 그대로입니다.'}</p>
       </section>
     </main>
   );

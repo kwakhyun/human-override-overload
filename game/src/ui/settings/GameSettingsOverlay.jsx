@@ -74,11 +74,11 @@ function VolumeSlider({ title, description, value, onChange, disabled = false })
 function GeneralSettings({ settings, onChange }) {
   return (
     <div className="settings-section-grid">
-      <header><small>GAMEPLAY &amp; ACCESSIBILITY</small><h3>일반 설정</h3><p>안내 정보와 화면 가독성을 플레이 환경에 맞게 조정합니다.</p></header>
-      <ToggleRow icon={Crosshair} title="전투 도움말" description="첫 출격의 조작 안내와 상황별 전술 팁을 표시합니다." checked={settings.combatHintsEnabled !== false} onChange={(value) => onChange({ combatHintsEnabled: value })} />
-      <ToggleRow icon={Gauge} title="고대비 인터페이스" description="HUD 외곽선과 핵심 텍스트 대비를 강화합니다." checked={Boolean(settings.highContrast)} onChange={(value) => onChange({ highContrast: value })} />
-      <ToggleRow icon={Pulse} title="모션 최소화" description="장식 애니메이션과 강한 화면 전환을 줄입니다." checked={Boolean(settings.reducedMotion)} onChange={(value) => onChange({ reducedMotion: value })} />
-      <aside className="settings-info-strip"><CheckCircle weight="fill" /><span>접근성과 음량은 즉시 적용됩니다. 그래픽 품질과 카메라 흔들림은 다음 전투부터 적용됩니다.</span></aside>
+      <header><small>GAMEPLAY &amp; ACCESSIBILITY</small><h3>일반 설정</h3><p>도움말 표시와 화면 효과를 조절하세요.</p></header>
+      <ToggleRow icon={Crosshair} title="전투 도움말" description="첫 출격 때 조작법을 안내하고 전투 중에는 상황에 맞는 팁을 보여 줍니다." checked={settings.combatHintsEnabled !== false} onChange={(value) => onChange({ combatHintsEnabled: value })} />
+      <ToggleRow icon={Gauge} title="고대비 인터페이스" description="전투 정보의 테두리와 주요 글자를 더 선명하게 표시합니다." checked={Boolean(settings.highContrast)} onChange={(value) => onChange({ highContrast: value })} />
+      <ToggleRow icon={Pulse} title="모션 최소화" description="화면 장식의 움직임과 전환 효과를 줄입니다." checked={Boolean(settings.reducedMotion)} onChange={(value) => onChange({ reducedMotion: value })} />
+      <aside className="settings-info-strip"><CheckCircle weight="fill" /><span>일반 설정과 음량은 바로 바뀝니다. 그래픽 품질과 화면 흔들림은 다음 전투부터 적용됩니다.</span></aside>
     </div>
   );
 }
@@ -87,12 +87,12 @@ function AudioSettings({ settings, onChange }) {
   const enabled = settings.masterSoundEnabled !== false;
   return (
     <div className="settings-section-grid">
-      <header><small>AUDIO MIXER</small><h3>오디오 설정</h3><p>전투 효과와 음성의 우선순위를 개별적으로 조정합니다.</p></header>
-      <ToggleRow icon={enabled ? SpeakerHigh : SpeakerSlash} title="전체 사운드" description="모든 음악·효과음·음성을 한 번에 켜거나 끕니다." checked={enabled} onChange={(value) => onChange({ masterSoundEnabled: value })} />
+      <header><small>AUDIO MIXER</small><h3>오디오 설정</h3><p>배경 음악과 효과음, 음성의 크기를 각각 조절하세요.</p></header>
+      <ToggleRow icon={enabled ? SpeakerHigh : SpeakerSlash} title="전체 사운드" description="음악과 효과음, 음성을 한꺼번에 켜거나 끕니다." checked={enabled} onChange={(value) => onChange({ masterSoundEnabled: value })} />
       <div className="settings-volume-stack">
-        <VolumeSlider title="배경 음악" description="타이틀과 작전 구역 음악" value={settings.musicVolume} disabled={!enabled} onChange={(value) => onChange({ musicVolume: value })} />
-        <VolumeSlider title="효과음" description="무기·피격·메뉴 피드백" value={settings.sfxVolume} disabled={!enabled} onChange={(value) => onChange({ sfxVolume: value })} />
-        <VolumeSlider title="전술 음성" description="전투원 스킬 음성" value={settings.voiceVolume} disabled={!enabled} onChange={(value) => onChange({ voiceVolume: value })} />
+        <VolumeSlider title="배경 음악" description="시작 화면과 전투 중에 흐르는 음악" value={settings.musicVolume} disabled={!enabled} onChange={(value) => onChange({ musicVolume: value })} />
+        <VolumeSlider title="효과음" description="무기 발사음, 피격음, 메뉴 조작음" value={settings.sfxVolume} disabled={!enabled} onChange={(value) => onChange({ sfxVolume: value })} />
+        <VolumeSlider title="전술 음성" description="스킬 사용 시 나오는 안내 음성" value={settings.voiceVolume} disabled={!enabled} onChange={(value) => onChange({ voiceVolume: value })} />
       </div>
     </div>
   );
@@ -101,7 +101,7 @@ function AudioSettings({ settings, onChange }) {
 function GraphicsSettings({ settings, onChange, fullscreen, onToggleFullscreen, fullscreenError }) {
   return (
     <div className="settings-section-grid">
-      <header><small>DISPLAY &amp; PERFORMANCE</small><h3>그래픽 설정</h3><p>선택한 품질은 다음 전투 진입 시 렌더러에 적용됩니다.</p></header>
+      <header><small>DISPLAY &amp; PERFORMANCE</small><h3>그래픽 설정</h3><p>그래픽 품질은 다음 전투부터 바뀝니다.</p></header>
       <fieldset className="settings-quality-field">
         <legend>그래픽 품질</legend>
         <div className="settings-quality-options">
@@ -112,10 +112,10 @@ function GraphicsSettings({ settings, onChange, fullscreen, onToggleFullscreen, 
           ))}
         </div>
       </fieldset>
-      <ToggleRow icon={Pulse} title="카메라 흔들림" description="강한 피격과 보스 패턴의 충격 연출을 사용합니다." checked={settings.screenShakeEnabled !== false} onChange={(value) => onChange({ screenShakeEnabled: value })} />
+      <ToggleRow icon={Pulse} title="카메라 흔들림" description="강한 공격을 받거나 보스가 공격할 때 화면이 흔들립니다." checked={settings.screenShakeEnabled !== false} onChange={(value) => onChange({ screenShakeEnabled: value })} />
       <button type="button" className="settings-fullscreen-row" onClick={onToggleFullscreen}>
         <span className="settings-row-icon">{fullscreen ? <ArrowsInSimple weight="bold" /> : <ArrowsOutSimple weight="bold" />}</span>
-        <span className="settings-row-copy"><strong>{fullscreen ? "전체 화면 종료" : "전체 화면으로 전환"}</strong><small>브라우저 도구 모음을 숨기고 게임 화면에 집중합니다.</small></span>
+        <span className="settings-row-copy"><strong>{fullscreen ? "전체 화면 종료" : "전체 화면으로 전환"}</strong><small>브라우저 도구 모음을 숨기고 게임을 화면 가득 표시합니다.</small></span>
         <b>{fullscreen ? "사용 중" : "전환"}</b>
       </button>
       {fullscreenError && <p className="settings-inline-error" role="status">브라우저에서 전체 화면 전환을 허용하지 않았습니다.</p>}
@@ -126,17 +126,17 @@ function GraphicsSettings({ settings, onChange, fullscreen, onToggleFullscreen, 
 function ControlsSettings({ settings, onChange }) {
   return (
     <div className="settings-section-grid">
-      <header><small>INPUT REFERENCE</small><h3>조작 설정</h3><p>현재 작전에 사용하는 기본 입력 체계를 확인합니다.</p></header>
+      <header><small>INPUT REFERENCE</small><h3>조작 설정</h3><p>전투 중에 사용할 조작법을 확인하세요.</p></header>
       <div className="settings-control-layout settings-desktop-controls">
         <article><Keyboard weight="fill" /><div><strong>이동과 회피</strong><span><kbd>WASD</kbd> 이동</span><span><kbd>SPACE</kbd> 위상 대시</span><span><kbd>SHIFT</kbd> 패링</span></div></article>
         <article><Mouse weight="fill" /><div><strong>조준과 전투</strong><span><kbd>마우스</kbd> 조준</span><span><kbd>Q / E / F / R</kbd> 전술 스킬</span><span><kbd>T</kbd> 전투원 교대</span></div></article>
       </div>
       <div className="settings-control-layout settings-touch-controls">
-        <article><GameController weight="fill" /><div><strong>이동과 자동 공격</strong><span>전장 빈 곳을 누른 채 원하는 방향으로 끌어 보세요.</span><span>가까운 적을 자동으로 조준하고 공격합니다.</span></div></article>
-        <article><Crosshair weight="fill" /><div><strong>회피와 전술 스킬</strong><span>이동하면서 다른 엄지로 대시나 스킬을 누르세요. 정지 화면에서 조작 손과 빠른 대시를 바꿀 수 있어요.</span><span>파란 신호에 패링을 누르세요. 금색에 맞추면 정밀 반격합니다.</span></div></article>
+        <article><GameController weight="fill" /><div><strong>이동과 자동 공격</strong><span>빈 곳을 누른 채 원하는 방향으로 손가락을 움직이세요.</span><span>가까운 적을 자동으로 조준하고 공격합니다.</span></div></article>
+        <article><Crosshair weight="fill" /><div><strong>회피와 전술 스킬</strong><span>이동 중 다른 손가락으로 스킬을 쓰거나 빈 곳을 눌러 대시하세요. 일시 정지 메뉴에서 조작 설정을 바꿀 수 있습니다.</span><span>파란 신호에 패링하세요. 금색일 때 누르면 정밀 반격이 됩니다.</span></div></article>
       </div>
-      <ToggleRow icon={Pulse} title="터치 진동 피드백" description="지원되는 모바일 기기에서 피격과 스킬 입력을 진동으로 알립니다." checked={settings.hapticsEnabled !== false} onChange={(value) => onChange({ hapticsEnabled: value })} />
-      <aside className="settings-info-strip"><GameController weight="fill" /><span>스킬 사용 후 3초 안에 예비 전투원으로 교대하면 5초간 지원을 받습니다.</span></aside>
+      <ToggleRow icon={Pulse} title="터치 진동 피드백" description="진동을 지원하는 기기에서 공격을 받거나 스킬을 쓸 때 진동이 울립니다." checked={settings.hapticsEnabled !== false} onChange={(value) => onChange({ hapticsEnabled: value })} />
+      <aside className="settings-info-strip"><GameController weight="fill" /><span>스킬을 쓴 뒤 3초 안에 교대하면 물러난 동료가 5초간 지원합니다.</span></aside>
     </div>
   );
 }
@@ -221,7 +221,7 @@ export function GameSettingsOverlay({ settings = {}, saved = true, onChange, onR
             }}><ArrowCounterClockwise weight="bold" /> {resetPending ? "복원 확인" : "기본값 복원"}</button>
             {resetPending && <button type="button" onClick={() => setResetPending(false)}>취소</button>}
           </div>
-          <p className={`settings-save-status${saved ? "" : " is-unsaved"}`} role="status"><CheckCircle weight="fill" />{resetPending ? "음량·화면·조작 설정을 모두 복원할까요?" : saved ? "설정 저장 완료" : "기기에 저장하지 못했습니다. 이번 실행에만 적용됩니다."}</p>
+          <p className={`settings-save-status${saved ? "" : " is-unsaved"}`} role="status"><CheckCircle weight="fill" />{resetPending ? "모든 설정을 기본값으로 되돌릴까요?" : saved ? "설정 저장 완료" : "저장하지 못했습니다. 게임을 닫으면 변경 사항이 사라집니다."}</p>
           <button type="button" className="settings-confirm" onClick={onClose}>설정 완료 <kbd>ESC</kbd></button>
         </footer>
       </section>

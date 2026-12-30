@@ -31,7 +31,7 @@ export const CHARACTER_SKILL_LOADOUTS = deepFreeze({
     characterId: "mika",
     progressionId: "mika-skill-link",
     skills: [
-      { slot: "Q", runtimeKey: "empPulse", requiredGrade: 0, name: "Prism Ricochet", koreanName: "프리즘 허밍" },
+      { slot: "Q", runtimeKey: "empPulse", requiredGrade: 0, name: "Prism Ricochet", koreanName: "프리즘 연무" },
       { slot: "E", runtimeKey: "aegisWard", requiredGrade: 1, name: "Ribbon Vortex", koreanName: "리본 와류" },
       { slot: "F", runtimeKey: "stratosRun", requiredGrade: 2, name: "Comet Duet", koreanName: "쌍성 질주" },
       { slot: "R", runtimeKey: "helixTempest", requiredGrade: 3, name: "Heartbeat Carnival", koreanName: "심장박동 카니발" },
@@ -97,22 +97,22 @@ export const CHARACTER_SKILL_PROGRESSION_LINES = deepFreeze({
   "aegis-skill-link": createProgressionLine("aegis", {
     name: "AEGIS COMBAT LINK",
     koreanName: "이지스 전투 링크",
-    description: "동기화 코어로 전투 링크 등급을 높여 E, F, R 스킬을 순서대로 해금합니다.",
+    description: "동기화 코어로 전투 링크를 강화하면 E, F, R 스킬이 차례로 열립니다.",
   }),
   "mika-skill-link": createProgressionLine("mika", {
     name: "MIKA COMBAT LINK",
     koreanName: "미카 전투 링크",
-    description: "미카의 링블레이드 제어 등급을 높여 E, F, R 스킬을 순서대로 해금합니다.",
+    description: "미카의 링블레이드 제어 능력을 높여 리본 와류, 쌍성 질주, 심장박동 카니발을 차례로 해금합니다.",
   }, "wrong-engine-core"),
   "vesper-skill-link": createProgressionLine("vesper", {
     name: "VESPER COMBAT LINK",
     koreanName: "베스퍼 전투 링크",
-    description: "베스퍼의 전술 의식 등급을 높여 E, F, R 스킬을 순서대로 해금합니다.",
+    description: "베스퍼의 전투 링크를 강화해 제로 마크, 레일 버스트, 데드라인을 차례로 해금합니다.",
   }, "abyssal-archive"),
   "nox-skill-link": createProgressionLine("nox", {
     name: "NOX JUDGMENT LINK",
     koreanName: "녹스 판결 링크",
-    description: "동기화 코어로 검은 장부의 전술 권한을 복원해 E, F, R 판결 기술을 순차적으로 해금합니다.",
+    description: "검은 장부의 기록을 복원해 항소 무효, 적색 영장, 최종 판결을 차례로 해금합니다.",
   }, "neon-foundry"),
   "yuna-skill-link": createProgressionLine("yuna", {
     name: "YUNA SONAR LINK",

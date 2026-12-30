@@ -452,7 +452,7 @@ test('siege threat calls follow the locked line, projectile direction and melee 
   s.enemyProjectiles[0].vx = -640;
   assert.equal(cue(), undefined);
   walker.x = s.player.x - 134;
-  assert.match(cue(), /보행자/);
+  assert.match(cue(), /워커 접근/);
   walker.dead = true;
   assert.equal(cue(), undefined);
   assert.equal(m.vanguard.shield,1);

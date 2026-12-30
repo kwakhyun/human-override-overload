@@ -16,8 +16,8 @@ export const DEFENSE_FIXED_STEP = 1 / 60;
 export const DEFENSE_TARGET_PRIORITIES = Object.freeze(["first", "strong", "cluster"]);
 
 export const DEFENSE_ABILITIES = Object.freeze({
-  empSweep: Object.freeze({ id: "empSweep", name: "EMP 전역 소거", cost: 35, cooldown: 22, detail: "모든 적을 3초간 정지" }),
-  orbitalStrike: Object.freeze({ id: "orbitalStrike", name: "궤도 포격", cost: 50, cooldown: 18, detail: "선택 지점에 고위력 폭격" }),
+  empSweep: Object.freeze({ id: "empSweep", name: "광역 EMP", cost: 35, cooldown: 22, detail: "모든 적을 3초간 정지" }),
+  orbitalStrike: Object.freeze({ id: "orbitalStrike", name: "궤도 포격", cost: 50, cooldown: 18, detail: "지정한 지점을 집중 폭격" }),
   emergencyRepair: Object.freeze({ id: "emergencyRepair", name: "긴급 방벽 수리", cost: 60, cooldown: 30, detail: "방벽 내구도 6 회복" }),
 });
 
@@ -514,7 +514,7 @@ function saleValue(state,tower) {
 function activeOrder(state,id) {
   const def=DEFENSE_ABILITIES[id];
   if(id==="orbitalStrike" && state.protocols.includes("uplink"))return {...def,cost:30,cooldown:11};
-  if(id==="empSweep" && state.protocols.includes("deepFreeze"))return {...def,cooldown:14,detail:"전체 정지 5초"};
+  if(id==="empSweep" && state.protocols.includes("deepFreeze"))return {...def,cooldown:14,detail:"모든 적을 5초간 정지"};
   return def;
 }
 export const ORBITAL_RADIUS=195;

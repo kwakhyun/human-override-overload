@@ -7,7 +7,7 @@ const sectors = {
   'wrong-engine-core': {
     names:['외곽 추격대','측면 지원대','관문 공성대'], gates:[0,1,2,3,4,5,6,7],
     groups:['DDDDDDDD','DDDRDDRD','DDRDSRDR'], pace:[1,.94,.96], packet:12,
-    advice:'자폭 표시가 멈추면 무리 밖으로 대시',
+    advice:'자폭 범위가 고정되면 원 밖으로 대시',
   },
   'glass-dune': {
     // Slow, separated crossfire. Reserve the heaviest sniper teams for the last third.
@@ -21,7 +21,7 @@ const sectors = {
     curve:[5,9,22,28,46,55,74,82,100], rest:[.24,.29,.25],
     names:['잠항 편대','양면 추격대','심해 포위망'], gates:[0,4,1,5,2,6,3,7],
     groups:['DDDDDDDR','DDRDDDDR','DDDSDRRD'], pace:[1.06,1.16,1.17], packet:18,
-    advice:'서로 마주 보는 적을 한쪽으로 유도',
+    advice:'양쪽에서 오는 적을 한곳으로 유인',
   },
   'neon-foundry': {
     curve:[3,11,16,29,36,50,68,79,100], rest:[.29,.39,.42],
@@ -33,13 +33,13 @@ const sectors = {
     curve:[4,9,15,23,33,46,61,79,100], rest:[.37,.32,.27],
     names:['선회 편대','회전 저격진','역풍 포위망'], gates:[0,3,6,1,4,7,2,5],
     groups:['DDDRDDDR','SDDRDDRS','DSDRSSDR'], pace:[1.08,1.07,1.1], packet:12,
-    advice:'사선 고정 후 선회 방향을 반대로 전환',
+    advice:'조준선이 멈추면 반대 방향으로 돌기',
   },
   'gene-vault': {
     curve:[3,8,18,25,40,53,67,82,100], rest:[.24,.44,.32],
     names:['배양체 떼','엄호 분대','키메라 교차사격'], gates:[1,7,5,3,2,6,4,0],
     groups:['DDDDRDDR','DRRDDRRS','DRSRDRSR'], pace:[1,.96,1.05], packet:13,
-    advice:'소총 사선을 옆으로 벗어난 뒤 반격',
+    advice:'소총 사격을 옆으로 피한 뒤 반격',
   },
   'eclipse-relay': {
     names:['중계기 교란대','접속 차단대','송신대 포위망'], gates:[0,4,2,6,1,5,3,7],
@@ -99,7 +99,7 @@ export function fieldWave(state, base, last) {
   const band = fieldBand(state, state.spawnedEnemies + size * .5);
   const pace = rescue ? 1 : sector.pace[band];
   return {
-    ...base, label: linked && i >= 1 ? ['','합사대 선발조','교차 사격조','배양실 최종 봉쇄'][i] : sector.names[band],
+    ...base, label: linked && i >= 1 ? ['','선발 사격조','교차 사격조','배양실 최종 봉쇄'][i] : sector.names[band],
     count: size,
     rate: base.rate * pace, packet: !rescue && i === 0 ? count : rescue ? 8 : sector.packet,
     rest: linked ? .51 : rescue ? .32 : sector.rest?.[band] ?? .32,
@@ -140,9 +140,9 @@ export function fieldReadout(state) {
   }
   return {
     kind: joined?'volley':wave?'incoming':'field',
-    label: joined ? '합사 경보' : wave?.label || state.activeSurge?.label || state.currentFormation || sector.names[band],
-    advice: joined ? (state.player.invulnerability > 0 ? '분홍색 사선 밖으로 이동' : '사선 옆으로 · 완벽 회피로 합사 차단')
-      : state.fieldReversal > 0 ? '역습 성공 · 합사 차단'
+    label: joined ? '집중 사격 경보' : wave?.label || state.activeSurge?.label || state.currentFormation || sector.names[band],
+    advice: joined ? (state.player.invulnerability > 0 ? '분홍색 사선 밖으로 이동' : '옆으로 대시 · 완벽 회피로 사격 차단')
+      : state.fieldReversal > 0 ? '역습 성공 · 집중 사격 차단'
       : state.terrain?.tactics?.notice || (wave ? sector.advice : state.terrain?.tactics?.hint || sector.advice),
     notice: state.terrain?.tactics?.notice || (e.mission && e.mission.elapsed < 8 ? state.terrain?.tactics?.hint : null),
     direction: wave?.direction,

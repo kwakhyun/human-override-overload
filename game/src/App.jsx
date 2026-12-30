@@ -186,18 +186,18 @@ const BASE_BONUS_LABELS = Object.freeze({
 const FACILITY_COPY = Object.freeze({
   research: {
     kicker: "하나 · 전술 데이터 분석실",
-    description: "전장에서 회수한 연산 데이터를 분석하여 상시 전술 능력을 영구 증폭합니다. 상위 단계 연구는 추가 작전 구역 해방이 필요합니다.",
+    description: "연구 자료로 모든 전투원의 능력을 높입니다. 구역을 더 해방하면 다음 단계 연구가 열립니다.",
     currencyHint: "지역 추론핵을 파괴하면 획득",
   },
   equipment: {
     kicker: "일리야 · 병기 및 외골격 정비소",
-    description: "노획한 장비 부품으로 주무기 펄스 소총과 빔 소드, 방호 장갑 및 나나이트 수복기를 영구 개조합니다.",
-    currencyHint: "적 군단과 보스의 잔해에서 회수",
+    description: "회수한 부품으로 펄스 소총과 빔 소드를 개조하고, 장갑과 나나이트 수복기를 강화합니다.",
+    currencyHint: "적과 보스의 잔해에서 회수",
   },
   augmentation: {
     kicker: "헤이븐-09 · 신경 동기화 챔버",
-    description: "동기화 코어를 주입하여 전투원의 기체 반응성과 전투 신경계를 영구적으로 증강합니다.",
-    currencyHint: "지역을 반복 공략하고 추론핵을 파괴하면 획득",
+    description: "동기화 코어로 전투원을 강화합니다. 동기화 단계가 오르면 새 스킬을 쓸 수 있습니다.",
+    currencyHint: "이미 해방한 구역에서도 추론핵을 파괴하면 획득",
   },
 });
 
@@ -239,71 +239,12 @@ function primeCombatAim(host) {
 }
 
 const CATEGORY_META = Object.freeze({
-  weapon: { label: "신규 무기", korean: "무기", color: "cyan" },
-  skill: { label: "핵심 기술", korean: "기술", color: "amber" },
-  ally: { label: "전투 동료", korean: "동료", color: "violet" },
-});
-
-
-const REWARD_NAMES_KO = Object.freeze({
-  haloMatrix: "프리즘 링 동기화",
-  prismTempo: "프리즘 템포",
-  heartGuard: "하트 가드",
-  scatter: "산탄 배열",
-  rail: "관통 레일탄",
-  rocket: "유도 폭발탄",
-  orbit: "궤도 칼날",
-  crescentWave: "초승달 검기",
-  titanEdge: "거대 검신",
-  flashRend: "섬광 돌진참",
-  bladeStorm: "환검 폭풍",
-  damage: "화력 증폭",
-  fireRate: "가속 격발",
-  multishot: "다중 탄두",
-  shield: "재생 방벽",
-  dash: "위상 대시",
-  regen: "나나이트 수복",
-  edgeReach: "검신 공명",
-  edgeGuard: "수호 검집",
-  chain: "연쇄 전격",
-  nova: "영점 충격파",
-  airstrike: "공중 폭격",
-  omegaLaser: "오메가 레이저",
-  drone: "추적 드론",
-  sentry: "관통 호위기",
-  suppressor: "억제 지원기",
+  weapon: { label: "무기", color: "cyan" },
+  skill: { label: "스킬", color: "amber" },
+  ally: { label: "지원기", color: "violet" },
 });
 
 const PAUSED_GAMEPLAY_KEYS = new Set(["Space", "KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyQ", "KeyE", "KeyF", "KeyR", "KeyT", "Digit1", "Digit2", "Digit3"]);
-
-const REWARD_COPY = Object.freeze({
-  haloMatrix: "미카의 기본 링 블레이드를 단발 무관통 상태에서 쌍발·고속·다중 관통 공격으로 단계적으로 동기화합니다.",
-  prismTempo: "헤일로 적중 시 미카의 수동 스킬 재사용 대기시간을 줄이고 칼날의 관통력을 강화합니다.",
-  heartGuard: "미카의 수동 스킬이 적중하면 전용 프리즘 방벽을 회복합니다.",
-  scatter: "근거리 부채꼴 탄막으로 밀집한 적을 한 번에 찢습니다.",
-  rail: "한 줄의 적을 끝까지 관통하는 고출력 레일 탄을 발사합니다.",
-  rocket: "밀집 지점에 광역 폭발을 일으키는 유도 로켓을 추가합니다.",
-  orbit: "플레이어 주위를 회전하며 접근한 적을 절단합니다.",
-  crescentWave: "조준 방향으로 화려한 검기를 날려 한 줄의 적을 관통합니다.",
-  titanEdge: "검신이 일정 시간 거대해지며 주변 전장을 한 번에 휩씁니다.",
-  flashRend: "조준 방향으로 빠르게 돌진해 긴 경로의 적을 베어냅니다.",
-  bladeStorm: "주변을 여러 차례 회전 베기해 포위한 적을 밀어냅니다.",
-  damage: "모든 무기와 동료의 기본 피해가 등급마다 25%씩 증가합니다.",
-  fireRate: "연사 속도 +19%. 한계에 도달하면 초과 속도의 일부가 피해로 바뀝니다.",
-  multishot: "기본 펄스 사격에 추가 투사체 한 발을 결합합니다.",
-  shield: "피격 후 다시 충전되는 내구도 40의 보호막을 얻습니다.",
-  dash: "대시 재사용 시간이 줄고 무적 시간이 길어집니다.",
-  regen: "손상된 체력을 전투 중 지속적으로 복구합니다.",
-  edgeReach: "모든 검술의 사거리와 충격 피해가 증가합니다.",
-  edgeGuard: "검 공격이 적중할 때마다 소형 전투 방벽을 재충전합니다.",
-  chain: "밀집한 적 사이를 연쇄 번개가 도약합니다. 3랭크에서 전장 폭풍으로 진화합니다.",
-  nova: "주기적으로 충격파를 방출합니다. 3랭크에서 화면 전체를 휩쓰는 이중 폭발이 됩니다.",
-  airstrike: "긴 재사용 시간 뒤 적 밀집 지역을 연속 폭격합니다. 마스터 시 15발 포화 폭격을 호출합니다.",
-  omegaLaser: "조준 방향으로 거대 레이저포를 호출합니다. 마스터 시 광폭 빔이 전장을 관통합니다.",
-  drone: "장거리에서 적을 추적하는 기동 편대입니다. 고랭크에서 장갑을 관통합니다.",
-  sentry: "현재 전투원을 따라 이동하며 좌우 한 쌍의 관통탄을 발사합니다. 고랭크에서 고속 관통 편대로 진화합니다.",
-  suppressor: "EMP를 반복 방출해 밀집한 적의 속도를 늦추고 피해를 주는 광역 제어 동료입니다.",
-});
 
 const REWARD_ART_KEYS = Object.freeze({
   haloMatrix: "rewardPulse",
@@ -355,7 +296,7 @@ function formatTime(seconds) {
   return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
 }
 
-function InitialAssetLoadingScreen({ progress = 0, label = "초기 작전 자료 준비 중" }) {
+function InitialAssetLoadingScreen({ progress = 0, label = "작전 자료 불러오는 중" }) {
   const percent = Math.round(Math.max(0, Math.min(1, Number(progress) || 0)) * 100);
   return (
     <main className="initial-asset-loading" role="status" aria-live="polite">
@@ -427,24 +368,25 @@ function IntroScreen({ assets, assetError, onStart, onEcho, musicPlaying, onTogg
         <article>
           <header><h2 id="control-title">전투 조작</h2><button type="button" onClick={() => setManual(false)} aria-label="조작 안내 닫기"><X weight="bold" /></button></header>
           {detectMobileRuntime(window).autoAim ? <dl aria-label="모바일 게임 조작">
-            <dt>이동</dt><dd>전장 빈 곳을 누른 채 원하는 방향으로 드래그하세요.</dd>
+            <dt>이동</dt><dd>빈 곳을 누른 채 원하는 방향으로 끌어 보세요.</dd>
             <dt>자동 공격</dt><dd>가까운 적을 자동으로 조준해 공격합니다.</dd>
-            <dt>위상 대시</dt><dd>대시 버튼을 누르거나, 이동 중 다른 손으로 빈 곳을 톡 누르세요.</dd>
-            <dt>전술 스킬</dt><dd>하단의 준비된 기술을 누르면 즉시 발동합니다.</dd>
-            <dt>패링</dt><dd>파란 신호에 패링을 누르세요. 금색에 맞추면 정밀 반격합니다.</dd>
-            <dt>교대</dt><dd>스킬 사용 후 3초 안에 예비 전투원을 누르면 5초간 지원합니다.</dd>
-            <dt>일시 정지</dt><dd>오른쪽 위 정지 버튼에서 조작 손과 빠른 대시를 바꿀 수 있습니다.</dd>
+            <dt>위상 대시</dt><dd>대시 버튼을 누르거나 이동 중 다른 손가락으로 빈 곳을 톡 누르세요.</dd>
+            <dt>전술 스킬</dt><dd>화면 아래에서 사용할 스킬을 누르세요.</dd>
+            <dt>패링</dt><dd>파란 신호에 패링하세요. 금색일 때 누르면 정밀 반격이 됩니다.</dd>
+            <dt>교대</dt><dd>동료 이름을 누르세요. 스킬 사용 후 3초 안에 교대하면 5초간 지원을 받습니다.</dd>
+            <dt>일시 정지</dt><dd>오른쪽 위 정지 버튼을 누르면 조작 설정을 바꿀 수 있습니다.</dd>
           </dl> : <dl aria-label="키보드와 마우스 조작">
-            <dt>이동</dt><dd>WASD · 방향키 / 빈 곳을 드래그</dd>
-            <dt>자동 공격</dt><dd>마우스로 조준 / 터치 시 가까운 적 추적</dd>
-            <dt>위상 대시</dt><dd>Space / 대시 버튼</dd>
-            <dt>전술 스킬</dt><dd>Q · E · F · R / 해금한 스킬을 터치</dd>
-            <dt>교대</dt><dd>T / 예비 전투원 터치 · 스킬 후 3초 안에 교대하면 5초간 지원</dd>
-            <dt>일시 정지</dt><dd>Esc / 우측 상단 정지 버튼</dd>
+            <dt>이동</dt><dd>WASD 또는 방향키로 이동하세요.</dd>
+            <dt>자동 공격</dt><dd>마우스로 조준하면 자동으로 공격합니다.</dd>
+            <dt>위상 대시</dt><dd>Space를 누르거나 대시 버튼을 클릭하세요.</dd>
+            <dt>전술 스킬</dt><dd>Q · E · F · R로 스킬을 사용하세요.</dd>
+            <dt>패링</dt><dd>파란 신호가 뜨면 Shift를 누르세요. 금색일 때 누르면 정밀 반격에 성공합니다.</dd>
+            <dt>교대</dt><dd>T로 교대하세요. 스킬을 쓴 뒤 3초 안에 교대하면 물러난 동료가 5초간 지원합니다.</dd>
+            <dt>일시 정지</dt><dd>Esc를 누르거나 오른쪽 위의 정지 버튼을 클릭하세요.</dd>
           </dl>}
           <strong>공명 대시</strong>
-          <p>적을 연달아 처치하거나 피격 직전에 대시해 공명을 채우세요. 보스 타격과 패링도 공명을 충전합니다. 100%에서 대시하면 주변 탄막이 사라지고 6초 동안 공격 피해가 30% 증가합니다.</p>
-          <p>유나를 먼저 조작하려면 잔향 구조전에서 체험 출격하세요. ‘게임 시작’으로 들어간 기지에서 세 구간을 완수하면 유나가 정식으로 합류합니다.</p>
+          <p>적을 연달아 쓰러뜨리거나 공격이 닿기 직전에 대시하면 공명이 찹니다. 보스를 공격하거나 패링해도 됩니다. 공명 100%에서 대시하면 주변 탄환이 사라지고 6초간 공격 피해가 30% 증가합니다.</p>
+          <p>유나로 먼저 플레이하려면 타이틀에서 ‘잔향 구조전’을 선택하세요. 유나를 영입하려면 기지에서 잔향 구조전 세 구간을 모두 완료하세요.</p>
         </article>
       </section>}
     </main>
@@ -452,18 +394,18 @@ function IntroScreen({ assets, assetError, onStart, onEcho, musicPlaying, onTogg
 }
 
 const TOUCH_SKILL_TIPS = {
-  empPulse: "빈 곳을 밀어 이동하면 가까운 적을 자동 조준해요. 펄스로 기계 무리를 잠시 멈추세요.",
+  empPulse: "빈 곳을 밀어 이동하세요. 조준은 자동입니다. 펄스로 기계 무리를 잠시 멈추세요.",
   aegisWard: "포위되거나 보스의 공격이 닿기 직전에 방벽을 펼치세요.",
-  stratosRun: "적 대열이 일직선으로 모일 때 항공 지원을 부르세요.",
-  helixTempest: "적이 사방에서 몰려올 때 쓰세요. 다시 사용하기까지 시간이 오래 걸려요.",
+  stratosRun: "적이 일렬로 늘어서면 항공 지원을 요청하세요.",
+  helixTempest: "재사용 대기시간이 깁니다. 사방에서 적이 몰려올 때를 위해 아껴 두세요.",
   spectralSwordArray: "적이 모였을 때 검기를 여러 갈래로 보내세요.",
   phantomRend: "적을 관통해 포위를 벗어나세요. 지나갈 곳의 경고선도 살피세요.",
   imperialSwordDomain: "적이 한곳에 몰리면 검진을 펼치세요.",
-  heavenfallExecution: "보스의 코어가 열리면 거대한 검을 떨어뜨리세요.",
-  prismRicochet: "서로 가까이 붙은 적을 노려 칼날을 연달아 튕기세요.",
+  heavenfallExecution: "지금 서 있는 자리에 검이 떨어집니다. 코어가 열리면 보스에게 가까이 붙어 사용하세요.",
+  prismRicochet: "적이 모인 곳을 노리세요. 칼날이 적 사이를 튕기며 날아갑니다.",
   ribbonVortex: "적이 가까이 붙었을 때 주변을 한 번에 베세요.",
   cometDuet: "적 무리를 가로지르며 공격하세요. 돌진할 길의 위험 표시를 먼저 확인하세요.",
-  heartbeatCarnival: "적이 사방에서 몰려오면 링 블레이드를 퍼뜨리세요.",
+  heartbeatCarnival: "적이 사방에서 몰려오면 링블레이드를 퍼뜨리세요.",
   vectorStep: "공격이 닿기 직전에 회피하며 사격하세요.",
   zeroMark: "체력이 높은 적에게 표식을 남긴 뒤 레일 버스트로 이어 가세요.",
   railBurst: "일렬로 몰려오는 적을 한 발로 관통하세요.",
@@ -503,10 +445,10 @@ function CombatAbilityTutorialOverlay({ ability, stepIndex, totalSteps, portrait
       <section className={`combat-tutorial-card tutorial-${ability.id}`}>
         {portraitSource && <div className="combat-tutorial-npc"><NpcPortraitImage source={portraitSource} npcId="rhea" alt="전술 관제관 레아" /></div>}
         <div className="combat-tutorial-copy">
-          <small>레아 · 실전 인터페이스 {stepIndex + 1} / {totalSteps}</small>
+          <small>레아의 스킬 안내 {stepIndex + 1} / {totalSteps}</small>
           <header><kbd>{ability.key}</kbd><div><h2 id="combat-tutorial-title">{ability.koreanName}</h2><span>{ability.name}</span></div></header>
           <p>{ability.overlayPrompt}</p>
-          <b>{touch ? "아래 금색 테두리의 스킬을 눌러 " : <><kbd>SPACE</kbd> 또는 강조된 {ability.key} 버튼을 눌러 </>}{stepIndex === totalSteps - 1 ? "전투를 시작하세요." : "다음 설명으로 이동하세요."}</b>
+          <b>{touch ? "아래에서 금색으로 표시된 스킬을 눌러 " : <><kbd>SPACE</kbd> 또는 강조된 {ability.key} 버튼을 눌러 </>}{stepIndex === totalSteps - 1 ? "전투를 시작하세요." : "다음 설명을 보세요."}</b>
         </div>
         <footer>
           <button type="button" onClick={onBack} disabled={stepIndex === 0}><ArrowLeft weight="bold" /> 이전</button>
@@ -532,7 +474,7 @@ function TagCutsceneOverlay({ cutscene }) {
     <aside
       className={`combat-tag-cutscene is-${cutscene.characterId}`}
       aria-live="polite"
-      aria-label={`${cutscene.name} 전투원 태그 완료`}
+      aria-label={`교대 완료 · ${cutscene.name} 출전`}
     >
       <span className="combat-tag-cutscene-rail" aria-hidden="true" />
       <img src={cutscene.source} alt="" />
@@ -569,10 +511,10 @@ function PauseOverlay({ echoReturnLabel, audioSettings, settingsSaved, onAudioSe
     <div className="expedition-pause" role="dialog" aria-modal="true" aria-labelledby="pause-title" data-pause-confirmation={pendingAction || undefined}>
       <section className="expedition-pause-card" ref={modalRef} tabIndex={-1}>
         <small>HAVEN-09 · OPERATION PAUSED</small>
-        <h2 id="pause-title">{!pendingAction ? "일시 정지" : pendingAction === "restart" ? (echoReturnLabel ? "이 구간을 다시 시작할까요?" : "처음부터 다시 시작할까요?") : (echoReturnLabel ? "구조전을 종료할까요?" : "기지로 돌아갈까요?")}</h2>
+        <h2 id="pause-title">{!pendingAction ? "일시 정지" : pendingAction === "restart" ? (echoReturnLabel ? "이 구간을 다시 시작할까요?" : "이번 작전을 다시 시작할까요?") : (echoReturnLabel ? "구조전을 종료할까요?" : "기지로 돌아갈까요?")}</h2>
         {pendingAction ? (
           <>
-            <p>{echoReturnLabel ? (pendingAction === "restart" ? "이전 구간에서 얻은 신호와 지원 효과는 유지됩니다." : "진행 중인 구조전은 저장되지 않습니다. 완료한 구조 기록은 유지됩니다.") : "이번 출격의 레벨과 증강은 사라집니다. 이전에 저장한 해방 기록과 기지 강화는 유지됩니다."}</p>
+            <p>{echoReturnLabel ? (pendingAction === "restart" ? "이전 구간에서 얻은 신호와 지원 효과는 유지됩니다." : "이번 구조전의 진행 상황은 사라집니다. 이전에 완료한 기록은 남습니다.") : "이번 작전에서 얻은 레벨과 강화 효과가 사라집니다. 해방한 구역과 기지 강화 기록은 그대로 남습니다."}</p>
             <div className="pause-confirm-actions">
               <button type="button" className="pause-resume" onClick={() => setPendingAction(null)} autoFocus><ArrowLeft weight="bold" /><span>전투 메뉴로</span></button>
               <button type="button" className="pause-confirm-leave" onClick={pendingAction === "restart" ? onRestart : onBase}><ArrowCounterClockwise weight="bold" /><span>{pendingAction === "restart" ? (echoReturnLabel ? "구간 다시 시작" : "출격 다시 시작") : echoReturnLabel || "기지로 복귀"}</span></button>
@@ -580,7 +522,7 @@ function PauseOverlay({ echoReturnLabel, audioSettings, settingsSaved, onAudioSe
           </>
         ) : (
           <>
-            <p>전투 시뮬레이션과 입력이 정지되었습니다.</p>
+            <p>전투를 잠시 멈췄습니다.</p>
             {touchControls && <section className="touch-options" aria-label="터치 조작">
               <fieldset><legend>스킬과 대시 위치</legend>
                 <div>{['left','right'].map(hand=><button type="button" key={hand} aria-pressed={touchControls.hand===hand}
@@ -588,7 +530,7 @@ function PauseOverlay({ echoReturnLabel, audioSettings, settingsSaved, onAudioSe
               </fieldset>
               <button type="button" role="switch" aria-checked={touchControls.quickDash}
                 onClick={()=>onTouchChange({...touchControls,quickDash:!touchControls.quickDash})}>
-                <span>빠른 대시<small>이동 중 다른 손으로 빈 곳 터치</small></span><i aria-hidden="true"/>
+                <span>빠른 대시<small>이동 중 다른 손가락으로 빈 곳 터치</small></span><i aria-hidden="true"/>
               </button>
             </section>}
             <div>
@@ -656,29 +598,29 @@ function LevelUpOverlay({ offer, level, assets, rewardState, onChoose }) {
   return (
     <div className="reward-backdrop" role="dialog" aria-modal="true" aria-labelledby="reward-title">
       <section className="reward-modal" ref={modalRef} key={offerKey} tabIndex="-1">
-        <div className="reward-kicker"><Sparkle weight="fill" /> 전술 시스템 증강 · LEVEL {level}</div>
+        <div className="reward-kicker"><Sparkle weight="fill" /> 강화 선택 · LEVEL {level}</div>
         <h2 id="reward-title">오버로드 프로토콜</h2>
-        <p>전투가 잠시 멈췄습니다. 이번 출격에서 사용할 강화를 고르세요.</p>
-        {queuedRewards > 1 && <div className="reward-queue-status"><Timer weight="bold" /> 쌓인 레벨업 {queuedRewards}회를 한 번에 강화합니다.</div>}
+        <p>이번 작전에서 사용할 강화 효과를 하나 고르세요.</p>
+        {queuedRewards > 1 && <div className="reward-queue-status"><Timer weight="bold" /> 레벨이 {queuedRewards}단계 올랐습니다. 보상을 한 번에 적용합니다.</div>}
         <div className="reward-options">
           {offer.map((option, index) => {
             const meta = CATEGORY_META[option.category] || CATEGORY_META.skill;
             const badgeType = option.mastery ? "master" : option.level ? "upgrade" : "new";
-            const badgeLabel = option.mastery ? "최종 진화" : option.level ? `랭크 ${option.level} → ${option.nextLevel || option.level + 1}` : "NEW 신규";
+            const badgeLabel = option.mastery ? "최종 진화" : option.level ? `랭크 ${option.level} → ${option.nextLevel || option.level + 1}` : "신규";
             return (
               <button className={`reward-card is-${meta.color}`} data-badge-type={badgeType} key={`${option.category}-${option.id}-${index}`} type="button" onClick={() => onChoose(option.id)}>
                 <span className="reward-index">0{index + 1}</span>
                 <span className={`reward-status-ribbon is-${badgeType}`}>{badgeLabel}</span>
                 <div className="reward-art"><RewardArtwork option={option} assets={assets} /></div>
-                <small className="reward-category-label">{meta.label} · {meta.korean}</small>
-                <strong>{REWARD_NAMES_KO[option.id] || option.koreanName || option.name}</strong>
-                <p>{REWARD_COPY[option.id] || option.description}</p>
-                <div className="reward-card-footer"><span>{option.mastery ? "최종 진화 완료" : option.level ? `랭크 ${option.level} 강화` : "신규 장비 획득"}</span><b>선택 <ArrowRight /></b></div>
+                <small className="reward-category-label">{meta.label}</small>
+                <strong>{option.koreanName || option.name}</strong>
+                <p>{option.description}</p>
+                <div className="reward-card-footer"><span>{option.mastery ? "최종 단계로 진화" : option.level ? `${option.rankGain || 1}단계 강화` : `${meta.label} 획득`}</span><b>선택 <ArrowRight /></b></div>
               </button>
             );
           })}
         </div>
-        <span className="reward-note">클릭 또는 숫자키 1–3으로 선택 · 다음 증강은 전술 교전 간격 후 전개됩니다.</span>
+        <span className="reward-note">카드를 클릭하거나 숫자키 1, 2, 3으로 선택하세요.</span>
       </section>
     </div>
   );
@@ -842,12 +784,12 @@ function NarrativePanel({ dialogue, assets, region, bossStage, characterId = "ae
     <section className="narrative-panel" role="dialog" aria-live="assertive" aria-label="시나리오 대화">
       <NarrativePortrait portrait={portrait} />
       <div className="narrative-copy">
-        <small>{hostile ? "적성 통신" : "저항군 통신"}</small>
+        <small>{hostile ? "적군 통신" : "저항군 통신"}</small>
         <strong>{localizeSpeakerName(line.speaker)}</strong>
         <p>{line.text}</p>
       </div>
-      <button type="button" onClick={onAdvance} aria-label={finalLine ? "대화를 끝내고 계속 전진" : "다음 대사"}>
-        <span>{finalLine ? "계속 전진" : "다음"}<kbd>SPACE</kbd></span><ArrowRight weight="bold" />
+      <button type="button" onClick={onAdvance} aria-label={finalLine ? "대화 마치기" : "다음 대사"}>
+        <span>{finalLine ? "계속" : "다음"}<kbd>SPACE</kbd></span><ArrowRight weight="bold" />
       </button>
     </section>
   );
@@ -855,8 +797,8 @@ function NarrativePanel({ dialogue, assets, region, bossStage, characterId = "ae
 
 const CLEAR_TRANSITION_COPY = Object.freeze({
   warning: Object.freeze(["적 전멸 확인", "보스 구역의 방어망이 무너지고 있습니다."]),
-  panic: Object.freeze(["소버린 비상 신호 감지", "지역 추론핵이 퇴로를 막고 있습니다. 곧바로 추격하세요."]),
-  swap: Object.freeze(["보스 구역으로 이동", "전장을 전환하고 있습니다. 잠시 후 최종 교전이 시작됩니다."]),
+  panic: Object.freeze(["소버린 비상 신호 감지", "추론핵이 퇴로를 차단했습니다. 보스 구역으로 진입하세요."]),
+  swap: Object.freeze(["보스 구역으로 이동", "곧 보스전이 시작됩니다."]),
 });
 
 function RouteClearTransition({ transition, mission }) {
@@ -869,7 +811,7 @@ function RouteClearTransition({ transition, mission }) {
   return (
     <section className={`route-clear-transition is-${phase}`} role="status" aria-live="assertive">
       <div className="route-clear-rings" aria-hidden="true"><i /><i /><i /></div>
-      <small>{phase === "panic" ? "적 통신 감청" : phase === "swap" ? "전장 전환" : mission ? "작전 완료" : "구역 전멸"}</small>
+      <small>{phase === "panic" ? "적 통신 감청" : phase === "swap" ? "전장 전환" : mission ? "목표 달성" : "구역 확보"}</small>
       <strong>{copy[0]}</strong>
       <span>{copy[1]}</span>
       <i className="route-clear-progress" aria-hidden="true"><i style={{ width: `${progress * 100}%` }} /></i>
@@ -909,8 +851,8 @@ function RouteMinimap({ hud, region }) {
   const terrainColor = terrain ? `#${terrain.accent.toString(16).padStart(6, '0')}` : '#83bbc5';
 
   return (
-    <aside className={bossRoom ? "route-minimap is-boss" : "route-minimap is-arena"} aria-label={`전술 미니맵. 작전 진행 ${Math.round(progress * 100)}%, 현재 출현 적 ${hostiles}기`}>
-      <header><MapTrifold weight="fill" /><span>전술 지도</span><b>출현 {hostiles}</b></header>
+    <aside className={bossRoom ? "route-minimap is-boss" : "route-minimap is-arena"} aria-label={`전술 미니맵. 작전 진행률 ${Math.round(progress * 100)}%, 전장에 남은 적 ${hostiles}기`}>
+      <header><MapTrifold weight="fill" /><span>전술 지도</span><b>적 {hostiles}기</b></header>
       <div className={bossRoom ? "route-minimap-field is-boss" : "route-minimap-field is-arena"} aria-hidden="true">
         {terrain ? <svg className="route-minimap-terrain" viewBox="0 0 4096 4096">
           <rect x="144" y="144" width="3808" height="3808" fill="#10252e" stroke="#577984" strokeWidth="28" />
@@ -1088,7 +1030,7 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
         ? ULTIMATE_WARNING_BANNERS[event.skill] || EVENT_BANNERS.ultimateWarning
         : EVENT_BANNERS[event.type];
       if (event.type === "swarmCleared" && event.objectiveDriven) {
-        copy = ["작전 목표 달성", "확보한 항로를 통해 추론핵으로 진입합니다."];
+        copy = ["작전 목표 달성", "항로가 열렸습니다. 추론핵으로 이동합니다."];
       }
       if (event.type === "ultimateWarning" && event.skill === "airstrike") {
         if (airstrikeBannerShownRef.current) return;
@@ -1096,12 +1038,12 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
       }
       if (event.type === "bossStage" || event.type === "bossStagePulse") {
         copy = event.stage >= 3
-          ? ["⚠ 코어 붕괴 · 3단계", "최종 형상이 전개됩니다. 다중 포신과 광폭 패턴이 최대 출력으로 가동됩니다."]
-          : ["⚠ 장갑 파괴 · 2단계", "외부 장갑이 전개됩니다. 공격 속도와 탄막 밀도가 상승합니다."];
+          ? ["⚠ 코어 붕괴 · 3단계", "보스가 최종 형태로 변합니다. 모든 포신에서 쏟아지는 탄막을 피하세요."]
+          : ["⚠ 장갑 파괴 · 2단계", "장갑이 벗겨지면서 공격이 빨라지고 탄막이 더 촘촘해집니다."];
       } else if (event.type === "overdrive") {
         copy = [`과부하 ${event.tier}단계 · 제한 해제`, event.tier >= 3
-          ? "최종 화력이 해방되어 광역 공격이 전장을 연달아 휩씁니다."
-          : "누적된 전투 데이터로 공격 속도와 피해량이 증가합니다."];
+          ? "넓은 범위를 연속으로 공격합니다."
+          : "공격 속도와 피해량이 증가합니다."];
       }
       if (!copy) return;
       window.clearTimeout(bannerTimeout);
@@ -1424,13 +1366,13 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
   };
   const openingProtection = hud?.openingProtection;
   const combatAccessibilityNotice = playerStunned
-    ? `기체 행동 불가 ${Math.ceil(playerStunTime)}초`
+    ? `행동 불가 ${Math.ceil(playerStunTime)}초`
     : hud?.surge?.warning
       ? `${hud.surge.warning.label} ${Math.ceil(Number(hud.surge.warning.startsIn || 0))}초 후 시작`
       : openingProtection?.active
         ? openingProtection.graceRemaining > 0
-          ? `전투 진입 보호 ${Math.ceil(openingProtection.graceRemaining)}초`
-          : `전투 진입 피해 완화 ${Math.ceil(openingProtection.remaining)}초`
+          ? `진입 보호 ${Math.ceil(openingProtection.graceRemaining)}초`
+          : `진입 피해 감소 ${Math.ceil(openingProtection.remaining)}초`
         : "";
 
   const playerHp = Math.max(0, Number(hud?.player?.hp) || 0);
@@ -1459,7 +1401,7 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
               className="game-canvas phaser-host"
               role="application"
               tabIndex="0"
-              aria-label="HUMAN OVERRIDE Phaser 전진형 생존 전장. 모바일에서는 가까운 적을 자동 조준합니다."
+              aria-label="휴먼 오버라이드 전투 화면. 모바일에서는 가까운 적을 자동으로 조준합니다."
               onPointerDown={() => controllerRef.current?.focus()}
             />
             {tagCutscene && <TagCutsceneOverlay key={tagCutscene.key} cutscene={tagCutscene} />}
@@ -1476,7 +1418,7 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
                       : `피해 완화 ${Math.ceil(openingProtection.remaining)}초`}
                   </em>
                 )}
-                <b>{guardian ? `체력 ${Math.ceil(routeRatio * 100)}%` : hud?.boss ? `체력 ${Math.ceil(hud.boss.hp || 0)}` : hud?.expedition?.mission ? '목표 방향을 따라 이동' : `남은 적 ${hud?.enemiesRemaining ?? 0}기`}</b>
+                <b>{guardian ? `체력 ${Math.ceil(routeRatio * 100)}%` : hud?.boss ? `체력 ${Math.ceil(hud.boss.hp || 0)}` : hud?.expedition?.mission ? '화살표를 따라 이동' : `남은 적 ${hud?.enemiesRemaining ?? 0}기`}</b>
                 {hud?.boss ? <BossCue boss={hud.boss} /> : guardian ? <GuardianCue field={guardian} ultimate={hud.abilities?.helixTempest} /> : <>
                   {!mission && <FieldCue field={field} />}
                   <TerminalMissionReadout mission={mission} />
@@ -1564,7 +1506,7 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
                   if (event.detail === 0) controllerRef.current?.parry?.();
                 }}
                 style={{ "--parry-progress": `${Math.round(parryProgress * 360)}deg` }}
-                aria-label="지금 보스 공격 패링"
+                aria-label="보스 공격 패링"
               >
                 <span><kbd>SHIFT</kbd><strong>{precise ? '정밀 반격' : cue?.helio || cue?.chrono ? '이번 공격 반사' : cue?.optional ? '분노 차단' : '지금 패링'}</strong></span>
                 <small>{touchRuntime ? (precise ? '대시 회복' : '금색에 정밀 반격') : precise ? cue?.helio || cue?.chrono ? '대시 회복 · 무피격 시 노출 연장' : '코어 노출 연장 · 대시 회복' : '금색 구간에서 정밀 반격'}</small>
@@ -1574,8 +1516,8 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
               <div className={`boss-bomb-directive is-${bombSequence.phase}`} role="status" aria-live="assertive">
                 <Warning weight="fill" />
                 <span>
-                  <small>{bombRetaliation ? "폭탄 추적 중 · 이동해 회피" : bombSequence.phase === "siren" ? "전역 폭발 경보 · 슬로우 모션" : touchRuntime ? "번호 순서대로 폭탄 터치" : "숫자 순서대로 폭탄 클릭"}</small>
-                  <strong>{bombRetaliation ? `남은 폭탄 ${bombSequence.retaliationCount}개 추적 중` : bombSequence.phase === "siren" ? `${bombSequence.count}개 설치 중` : `다음 번호 ${bombSequence.expectedOrder}`}</strong>
+                  <small>{bombRetaliation ? "해제 실패 · 회피 불가" : bombSequence.phase === "siren" ? "폭탄 경보 · 시간 감속" : touchRuntime ? "작은 번호부터 폭탄 터치" : "작은 번호부터 폭탄 클릭"}</small>
+                  <strong>{bombRetaliation ? `남은 폭탄 ${bombSequence.retaliationCount}개 접근 중` : bombSequence.phase === "siren" ? `${bombSequence.count}개 설치 중` : `다음 번호 ${bombSequence.expectedOrder}`}</strong>
                 </span>
                 <b>{Math.max(0, Number(bombSequence.timer || 0)).toFixed(1)}초</b>
               </div>
@@ -1583,7 +1525,7 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
             {bombArmorActive && (
               <div className="boss-bomb-armor" role="status" aria-live="polite">
                 <ShieldChevron weight="fill" />
-                <span><small>해제 실패 · 방어 회로 활성</small><strong>보스가 받는 피해 {Math.round((hud.boss.bombArmor.damageMultiplier || 0.16) * 100)}%</strong></span>
+                <span><small>해제 실패 · 방어 회로 활성</small><strong>보스가 받는 피해가 평소의 {Math.round((hud.boss.bombArmor.damageMultiplier || 0.16) * 100)}%로 감소</strong></span>
                 <b>{Math.max(0, Number(hud.boss.bombArmor.timer || 0)).toFixed(1)}초</b>
               </div>
             )}
@@ -1596,7 +1538,7 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
               <span>이동: WASD</span>
               <span>{hud?.player?.characterId === "yuna" ? "작살 4회 적중 · 해류 메아리" : hud?.player?.characterId !== "aegis" ? "포인터 방향으로 자동 공격" : mainWeaponId === "beam-sword" ? "포인터 방향 · 빔 소드 자동 베기" : "포인터로 조준 · 소총 자동 발사"}</span>
             </div>
-            <div className="touch-controls expedition-touch-controls" aria-label="화면 어디서나 드래그하여 이동">
+            <div className="touch-controls expedition-touch-controls" aria-label="빈 곳을 드래그해 이동">
               <FloatingTouchJoystick surfaceRef={frameRef} onMove={setTouchMovement} disabled={movementLocked}
                 onQuickDash={touchRuntime && touchControls.quickDash && !playerStunned
                   && hud?.player?.dashCooldown <= ACTION_BUFFER_SECONDS ? activateDash : null} />
@@ -1629,28 +1571,28 @@ function ResultScreen({ result, assets, region, onRestart, onBase, onContinue })
   const bossArt = region?.assets?.dom?.bossPortrait?.path;
   const bossFrame = victory ? 2 : Math.max(0, Math.min(2, (result?.boss?.stage || 1) - 1));
   const missionReport = {
-    relays: "중계기 세 곳이 가동됐습니다. 지상과 궤도 사이의 통신이 복구됐습니다.",
-    escort: "방주가 도킹 베이에 도착했습니다. 생존자 전원이 안전하게 하선했습니다.",
-    keys: "인증 키 세 개로 소버린의 판결권을 차단했습니다. 방주의 통제권을 되찾았습니다.",
+    relays: "중계기 세 곳을 가동해 지상과 궤도 사이의 통신을 복구했습니다.",
+    escort: "방주가 정박했습니다. 생존자 모두 무사히 내렸습니다.",
+    keys: "인증 키 세 개로 소버린의 판결 권한을 차단하고 방주의 통제권을 되찾았습니다.",
   }[region?.missionKind];
   const lastHit = String(stats.defeatSource || "").split(":")[0];
   const recoveryHint = {
     suicideDrone: "자폭 드론이 멈추면 폭발 범위가 고정됩니다. 붉은 원 밖으로 대시해 다음 무리를 노리세요.",
-    sniper: "저격선이 고정되면 옆으로 빠지세요. 같은 방향으로 계속 물러나면 사선에 남게 됩니다.",
+    sniper: "저격선이 멈추면 옆으로 피하세요. 뒤로만 물러나면 계속 사정거리 안에 남습니다.",
     rifleman: "소총병의 연사가 시작되면 탄막을 가로질러 대시하세요. 공명이 가득 찼다면 주변 탄환도 사라집니다.",
-    bossParryFail: "파란 구간부터 Shift 또는 패링 버튼으로 막을 수 있습니다. 금색 구간에 대시하면 반격 없이 빠져나옵니다.",
-    bossRage: "분노 탄막은 첫 조준 방향에 고정됩니다. 빈 부채꼴로 빠지거나 파란 신호에 맞춰 패링하세요.",
+    bossParryFail: "파란 신호가 뜨면 패링할 수 있습니다. 금색으로 바뀔 때 패링하면 정밀 반격에 성공합니다.",
+    bossRage: "분노 탄막은 처음 조준한 방향으로만 날아옵니다. 빈틈으로 빠지거나 파란 신호에 맞춰 패링하세요.",
     bossSweep: "광선 회전 방향을 확인하고, 닿기 직전에 광선을 가로질러 대시하세요.",
     boss: ({
-      railBarrage:'화살표 쪽으로 먼저 비키고, 1번 선로가 청록색으로 바뀌면 돌아가세요. 0.4초를 지키면 반격 시간이 늘어납니다.',
+      railBarrage:'화살표 쪽으로 먼저 비키고, 1번 선로가 청록색으로 바뀌면 돌아가세요. 그 자리에서 0.4초 버티면 반격 시간이 늘어납니다.',
       wakeMines:'번호 순서대로 폭발합니다. 먼저 터진 자리에 나타나는 잔향을 회수하고 다음 폭발을 피하세요.',
-      gravityWake:'밝은 틈이 몸을 완전히 지날 때까지 기다리세요. 파문 패링은 몸에 닿기 직전입니다.',
-      eclipseShelter:'큰 피난 원이나 보스 앞 작은 원에 몸 전체가 들어가야 합니다. 파란 신호에 패링하면 한 차례 막을 수 있습니다.',
-      relayCrossfire:'세로 사선은 좌우로, 가로 사선은 상하로 피하세요. 패링은 연속 포격 중 한 번만 사용할 수 있습니다.',
+      gravityWake:'밝은 틈에 몸을 맞추고 파문이 지나갈 때까지 기다리세요. 패링하려면 파문이 닿기 직전을 노리세요.',
+      eclipseShelter:'큰 원이나 보스 앞의 작은 원 안으로 완전히 들어가세요. 파란 신호에 패링하면 한 차례 막을 수 있습니다.',
+      relayCrossfire:'세로로 표시된 포격은 좌우로, 가로로 표시된 포격은 위아래로 피하세요. 패링은 연속 포격 중 한 번만 사용할 수 있습니다.',
       solarSweep:'회전 광선이 닿기 전에 안쪽으로 파고드세요. 보스 바로 앞의 작은 원에서 0.4초 버티면 반격 시간이 늘어납니다.',
     })[String(stats.defeatSource).split(':')[1]] || SIGNATURE_PATTERN_BANNERS[String(stats.defeatSource).split(':')[1]]?.[1],
     bossContact: "보스와 충돌했습니다. 이동 방향이 보이면 옆으로 대시한 뒤 다시 거리를 좁히세요.",
-    "ark-destroyed": "방주 선체가 파괴됐습니다. 방주 곁의 적을 먼저 없애고 수리가 가능한 안전 항로를 이용하세요.",
+    "ark-destroyed": "방주가 파괴됐습니다. 가까이 붙은 적부터 처치하고, 수리가 가능한 아래쪽 항로를 이용하세요.",
     timeout: "작전 시간이 끝났습니다. 공격력과 연사 속도를 함께 강화해 보스전 시간을 확보하세요.",
   }[lastHit];
   const retryTip = recoveryHint || region?.tip || (stats.resonanceBursts
@@ -1674,7 +1616,7 @@ function ResultScreen({ result, assets, region, onRestart, onBase, onContinue })
         <div className="result-emblem">{victory ? <Trophy weight="fill" /> : <Warning weight="fill" />}</div>
         <div className="result-kicker">{victory ? `${bossDisplayName} 격파` : mixedRegionName(region)}</div>
         <h1>{victory ? "작전 성공" : "작전 실패"}</h1>
-        <p>{victory ? missionReport || `${mixedRegionName(region)}의 지역 추론핵을 파괴했습니다. 작전 기록을 기지에 저장합니다.` : retryTip}</p>
+        <p>{victory ? missionReport || `${region?.koreanName || region?.name || "이 구역"}의 추론핵을 파괴했습니다. 작전 기록을 기지에 저장합니다.` : retryTip}</p>
         {bossArt && <span className="result-boss" aria-hidden="true" style={{
           backgroundImage: `url("${bossArt}")`, backgroundPosition: `${bossFrame * 50}% center`,
           backgroundSize: "300% 100%", aspectRatio: "1",
@@ -1687,8 +1629,8 @@ function ResultScreen({ result, assets, region, onRestart, onBase, onContinue })
         </div>
         {victory && (
           <div className="result-evidence" aria-label="작전 분석 결과">
-            <span><small>개인 기록</small><b>{!previousBestTime ? "첫 기록" : pbImprovement > 0 ? `${formatTime(pbImprovement)} 단축` : `PB ${formatTime(result?.bestTime || previousBestTime)}`}</b></span>
-            <span><small>완성 빌드</small><b>무기 {rankTotal("weapons")} · 스킬 {rankTotal("skills")} · 동료 {rankTotal("allies")}</b></span>
+            <span><small>개인 기록</small><b>{!previousBestTime ? "첫 기록" : pbImprovement > 0 ? `${formatTime(pbImprovement)} 단축` : `최고 ${formatTime(result?.bestTime || previousBestTime)}`}</b></span>
+            <span><small>최종 강화</small><b>무기 {rankTotal("weapons")} · 스킬 {rankTotal("skills")} · 지원기 {rankTotal("allies")}</b></span>
             <span>
               <small>보스 대응</small>
               <b>패링 {stats.bossParries || 0} · {region?.missionKind === "relays" ? <>돌파 {stats.bossBreaches || 0}</>
@@ -1713,7 +1655,7 @@ function ResultScreen({ result, assets, region, onRestart, onBase, onContinue })
         </p>
         {victory && campaignRewards && (
           <div className="result-rewards" aria-label="이번 작전 획득 자원">
-            <small>{campaignRewards.firstClear ? "첫 승리 보상" : "반복 공략 보상"}</small>
+            <small>{campaignRewards.firstClear ? "첫 승리 보상" : "재도전 보상"}</small>
             <span>연구 자료 +{campaignRewards.researchData || 0}</span>
             <span>장비 부품 +{campaignRewards.equipmentParts || 0}</span>
             <span>동기화 코어 +{campaignRewards.augmentationCores || 0}</span>
@@ -1858,7 +1800,7 @@ export function App() {
       const nextRanks = upgrade.ranks.slice(0, Math.min(upgrade.ranks.length, rank + 1));
       const characterLockedReason = status.reason === "character-locked" ? status.requirementLabel || "전투원 해금 필요" : null;
       const lockedReason = status.reason === "rank-locked"
-        ? status.requirementLabel || `${status.requiredCompletedRegions}개 지역 해방 필요`
+        ? status.requirementLabel || `${status.requiredCompletedRegions}개 구역 해방 필요`
         : status.reason === "insufficient-funds" ? `${currency?.koreanName || "재화"} 부족`
           : status.reason === "base-locked" ? "헤이븐-09 잠김" : null;
       return {
@@ -1878,7 +1820,7 @@ export function App() {
           requiresCompletedRegions: entry.requiresCompletedRegions,
         })),
         order: index + 1,
-        category: upgrade.category === "research" ? "영구 연구" : upgrade.category === "augmentation" ? "인물 강화" : "영구 장비",
+        category: upgrade.category === "research" ? "영구 연구" : upgrade.category === "augmentation" ? "전투원 강화" : "영구 장비",
         name: upgrade.koreanName,
         description: upgrade.description,
         rank,
@@ -1893,7 +1835,7 @@ export function App() {
     const exchanges = facility.id === "research" ? getBaseResourceExchanges(facility.npcId).map((exchange) => {
       const status = getCampaignResourceExchangeStatus(campaign, activeSlotId, exchange.id);
       const lockedReason = status.reason === "exchange-locked"
-        ? `${status.requiredCompletedRegions}개 지역 해방 필요`
+        ? `${status.requiredCompletedRegions}개 구역 해방 필요`
         : status.reason === "insufficient-funds" ? "재료 부족"
           : status.reason === "base-locked" ? "헤이븐-09 잠김" : null;
       return {
@@ -2096,7 +2038,7 @@ export function App() {
       return;
     }
     if (nextStep === "return") {
-      prepareSurface("나이트자 귀환 항로 준비 중", [DOM_ASSET_REFS.returnToHaven?.src], () => setScreen("return"));
+      prepareSurface("나이트자 귀환 준비 중", [DOM_ASSET_REFS.returnToHaven?.src], () => setScreen("return"));
       return;
     }
     setScreen("base");
@@ -2195,7 +2137,7 @@ export function App() {
     setCampaign(completed);
     saveCampaign(completed);
     if (step === "yuna-recruit") {
-      prepareSurface("유나의 교신 연결 중", domAssetSources(["yunaPortrait", "dawn"]), () => setScreen("yuna-welcome"));
+      prepareSurface("유나와 교신 연결 중", domAssetSources(["yunaPortrait", "dawn"]), () => setScreen("yuna-welcome"));
     } else openPostVictoryStep(getCampaignPostVictorySteps(completed, activeSlotId)[0]);
     return completed;
   }, [activeSlotId, campaign, openPostVictoryStep, prepareSurface]);
@@ -2243,7 +2185,7 @@ export function App() {
       saveCampaign(nextCampaign);
     }
     if (swordGuideReturnScreen === "return") {
-      prepareSurface("나이트자 귀환 항로 준비 중", [DOM_ASSET_REFS.returnToHaven?.src], () => setScreen("return"));
+      prepareSurface("나이트자 귀환 준비 중", [DOM_ASSET_REFS.returnToHaven?.src], () => setScreen("return"));
       return;
     }
     setScreen(swordGuideReturnScreen);
@@ -2283,7 +2225,7 @@ export function App() {
         ? ["ilyaEquipmentWorkshop", "ilyaPortrait"]
         : ["characterSyncChamber", "augmentationCoreVisual", characterPortraitAssetKey(activeCharacterId)];
     prepareSurface(
-      `${facility.koreanName} 인터페이스 준비 중`,
+      `${facility.koreanName} 준비 중`,
       domAssetSources(facilityAssetKeys),
       () => {
         setActiveFacilityId(facilityId);
@@ -2310,7 +2252,7 @@ export function App() {
     closeNpc();
     closeFacility();
     prepareSurface(
-      "나이트자 항로 작전 데이터 동기화 중",
+      "나이트자 항로 불러오는 중",
       domAssetSources(["airshipRegionMap", "nightjarPilot", "havenLobby"]),
       () => setScreen("flight-operations"),
     );
@@ -2319,7 +2261,7 @@ export function App() {
   const openDefenseSelect = useCallback(() => {
     closeNpc();
     closeFacility();
-    prepareSurface("레아 방어 관제망 준비 중", defenseStages.map(stage => stage.previewPath), () => setScreen("defense-select"));
+    prepareSurface("헤이븐 방어망 준비 중", defenseStages.map(stage => stage.previewPath), () => setScreen("defense-select"));
   }, [closeFacility, closeNpc, prepareSurface, defenseStages]);
 
   const launchDefense = useCallback((stageId, doctrineId = "rapidDeployment") => {

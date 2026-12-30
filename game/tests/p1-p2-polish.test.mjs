@@ -20,7 +20,7 @@ test("P1 portrait combat keeps the wide lens while enlarging actors and exposing
   assert.match(battleView, /enemy\?\.elite \|\| enemy\?\.isMidBoss \? COLORS\.amber : COLORS\.red/);
   assert.match(battleView, /graphics\.strokeCircle\(tipX, tipY, 13\)/);
   assert.match(battleView, /this\.drawPortraitThreatIndicators\(state, graphics, viewportWidth, viewportHeight\)/);
-  assert.match(combatPresentation, /"ELIMINATE CURRENT WAVE": "웨이브 적 섬멸"/);
+  assert.match(combatPresentation, /"ELIMINATE CURRENT WAVE": "남은 적 처치"/);
   assert.match(responsiveStyles, /\.route-objective strong \{[\s\S]*font-size: 18px;[\s\S]*white-space: normal;[\s\S]*text-overflow: clip/);
   assert.match(responsiveStyles, /\.combat-ability-chip,[\s\S]*min-height: 62px/);
   assert.match(responsiveStyles, /\.combat-ability-copy strong,[\s\S]*font-size: 13px/);

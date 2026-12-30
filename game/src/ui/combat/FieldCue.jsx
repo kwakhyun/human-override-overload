@@ -6,7 +6,7 @@ export function GuardianCue({ field, ultimate }) {
   const move = open ? (phase === 'stagger' ? '장갑 파괴' : '재정비') : field.move || '교전 중';
   const ready = ultimate?.rank > 0 && ultimate.cooldown <= 0;
   const tip = ready && phase === 'idle'
-    ? `예고 중 궁극기 적중 시 차단 +${field.counterPercent}%` : field.advice;
+    ? `공격 예고 중 궁극기 적중 · 차단 +${field.counterPercent}%` : field.advice;
   const tone = open ? 'open' : charging ? 'windup' : 'active';
   return <section className={`duel-cue is-${tone}`} aria-label="중간 보스 대응">
     <header>{move}{charging && <sup className={field.countered ? 'is-amplified' : undefined}>

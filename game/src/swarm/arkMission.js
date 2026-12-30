@@ -70,7 +70,7 @@ function siegeAlert(state) {
     if (time > 0 && time <= .6 && time <= shot.life &&
         Math.hypot(x - shot.vx * time, y - shot.vy * time) <= p.radius + shot.radius) return '공성탄 · 옆으로';
   }
-  return contact ? '보행자 · 이탈' : '';
+  return contact ? '워커 접근 · 이탈' : '';
 }
 
 function fail(m) {
@@ -209,29 +209,29 @@ function completeLink(m, dt) {
 
 function describe(m, escorting, repair, player) {
   const v = m.vanguard;
-  m.message = v.blockers ? '방주 주변 적 격파 · 선체 손상'
-    : !escorting ? '방주 호위 원으로 복귀'
-      : m.route === 'fast' ? '고속 항로 · 요격 시 추진 가속'
+  m.message = v.blockers ? '선체 손상 중 · 방주 주변 적 처치'
+    : !escorting ? '방주 곁으로 복귀'
+      : m.route === 'fast' ? '고속 항로 · 요격 시 가속'
         : m.route === 'safe' ? '정비 항로 · 이동 중 선체 수리'
-          : '방주를 따라 분기점까지 호송';
+          : '갈림길까지 방주 호송';
   if (v.regroup && !v.incoming) {
-    tactical(m, '재합류', '방주 호위 원으로 복귀', 'ready', 0);
+    tactical(m, '재합류', '방주 곁으로 복귀', 'ready', 0);
   } else if (v.incoming) {
     const remaining = v.incoming.warning - v.incoming.elapsed;
     const canDash = !(player.dashCooldown > 0 || player.stunTimer > 0);
     const tooLate = remaining <= .7 * (1 - v.charge);
     const action = v.linkTime && v.shield ? '선두 연결 ' + seconds(v.linkTime) + '초'
-      : canDash && m.route === 'fast' && remaining <= PRECISE ? '금색 원 대시 · 정밀 요격'
+      : canDash && m.route === 'fast' && remaining <= PRECISE ? '금색 원으로 대시해 요격'
       : v.holding && !tooLate ? '유지 ' + seconds((1 - v.charge) * .7) + '초 · 요격'
-      : v.shield ? '방호막 대기 · 선체 보호'
-      : canDash ? '방패 원으로 대시해 요격' : tooLate ? '폭발 범위 이탈' : '방패 원 0.7초 유지';
+      : v.shield ? '방호막 준비 완료'
+      : canDash ? '방패 원으로 대시해 요격' : tooLate ? '폭발 범위 밖으로' : '방패 원 안에 0.7초';
     tactical(m, '포격 ' + seconds(remaining) + '초', action,
       'danger', v.holding ? v.charge : 1 - remaining / v.incoming.warning);
   } else if (v.linkTime > 0) {
-    tactical(m, '연결 ' + seconds(v.linkTime) + '초', v.holding ? '선두 0.4초 유지' : '선두 방패 원으로 이동',
+    tactical(m, '연결 ' + seconds(v.linkTime) + '초', v.holding ? '선두에 0.4초 머물기' : '선두 방패 원으로 이동',
       'ready', v.holding ? v.linkHold / LINK_HOLD : v.linkTime / LINK_TIME);
   } else if (v.preview) {
-    tactical(m, '요격 준비', '점선 원 · 금색에 대시', 'ready', v.preview.progress);
+    tactical(m, '요격 준비', '점선 원이 금색일 때 대시', 'ready', v.preview.progress);
   } else if (v.confirm > 0) {
     const label = v.reward === 'link' ? '선두 연결' : v.reward === 'precise' ? '정밀 요격' : v.lastShield ? '방호막' : '요격 성공';
     const action = v.gain ? '충전 +' + v.gain + (v.boost > 0 ? ' · 가속' : '') : v.boost > 0 ? '추진 가속' : '포격 차단';
@@ -241,7 +241,7 @@ function describe(m, escorting, repair, player) {
   } else if (repair?.repairTime > 0) {
     tactical(m, '후미 정비', m.route === 'safe' ? '완료 후 선두로 이동' : '선체 수리 중', 'ready', repair.repairTime / 1.2);
   } else if (v.blockers) {
-    tactical(m, '진로 차단', '근접 적 ' + v.blockers + '기', 'danger', m.ark.hp / m.ark.maxHp);
+    tactical(m, '진로 차단', '접근한 적 ' + v.blockers + '기', 'danger', m.ark.hp / m.ark.maxHp);
   } else if (m.route === 'safe' && repair?.marker && repair.repairedAt !== m.checkpoint) {
     tactical(m, '후미 정비', '1.2초 유지 → 선두 연결', 'ready', 0);
   } else if (v.shield) {
@@ -277,7 +277,7 @@ function selectRoute(m, player, dt) {
   const h = m.hazards.find(s => !s.fired);
   const label = h ? '포격 ' + seconds(h.warning - h.elapsed) + '초' : '항로 선택';
   const detail = choice ? (choice.id === 'fast' ? '고속' : '정비') + ' · ' + seconds(.45 - v.choiceHold) + '초 유지'
-    : h ? '포격 이탈 후 선택' : '원 안에 0.45초 유지';
+    : h ? '포격을 피한 뒤 선택' : '원 안에 0.45초 유지';
   tactical(m, label, detail, h ? 'danger' : 'ready', v.choiceHold / .45);
   return false;
 }
@@ -354,7 +354,7 @@ export function stepArkMission(state, m, dt) {
     if (m.route === 'safe') ark.hp = Math.min(ark.maxHp, ark.hp + 2.5 * dt);
     if (fraction >= 1) {
       m.checkpoint++;
-      m.milestones.push('방주 항로 체크포인트 통과');
+      m.milestones.push('방주가 경유지를 통과했습니다');
       if (!m.route) {
         ark.moving = false;
         selectRoute(m,player,0);

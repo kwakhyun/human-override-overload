@@ -107,7 +107,7 @@ test("defense HUD keeps readable commercial command controls on desktop and port
     readFile(new URL("src/main.jsx", root), "utf8"),
   ]);
   assert.match(runtimeScreens, />방벽 내구도</);
-  assert.match(runtimeScreens, /잔존 \$\{hud\?\.liveEnemies/);
+  assert.match(runtimeScreens, /남은 적 \$\{hud\?\.liveEnemies/);
   assert.match(runtimeScreens, /<em>\{tower\.cost\}<\/em>/);
   assert.match(runtimeScreens, /"공세 즉시 호출"/);
   assert.match(runtimeScreens, /controllerRef\.current\?\.cycleTargetPriority\(\)/);

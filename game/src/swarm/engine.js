@@ -110,7 +110,7 @@ const SURGE_WAVES = Object.freeze([
   Object.freeze({ warnAt: 44, startAt: 44.82, warningLead: 0.82, count: 34, rate: 16, label: "소총 지원대 · WAVE III" }),
   Object.freeze({ warnAt: 68, startAt: 68.88, warningLead: 0.88, count: 52, rate: 18, label: "혼성 타격대 · WAVE IV" }),
   Object.freeze({ warnAt: 96, startAt: 96.94, warningLead: 0.94, count: 79, rate: 22, label: "원거리 봉쇄대 · WAVE V" }),
-  Object.freeze({ warnAt: 128, startAt: 129, warningLead: 1, count: 120, rate: 26, label: "SOVEREIGN 공세 · WAVE VI" }),
+  Object.freeze({ warnAt: 128, startAt: 129, warningLead: 1, count: 120, rate: 26, label: "소버린 공세 · WAVE VI" }),
   Object.freeze({ warnAt: 164, startAt: 165.06, warningLead: 1.06, count: 180, rate: 32, label: "중장거리 포화 · WAVE VII" }),
   Object.freeze({ warnAt: 204, startAt: 205.12, warningLead: 1.12, count: 220, rate: 38, label: "최대 전력 투입 · WAVE VIII" }),
   Object.freeze({ warnAt: 248, startAt: 249.2, warningLead: 1.2, count: 400, rate: 44, label: "종말 공세 · FINAL WAVE" }),
@@ -379,32 +379,32 @@ const ENEMY_DATA = Object.freeze({
 });
 
 export const REWARD_DEFINITIONS = Object.freeze({
-  haloMatrix: Object.freeze({ id: "haloMatrix", category: "weapon", name: "PRISM HALO MATRIX", description: "미카의 기본 링 블레이드를 쌍발·고속·다중 관통 공격으로 동기화합니다." }),
-  scatter: Object.freeze({ id: "scatter", category: "weapon", name: "SCATTER ARRAY", description: "Fires a close-range five-shot cone." }),
-  rail: Object.freeze({ id: "rail", category: "weapon", name: "RAIL LANCE", description: "Pierces an entire lane with a heavy slug." }),
-  rocket: Object.freeze({ id: "rocket", category: "weapon", name: "ROCKET POD", description: "Launches a missile with a wide blast radius." }),
-  orbit: Object.freeze({ id: "orbit", category: "weapon", name: "ORBIT BLADES", description: "Spinning blades shred enemies around you." }),
-  crescentWave: Object.freeze({ id: "crescentWave", category: "weapon", name: "CRESCENT WAVE", description: "Launches a bright cutting wave through the aimed lane." }),
-  titanEdge: Object.freeze({ id: "titanEdge", category: "weapon", name: "TITAN EDGE", description: "Temporarily expands the blade into a battlefield-wide sweeping edge." }),
-  flashRend: Object.freeze({ id: "flashRend", category: "weapon", name: "FLASH REND", description: "Dashes forward and carves a long piercing cut through the formation." }),
-  bladeStorm: Object.freeze({ id: "bladeStorm", category: "weapon", name: "BLADE STORM", description: "Releases repeated circular sword sweeps around AEGIS." }),
-  damage: Object.freeze({ id: "damage", category: "skill", name: "OVERCHARGE", description: "+25% base damage per rank for every weapon and ally." }),
-  fireRate: Object.freeze({ id: "fireRate", category: "skill", name: "CLOCK SURGE", description: "+19% attack speed for every weapon." }),
-  multishot: Object.freeze({ id: "multishot", category: "skill", name: "FORKED BARREL", description: "Adds one projectile to pulse volleys." }),
-  shield: Object.freeze({ id: "shield", category: "skill", name: "AEGIS LAYER", description: "Gain and refill 40 regenerating shield." }),
-  dash: Object.freeze({ id: "dash", category: "skill", name: "PHASE DRIVE", description: "Shorter dash cooldown and longer invulnerability." }),
-  regen: Object.freeze({ id: "regen", category: "skill", name: "NANO REPAIR", description: "Continuously repairs lost hull integrity." }),
-  edgeReach: Object.freeze({ id: "edgeReach", category: "skill", name: "EDGE RESONANCE", description: "Extends every sword arc and strengthens its impact." }),
-  edgeGuard: Object.freeze({ id: "edgeGuard", category: "skill", name: "PARRY SHEATH", description: "Successful sword hits recharge a compact combat shield." }),
-  prismTempo: Object.freeze({ id: "prismTempo", category: "skill", name: "PRISM TEMPO", description: "헤일로 적중 시 미카의 수동 스킬 재사용 대기시간을 줄이고 칼날의 관통력을 강화합니다." }),
-  heartGuard: Object.freeze({ id: "heartGuard", category: "skill", name: "HEART GUARD", description: "미카의 수동 스킬이 적중하면 전용 프리즘 방벽을 회복합니다." }),
-  chain: Object.freeze({ id: "chain", category: "skill", name: "ARC CASCADE", description: "Periodically chains lightning through packed targets. Rank 3 unlocks a full storm." }),
-  nova: Object.freeze({ id: "nova", category: "skill", name: "ZERO-POINT NOVA", description: "Detonates a radial shockwave. Rank 3 repeats it across the visible combat zone." }),
-  airstrike: Object.freeze({ id: "airstrike", category: "skill", name: "SKYFALL SUPPORT", description: "Calls a long-cooldown airstrike on dense enemy formations." }),
-  omegaLaser: Object.freeze({ id: "omegaLaser", category: "skill", name: "OMEGA LASER", description: "Charges a colossal support beam through the aimed lane." }),
-  drone: Object.freeze({ id: "drone", category: "ally", name: "HUNTER DRONE", description: "Mobile pursuit wing: long-range high-velocity fire gains armor pierce." }),
-  sentry: Object.freeze({ id: "sentry", category: "ally", name: "LANCE ESCORT", description: "Mobile piercing escort: paired shots follow AEGIS and grow into high-speed crossfire." }),
-  suppressor: Object.freeze({ id: "suppressor", category: "ally", name: "SUPPRESSOR WISP", description: "Control escort: repeated EMP blooms slow and erase packed formations." }),
+  haloMatrix: Object.freeze({ id: "haloMatrix", category: "weapon", name: "PRISM HALO MATRIX", koreanName: "프리즘 링 동기화", description: "미카의 링블레이드를 강화합니다. 랭크가 오르면 두 발씩 쏘고 더 많은 적을 관통합니다." }),
+  scatter: Object.freeze({ id: "scatter", category: "weapon", name: "SCATTER ARRAY", koreanName: "산탄 배열", description: "산탄을 부채꼴로 쏴 가까운 적을 한꺼번에 맞힙니다." }),
+  rail: Object.freeze({ id: "rail", category: "weapon", name: "RAIL LANCE", koreanName: "관통 레일탄", description: "일렬로 늘어선 적을 꿰뚫는 레일탄을 쏩니다." }),
+  rocket: Object.freeze({ id: "rocket", category: "weapon", name: "ROCKET POD", koreanName: "유도 폭발탄", description: "적이 모인 곳으로 유도 로켓을 쏩니다. 폭발에 휘말린 적도 피해를 받습니다." }),
+  orbit: Object.freeze({ id: "orbit", category: "weapon", name: "ORBIT BLADES", koreanName: "궤도 칼날", description: "칼날이 주위를 돌며 다가오는 적을 벱니다." }),
+  crescentWave: Object.freeze({ id: "crescentWave", category: "weapon", name: "CRESCENT WAVE", koreanName: "초승달 검기", description: "검기를 날려 일직선상의 적을 관통합니다." }),
+  titanEdge: Object.freeze({ id: "titanEdge", category: "weapon", name: "TITAN EDGE", koreanName: "거대 검신", description: "검이 잠시 거대해져 주변의 적을 한 번에 휩씁니다." }),
+  flashRend: Object.freeze({ id: "flashRend", category: "weapon", name: "FLASH REND", koreanName: "섬광 돌진참", description: "조준한 방향으로 돌진하며 경로에 있는 적을 벱니다." }),
+  bladeStorm: Object.freeze({ id: "bladeStorm", category: "weapon", name: "BLADE STORM", koreanName: "환검 폭풍", description: "여러 번 회전하며 검을 휘둘러 포위한 적을 밀어냅니다." }),
+  damage: Object.freeze({ id: "damage", category: "skill", name: "OVERCHARGE", koreanName: "화력 증폭", description: "랭크마다 모든 무기와 지원기의 기본 피해가 25%씩 증가합니다." }),
+  fireRate: Object.freeze({ id: "fireRate", category: "skill", name: "CLOCK SURGE", koreanName: "가속 격발", description: "공격 간격이 16% 줄어듭니다. 연사 속도 상한을 넘으면 초과분의 일부가 피해로 바뀝니다." }),
+  multishot: Object.freeze({ id: "multishot", category: "skill", name: "FORKED BARREL", koreanName: "다중 탄두", description: "기본 공격 때마다 펄스탄을 한 발 더 쏩니다." }),
+  shield: Object.freeze({ id: "shield", category: "skill", name: "AEGIS LAYER", koreanName: "재생 방벽", description: "보호막의 최대치가 40 늘어나고 즉시 가득 찹니다." }),
+  dash: Object.freeze({ id: "dash", category: "skill", name: "PHASE DRIVE", koreanName: "위상 대시", description: "랭크마다 대시 대기시간이 0.28초 줄고 무적 시간이 0.05초 늘어납니다." }),
+  regen: Object.freeze({ id: "regen", category: "skill", name: "NANO REPAIR", koreanName: "나나이트 수복", description: "랭크마다 초당 체력 회복량이 1.8 증가합니다." }),
+  edgeReach: Object.freeze({ id: "edgeReach", category: "skill", name: "EDGE RESONANCE", koreanName: "검신 공명", description: "모든 검술의 사거리와 충격 피해가 증가합니다." }),
+  edgeGuard: Object.freeze({ id: "edgeGuard", category: "skill", name: "PARRY SHEATH", koreanName: "수호 검집", description: "검으로 적을 벨 때마다 방벽이 조금씩 충전됩니다." }),
+  prismTempo: Object.freeze({ id: "prismTempo", category: "skill", name: "PRISM TEMPO", koreanName: "프리즘 템포", description: "링블레이드로 적을 맞히면 미카의 스킬 대기시간이 줄어듭니다. 칼날의 관통력도 높아집니다." }),
+  heartGuard: Object.freeze({ id: "heartGuard", category: "skill", name: "HEART GUARD", koreanName: "하트 가드", description: "미카가 스킬로 적을 맞히면 프리즘 방벽이 회복됩니다." }),
+  chain: Object.freeze({ id: "chain", category: "skill", name: "ARC CASCADE", koreanName: "연쇄 전격", description: "번개가 가까운 적에게 옮겨 갑니다. 3랭크에 도달하면 전장 폭풍으로 진화합니다." }),
+  nova: Object.freeze({ id: "nova", category: "skill", name: "ZERO-POINT NOVA", koreanName: "영점 충격파", description: "주기적으로 충격파를 일으킵니다. 3랭크부터는 화면 전체에 두 번씩 폭발을 일으킵니다." }),
+  airstrike: Object.freeze({ id: "airstrike", category: "skill", name: "SKYFALL SUPPORT", koreanName: "공중 폭격", description: "적이 모인 곳을 연속으로 폭격합니다. 3랭크부터 폭탄을 15발 이상 떨어뜨립니다." }),
+  omegaLaser: Object.freeze({ id: "omegaLaser", category: "skill", name: "OMEGA LASER", koreanName: "오메가 레이저", description: "조준한 방향으로 레이저를 쏩니다. 최고 랭크에서는 넓은 광선이 전장을 가로지릅니다." }),
+  drone: Object.freeze({ id: "drone", category: "ally", name: "HUNTER DRONE", koreanName: "추적 드론", description: "드론이 멀리 있는 적을 추적합니다. 랭크가 오르면 장갑도 뚫습니다." }),
+  sentry: Object.freeze({ id: "sentry", category: "ally", name: "LANCE ESCORT", koreanName: "관통 호위기", description: "전투원 곁을 지키며 두 발씩 쏩니다. 2랭크부터 적을 관통합니다." }),
+  suppressor: Object.freeze({ id: "suppressor", category: "ally", name: "SUPPRESSOR WISP", koreanName: "억제 지원기", description: "지원기가 주기적으로 EMP를 방출해 주변 적에게 피해를 주고 움직임을 늦춥니다." }),
 });
 
 export const RIFLE_REWARD_POOLS = Object.freeze({
@@ -1531,11 +1531,11 @@ function updateExpedition(state) {
     : expedition.awaitingBossEntry
       ? `${state.bossChamber} · 자동 진입`
     : expedition.midBoss?.spawned && !expedition.midBoss?.defeated
-      ? `중간보스 · ${expedition.midBoss.definition.koreanName} 격파`
+      ? `중간 보스 · ${expedition.midBoss.definition.koreanName} 격파`
     : preparingNextWave
-      ? "다음 웨이브 전개 준비"
+      ? "다음 웨이브 준비 중"
     : !noLivingEnemies
-      ? "현재 웨이브 적 섬멸"
+      ? "남은 적 처치"
     : state.regionObjective;
 }
 
@@ -1680,7 +1680,7 @@ function updateOverdrive(state, dt) {
     player.overdriveVolleyTimer = 0;
     state.flash = Math.max(state.flash, 0.38 + tier * 0.08);
     state.shake = Math.max(state.shake, 6 + tier * 2);
-    addText(state, `OVERDRIVE ${tier}`, player.x, player.y - 78, tier >= 3 ? "#fff0a6" : "#8ffcff", 1.3);
+    addText(state, `과부하 ${tier}단계`, player.x, player.y - 78, tier >= 3 ? "#fff0a6" : "#8ffcff", 1.3);
     emit(state, "overdrive", { tier, progress, damage: player.overdriveDamage, haste: player.overdriveHaste });
   }
   player.overdriveVolleyTimer = Math.max(0, player.overdriveVolleyTimer - dt);
@@ -2526,7 +2526,7 @@ function killEnemy(state, enemy, source = "weapon") {
   if (state.stats.kills % 25 === 0) {
     state.player.hp = Math.min(state.player.maxHp, state.player.hp + 6 * state.player.healingMultiplier);
     if (state.stats.kills % 100 === 0) {
-      addText(state, "COMBAT REPAIR +6", state.player.x, state.player.y - 46, "#8dffc0", 0.88);
+      addText(state, "전투 수리 +6", state.player.x, state.player.y - 46, "#8dffc0", 0.88);
       burst(state, state.player.x, state.player.y, "#72f0ad", 8, 120, 0.42, 4);
     }
   }
@@ -2536,7 +2536,7 @@ function killEnemy(state, enemy, source = "weapon") {
     gainXp(state, Math.floor(enemy.xp / 2));
   }
   burst(state, enemy.x, enemy.y, enemy.elite ? "#ffe06b" : enemy.color, enemy.elite ? 16 : 6, enemy.elite ? 250 : 150, 0.55, enemy.elite ? 7 : 4);
-  if (enemy.elite && !enemy.isMidBoss) addText(state, "ELITE DOWN", enemy.x, enemy.y - 28, "#ffe371", 0.9);
+  if (enemy.elite && !enemy.isMidBoss) addText(state, "정예 격파", enemy.x, enemy.y - 28, "#ffe371", 0.9);
   if (!enemy.isMidBoss && (state.killedEnemies % 4 === 0 || enemy.elite)) emit(state, "enemyKilled", { type: enemy.type, elite: enemy.elite, source });
 }
 
@@ -2644,7 +2644,7 @@ function triggerBossStage(state, stage) {
   state.flash = Math.max(state.flash, 0.72);
   burst(state, boss.x, boss.y, stage >= 3 ? "#ff8a3d" : "#ff385d", 52, 390, 0.92, 8);
   state.shockwaves.push({ type: "bossTransform", enemy: true, x: boss.x, y: boss.y, maxRadius: 360, life: 1.15, maxLife: 1.15, color: stage >= 3 ? "#ffad4f" : "#ff385d", width: 16 });
-  addText(state, stage >= 3 ? "CORE MELTDOWN · PHASE III" : "ARMOR BREAK · PHASE II", boss.x, boss.y - 112, "#fff0d0", 1.35);
+  addText(state, stage >= 3 ? "코어 붕괴 · 3단계" : "장갑 파괴 · 2단계", boss.x, boss.y - 112, "#fff0d0", 1.35);
   emit(state, "bossStage", { stage, enrage: boss.enrage, pulses: 3 });
 }
 
@@ -2689,7 +2689,7 @@ function damageBoss(state, amount, source = "weapon") {
     state.shake = 26;
     state.flash = 0.75;
     burst(state, boss.x, boss.y, "#ff385d", 80, 440, 1.2, 9);
-    addText(state, `${boss.name} DESTROYED`, boss.x, boss.y - 100, "#ffffff", 1.5);
+    addText(state, "보스 격파", boss.x, boss.y - 100, "#ffffff", 1.5);
     if (state.expedition) emit(state, "scenario", { beat: state.storyBeats.victory, regionId: state.regionId });
     emit(state, "win", {
       kills: state.stats.kills,
@@ -3288,7 +3288,7 @@ function updateHealingKits(state, dt) {
     const healed = Math.min(missing, scaledHeal);
     player.hp = Math.min(player.maxHp, player.hp + scaledHeal);
     player.shieldDelay = Math.min(player.shieldDelay, 0.45);
-    addText(state, healed > 0 ? `FIELD REPAIR +${Math.round(healed)}` : "FIELD REPAIR FULL", player.x, player.y - 50, "#8dffc0", 0.94);
+    addText(state, healed > 0 ? `응급 수리 +${Math.round(healed)}` : "내구도 최대", player.x, player.y - 50, "#8dffc0", 0.94);
     burst(state, kit.x, kit.y, "#74f4ff", 14, 170, 0.62, 5);
     state.shockwaves.push({ type: "healthKit", x: kit.x, y: kit.y, maxRadius: 86, life: 0.5, maxLife: 0.5, color: "#74f4ff", width: 8 });
     emit(state, "healthKitPicked", { x: kit.x, y: kit.y, healed });
@@ -4789,7 +4789,7 @@ function applyReward(state, id, requestedRanks = 1) {
     state.flash = Math.max(state.flash, 0.6);
     state.shake = Math.max(state.shake, 12);
     emit(state, "skillMastered", { id, category: definition.category, name: definition.name });
-    addText(state, `${definition.name} · MASTER`, state.player.x, state.player.y - 72, "#fff0a6", 1.25);
+    addText(state, `${definition.koreanName} · 최종 진화`, state.player.x, state.player.y - 72, "#fff0a6", 1.25);
   }
   return true;
 }
@@ -4804,7 +4804,7 @@ function applyBatchOverflowBonus(state, levels) {
   state.player.hp = Math.min(state.player.maxHp, state.player.hp + hullBoost);
   state.stats.batchedOverflowLevels += levels;
   emit(state, "batchLevelBonus", { levels, damageBoost, hullBoost });
-  addText(state, `BATCH CORE ×${levels}`, state.player.x, state.player.y - 76, "#9efcff", 0.9);
+  addText(state, `추가 강화 ×${levels}`, state.player.x, state.player.y - 76, "#9efcff", 0.9);
 }
 
 export function chooseLevelReward(state, id) {
@@ -4824,7 +4824,7 @@ export function chooseLevelReward(state, id) {
   state.stats.rewardsChosen += 1;
   state.flash = Math.max(state.flash, 0.22);
   emit(state, "rewardChosen", { id, category: REWARD_DEFINITIONS[id].category, rankGain, batchLevels, overflowLevels });
-  addText(state, REWARD_DEFINITIONS[id].name, state.player.x, state.player.y - 54, "#ffe371", 1.05);
+  addText(state, REWARD_DEFINITIONS[id].koreanName, state.player.x, state.player.y - 54, "#ffe371", 1.05);
   return true;
 }
 
@@ -4910,7 +4910,7 @@ export function enterBossRoom(state) {
 function beginRouteClearTransition(state) {
   const expedition = state.expedition;
   if (!expedition || expedition.clearTransition) return;
-  expedition.objective = expedition.mission ? '작전 목표 달성 · 보스 구역 연결' : "적 전멸 · 보스 구역 전환 준비";
+  expedition.objective = expedition.mission ? '작전 목표 달성 · 보스 구역 개방' : "적 전멸 · 보스 구역 전환 준비";
   expedition.clearTransition = {
     phase: "warning",
     timer: ROUTE_CLEAR_WARNING_DURATION,
@@ -4921,7 +4921,7 @@ function beginRouteClearTransition(state) {
   emit(state, "routeClearWarning", {
     duration: ROUTE_CLEAR_WARNING_DURATION,
     title: expedition.mission ? '작전 목표 달성' : "적 전멸 확인",
-    message: "SOVEREIGN 방어망이 무너지고 있습니다.",
+    message: "소버린의 방어망이 무너지고 있습니다.",
     kills: state.killedEnemies,
     regionId: state.regionId,
   });
@@ -4948,7 +4948,7 @@ function updateRouteClearTransition(state, dt) {
       duration: ROUTE_CLEAR_PANIC_DURATION,
       beat: "sovereign-panic",
       title: "경고 · 적 지휘망 폭주",
-      message: "보스 코어가 전장을 강제로 바꾸고 있습니다.",
+      message: "보스가 전장을 바꾸고 있습니다.",
       regionId: state.regionId,
     });
     return;
@@ -5180,7 +5180,7 @@ function updateSwarmSpawning(state, dt) {
     if (state.phaseTransition <= 0) {
       state.phaseTransition = 2;
       emit(state, "swarmCleared", { kills: state.killedEnemies });
-      addText(state, "SWARM PURGED", GAME_WIDTH * 0.5, GAME_HEIGHT * 0.45, "#72f2ff", 1.45);
+      addText(state, "적 전멸", GAME_WIDTH * 0.5, GAME_HEIGHT * 0.45, "#72f2ff", 1.45);
     } else {
       state.phaseTransition -= dt;
       if (state.phaseTransition <= 0) startBossPhase(state);
@@ -5272,7 +5272,7 @@ function beginBossPattern(state) {
   state.telegraphs.push(pattern);
   pattern.advice ??= type === "multiCharge"
     ? "돌진마다 방향을 확인하고 옆으로 피하세요."
-    : "돌진선을 비운 뒤 벽에 부딪힌 코어를 공격하세요.";
+    : "옆으로 피한 뒤 보스가 벽에 부딪히면 코어를 노리세요.";
   emit(state, "bossPatternTelegraph", { pattern: type, duration: pattern.maxLife, advice: pattern.advice });
 }
 
@@ -5583,16 +5583,16 @@ function terminalBossEvent(state, type, payload) {
     state.stats.perfectDodges++;
     addText(state,'정밀 회피',player.x,player.y-80,'#93fff5',.8);
   } else if (type === 'chronoRewind') {
-    addText(state,'역전 확보 · 무피격 유지',player.x,player.y-86,'#8effed',.95);
+    addText(state,'역전 준비 · 남은 공격 피하기',player.x,player.y-86,'#8effed',.95);
     state.shockwaves.push({type:'chronoRewind',x:player.x,y:player.y,maxRadius:135,life:.45,maxLife:.45,color:'#8effed',width:5});
   } else if (type === 'chronoOpening') {
     boss.animationState='stagger';
     boss.attackTimer=boss.animationTimer=payload.duration;
-    if(payload.linked)addText(state,payload.route==='fast'?'추진 연동 · 노출 +0.7초':'정비 연동 · 기술 −2초',player.x,player.y-82,'#acffde',1.12);
+    if(payload.linked)addText(state,payload.route==='fast'?'추진 연동 · 노출 +0.7초':'정비 연동 · 스킬 대기 −2초',player.x,player.y-82,'#acffde',1.12);
   } else if (type === 'helioOpening') {
     boss.animationState = 'stagger';
     boss.attackTimer = boss.animationTimer = payload.duration;
-    if (payload.linked) addText(state,'중계 방전 · 기술 −1.5초',player.x,player.y-85,'#a3ffe1',1.05);
+    if (payload.linked) addText(state,'중계 방전 · 스킬 대기 −1.5초',player.x,player.y-85,'#a3ffe1',1.05);
   }
   emit(state,type,payload);
 }

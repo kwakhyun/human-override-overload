@@ -5,6 +5,58 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { createEmptyCampaign, completeRegion, consumeCampaignPostVictoryStep, getCampaignPostVictorySteps, CAMPAIGN_SAVE_KEY } from '../src/game/save/campaignSave.js';
 import { getCampaignRegions } from '../src/game/content/campaign.js';
+import { STORY_EPISODES } from '../src/game/content/storyEpisodes.js';
+import { PLAYABLE_CHARACTERS } from '../src/game/content/characters.js';
+import { resolveCharacterDialogueLine } from '../src/game/content/characterDialogue.js';
+import { SCENARIO_SCRIPT, localizeSpeakerName } from '../src/ui/combat/combatPresentation.js';
+
+const stories = Object.values(STORY_EPISODES).flatMap(episode =>
+  episode.lines.map(line => ({ ...line, title:episode.title, subtitle:episode.subtitle })));
+const radio = Object.keys(PLAYABLE_CHARACTERS).flatMap(id =>
+  Object.entries(SCENARIO_SCRIPT).flatMap(([beat,lines])=>lines.map((entry,i)=>{
+    const line=resolveCharacterDialogueLine(entry,beat,i,id);
+    return {speaker:localizeSpeakerName(line.speaker),text:line.text};
+  })));
+const transmissions = [...new Map(radio.map(line=>[line.speaker+'|'+line.text,line])).values()];
+
+// Measure the entire script against the rendered dialogue layout, including
+// long names. Keep the original React nodes and current save untouched.
+async function checkDialogue(page, mode, story) {
+  const selector = story ? '.story-screen' : '.narrative-panel';
+  const lines = story ? stories : transmissions;
+  const issues = await page.locator(selector).evaluate(async (original,{story,lines})=>{
+    await document.fonts.ready;
+    const scope=original.cloneNode(true);
+    const el=selector=>scope.querySelector(selector);
+    const speaker=el(story?'.story-speaker strong':'.narrative-copy strong');
+    const body=el(story?'.story-lines p':'.narrative-copy p');
+    const problems=[];
+    original.replaceWith(scope);
+    try {
+      for(const line of lines) {
+        speaker.textContent=line.speaker;
+        body.textContent=line.text;
+        if(story){
+          el('.story-header h1').textContent=line.title;
+          el('.story-header span').textContent=line.subtitle;
+        }
+        const box=scope.getBoundingClientRect();
+        const range=document.createRange();
+        range.selectNodeContents(body);
+        const r=range.getBoundingClientRect();
+        const limit=story?el('.story-dialogue footer').getBoundingClientRect().top:box.bottom;
+        if(body.scrollWidth>body.clientWidth+1 || body.scrollHeight>body.clientHeight+1 ||
+          r.bottom>Math.min(innerHeight,limit)+1 || r.top<Math.max(box.top,0)-1 ||
+          speaker.scrollWidth>speaker.clientWidth+1) {
+          problems.push([line.speaker,line.text.slice(0,20),Math.ceil(r.bottom-limit),body.scrollHeight-body.clientHeight,speaker.scrollWidth-speaker.clientWidth]);
+        }
+      }
+    } finally { scope.replaceWith(original); }
+    return problems;
+  },{story,lines});
+  console.log(mode,selector,lines.length,'lines, overflow',issues.length,issues.slice(0,2));
+  return issues.length;
+}
 
 const dir = fileURLToPath(new URL('../qa/mobile-entry/',import.meta.url));
 await mkdir(dir, { recursive:true });
@@ -83,6 +135,7 @@ try {
       await tap('.story-archive-grid button');
       await wait('.story-exit');
       await shot('replay');
+      if (await checkDialogue(page,mode,true)) errors.push(mode+' story text overflow');
       await tap('.story-exit');
       await wait('.story-archive');
       await page.reload();
@@ -109,12 +162,11 @@ try {
         assert.equal(await page.locator('.ability-guide-tabs kbd').count(),0);
         assert.ok(await page.locator('.ability-guide-detail').evaluate(e=>e.getBoundingClientRect().bottom<=document.querySelector('.ability-guide-actions').getBoundingClientRect().top));
       }
-      if(['small','short','wide','phone'].includes(mode)){
-        await tap('.ability-guide-next');
-        await page.locator('.narrative-panel').waitFor({timeout:48000});
-        await shot('narrative');
-        await tap('.narrative-panel button');
-      }
+      await tap('.ability-guide-next');
+      await page.locator('.narrative-panel').waitFor({timeout:48000});
+      await shot('narrative');
+      if (await checkDialogue(page,mode,false)) errors.push(mode+' radio text overflow');
+      await tap('.narrative-panel button');
       console.log(mode,'OK');
     } catch (error) {
       console.error(mode,error.message?.slice(0,420));

@@ -57,7 +57,7 @@ test("region selection previews and confirms a sortie instead of launching on ca
   assert.match(screens, /className="sortie-character-loadout"/);
   assert.match(styles, /\.region-sortie-briefing \.region-sortie-intel \{ margin-top: 15px; grid-template-columns: 1fr; \}/);
   assert.match(screens, /selectedParty\.length >= 2/);
-  assert.match(screens, /선택한 두 전투원만 태그로 교대/);
+  assert.match(screens, /둘이 출격하면 전투 중에 교대할 수 있습니다/);
   assert.match(app, /setCampaignCharacter\(campaign, activeSlotId, characterId\)/);
   assert.match(screens, /disabled=\{!formationConfirmed\}/);
   assert.match(screens, /onClick=\{\(\) => formationConfirmed && onSelect\(selectedRegion\.id, selectedParty\)\}/);

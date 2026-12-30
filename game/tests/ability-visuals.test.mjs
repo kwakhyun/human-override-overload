@@ -88,12 +88,12 @@ test('campaign progress counts distinct known regions and does not complete at s
   assert.deepEqual(campaignCompletion(['unknown-region']), { completed: 0, total: 9, progress: 0, complete: false });
   assert.deepEqual(campaignCompletion(null), { completed: 0, total: 9, progress: 0, complete: false });
   const partial = render(SaveSlotScreen, { slots: [{ completedRegionIds: original }] });
-  assert.ok(partial.includes('해방 권역 6 / 9'));
+  assert.ok(partial.includes('해방 구역 6 / 9'));
   assert.ok(partial.includes('전체 달성률 67%'));
   assert.ok(partial.includes('is-in-progress'));
   assert.ok(!partial.includes('is-clear'));
   const finished = render(SaveSlotScreen, { slots: [{ completedRegionIds: [...all, ...all] }] });
-  assert.ok(finished.includes('해방 권역 9 / 9'));
+  assert.ok(finished.includes('해방 구역 9 / 9'));
   assert.ok(finished.includes('width:100%'));
   assert.ok(finished.includes('is-clear'));
 });

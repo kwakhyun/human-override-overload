@@ -49,18 +49,18 @@ function helioCue(p, player) {
   let advice;
   if (p.type==='eclipseShelter') {
     const sheltered=close || Math.hypot(player.x-shape.x,player.y-shape.y)+(player.radius||0)<=shape.radius;
-    advice=c.secured || p.hit ? (sheltered?'피난 중 · 발사 종료까지 유지':'가까운 피난 원으로 이동') : '큰 원 피난 · 작은 원 돌파';
+    advice=c.secured || p.hit ? (sheltered?'피난 중 · 발사 종료까지 유지':'가까운 피난 원으로 이동') : '큰 원은 피난 · 작은 원은 돌파';
   }
   else if (p.type==='relayCrossfire') advice=shape.x===shape.x2?'세로 포격 · 좌우 이동':'가로 포격 · 상하 이동';
   else advice=(shape.sweep>0?'시계':'반시계')+' 회전 · 광선 안쪽으로';
   if (guard) advice=h.perfect?'정밀 반사 · 대시 회복':'이번 공격 반사';
-  else if (committed) advice='반사 준비 · 돌파 원으로 이동';
+  else if (committed) advice='패링 예약 · 돌파 원으로 이동';
   else if (h.phase==='rest') advice='다음 위치로 이동';
   else if (precise) advice='지금 패링 · 대시 회복';
-  else if (ready) advice='패링 가능 · 금색은 정밀 반사';
-  else if (h.earlyUntil>p.elapsed) advice='아직 일러요 · 파란 구간에서 다시';
-  else if (h.evadeOrder===order && h.evadeSuccess) advice='정밀 회피 · 무피격 유지';
-  else if (close && !p.hit && !c.secured) advice='발사 중 0.4초 유지';
+  else if (ready) advice='패링 가능 · 금색에 정밀 반격';
+  else if (h.earlyUntil>p.elapsed) advice='파란 신호가 뜨면 다시 패링';
+  else if (h.evadeOrder===order && h.evadeSuccess) advice='정밀 회피 · 남은 공격 피하기';
+  else if (close && !p.hit && !c.secured) advice='발사 중 원 안에서 0.4초';
   else if (p.hit) advice+=' · 돌파 종료';
   return {
     name:p.label, advice, life, duration, helio:true, optional:open,
@@ -81,24 +81,24 @@ function chronoCue(p) {
   const crossing=p.zones.some(z=>z.inGap&&!z.crossed&&!z.clipped);
   const rail=p.railExit;
   let advice=rail
-    ? rail.returned ? !p.hit && !h.secured && h.departed ? '1번 선로 복귀 · 0.4초' : '청록 선로에서 대기'
-      : (rail.away>0?'아래':'위')+'로 이탈 · 청록색에 복귀'
+    ? rail.returned ? !p.hit && !h.secured && h.departed ? '1번 선로 복귀 · 0.4초' : '청록색 선로에서 대기'
+      : (rail.away>0?'아래':'위')+'로 회피 · 청록색이 되면 복귀'
     : p.type==='wakeMines'
-      ? h.goal && !p.hit && !h.secured ? '잔향 회수 · 0.4초 유지' : p.reversed?'역순 기폭 · 1번부터 이탈':'번호 순서대로 폭발 · 원 밖으로'
-      : crossing?'파문 통과 중 · 틈 유지':h.phase==='active'?'지나간 파문 안쪽 유지':'밝은 틈으로 이동';
-  if(h.queued)advice=h.perfect?'정밀 반사 준비':'이번 차수 반사 준비';
+      ? h.goal && !p.hit && !h.secured ? '잔향 회수 · 0.4초 유지' : p.reversed?'경로 역순 · 1번부터 폭발':'번호 순서대로 폭발 · 원 밖으로'
+      : crossing?'통과 중 · 틈에서 대기':h.phase==='active'?'파문 안쪽에 머물기':'밝은 틈으로 이동';
+  if(h.queued)advice=h.perfect?'정밀 반격 준비':'이번 공격 패링 예약';
   else if(perfect)advice='지금 패링 · 대시 회복';
   else if(ready)advice='패링 또는 대시로 회피';
-  else if(open && h.earlyUntil>p.elapsed)advice='아직 일러요 · 파란 신호에 재입력';
-  else if(h.danger)advice='피격 범위 이탈';
+  else if(open && h.earlyUntil>p.elapsed)advice='파란 신호가 뜨면 다시 패링';
+  else if(h.danger)advice='위험 범위 밖으로';
   else if(h.blocker)advice=h.blocker.order+'번 우회 · 폭발 후 회수';
   else if(p.type==='wakeMines' && !h.active && h.phase==='active' && (p.hit || h.secured))advice='폭발 종료 · 반격 준비';
-  let status=p.hit?'역전 실패 · 후속타 회피':h.secured?'역전 확보 · 무피격 유지':
+  let status=p.hit?'역전 실패 · 후속타 회피':h.secured?'역전 준비 · 남은 공격 피하기':
     h.hold>0?'역전 '+Math.floor(h.hold/h.required*100)+'%':
-    p.type==='gravityWake'?'틈 통과 '+h.passes+'/2 · 도달 기준':
+    p.type==='gravityWake'?'틈 통과 '+h.passes+'/2 · 끝까지 통과':
     rail?.returned && !h.departed?'이탈 실패 · 다음 기회':
-    h.spent?'반사 사용 · 후속타 회피':h.queued?'반사 예약':h.active?'앞 공격 지속 중':'위험할 때 패링 1회';
-  if(h.active && h.phase==='warning' && h.danger)status='앞 공격 지속 · 다음 '+h.order+'번';
+    h.spent?'패링 사용 · 후속타 회피':h.queued?'패링 예약':h.active?'이전 공격 주의':'패링 1회 가능';
+  if(h.active && h.phase==='warning' && h.danger)status='연속 공격 · 다음 '+h.order+'번';
   if(h.goal && !h.secured && !p.hit && h.hold===0){
     const left=p.duration-p.elapsed;
     status=left<h.required?'회수 종료 · 반격 준비':'회수 시간 '+(Math.ceil(left*10)/10).toFixed(1)+'초';
@@ -111,7 +111,7 @@ function chronoCue(p) {
 export function bossCue(boss, player) {
   if (!boss.active || boss.dead || boss.bombSequence) return null;
   const p = boss.activePattern;
-  if (boss.transformTimer > 0) return { name: '장갑 전환', advice: '공격 면역 · 거리 확보', life: boss.transformTimer, duration: boss.transformDuration, phase: 'shift' };
+  if (boss.transformTimer > 0) return { name: '장갑 전환', advice: '보스 무적 · 거리 확보', life: boss.transformTimer, duration: boss.transformDuration, phase: 'shift' };
   const timer = boss.parryWindow || boss.rageWarning;
   if (timer) {
     const { life, duration } = timer;
@@ -119,7 +119,7 @@ export function bossCue(boss, player) {
     const perfect = life <= PERFECT_PARRY + 1e-6;
     return {
       name: boss.rageWarning ? '분노 탄막' : '공격 반사',
-      advice: !ready ? '빈 부채꼴로 이동 · 패링 준비' : perfect ? '지금 패링하면 대시 회복' : '지금 패링 가능 · 끝에서 정밀 반격',
+      advice: !ready ? '탄막 사이로 이동 · 패링 준비' : perfect ? '지금 패링하면 대시 회복' : '패링 가능 · 금색에 정밀 반격',
       phase: !ready ? 'warning' : perfect ? 'perfect' : 'parry', life, duration,
       parryStart: timer.parryStart ?? duration, perfectStart: PERFECT_PARRY, optional: !!boss.rageWarning,
     };
@@ -132,12 +132,12 @@ export function bossCue(boss, player) {
     if (boss.chronoOpening && !boss.groggy) {
       const {linked,precise,rewind,route}=boss.chronoOpening;
       return {name:rewind?'시간 역전':precise?'정밀 반격':'코어 노출',phase:'open',life,duration:boss.exposureDuration,returnHint,
-        advice:linked?(route==='fast'?'피해 ×2 · 노출 +0.7초':'피해 ×2 · 기술 −2초'):'집중 공격 · 피해 ×2'};
+        advice:linked?(route==='fast'?'피해 ×2 · 노출 +0.7초':'피해 ×2 · 스킬 대기 −2초'):'집중 공격 · 피해 ×2'};
     }
     if (boss.helioOpening && !boss.groggy) {
       const {precise,linked}=boss.helioOpening;
       return {name:boss.breach?'근접 돌파':precise?'정밀 반격':'코어 노출', phase:'open',
-        life, duration:boss.exposureDuration, returnHint, advice:linked?'피해 ×2 · 기술 −1.5초':'집중 공격 · 피해 ×2'};
+        life, duration:boss.exposureDuration, returnHint, advice:linked?'피해 ×2 · 스킬 대기 −1.5초':'집중 공격 · 피해 ×2'};
     }
     return {
       name: boss.groggy > 0 ? '그로기' : boss.breach ? '근접 돌파 성공' : '코어 노출',
@@ -148,7 +148,7 @@ export function bossCue(boss, player) {
   if (p?.helio) return helioCue(p,player);
   if (p?.chrono) return chronoCue(p);
   if (!p && boss.arkCharges!=null && boss.patternIndex===0) {
-    return {name:'방주 도킹',advice:boss.arkRoute==='fast'?'역전 시 코어 노출 연장':'역전 시 기술 재사용 단축',life:0,duration:0,phase:'open'};
+    return {name:'방주 도킹',advice:boss.arkRoute==='fast'?'역전 시 코어 노출 연장':'역전 시 스킬 대기시간 단축',life:0,duration:0,phase:'open'};
   }
   if (!p && boss.relayCharges!=null && boss.patternIndex===0) {
     return {name:'중계 동기화',advice:'조율 방전 2회당 반격 충전 1개',phase:'open',life:0,duration:0};
@@ -163,7 +163,7 @@ export function bossCue(boss, player) {
   const duration = next ? upcoming?.warning : p?.maxLife;
   return {
     phase: contact ? 'contact' : p?.phase || 'warning', name: contact ? '충돌 임박' : p.label || '',
-    advice: contact ? '보스 바깥으로 대시' : c && p.hit ? '돌파 실패 · 남은 공격 회피' : p.advice,
+    advice: contact ? '대시로 거리 벌리기' : c && p.hit ? '돌파 실패 · 남은 공격 회피' : p.advice,
     life, duration: Math.max(life, duration || 0),
     step: p?.steps > 1 ? [upcoming?.order ?? p.step, p.steps]
       : p?.chargeCount > 1 ? [p.chargeIndex, p.chargeCount] : null,

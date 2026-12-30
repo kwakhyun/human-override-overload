@@ -160,7 +160,7 @@ function updateFields(state, dt, damageEnemy, emit) {
       }
       chargeResonance(state, 12, emit);
       trail(state, f, t.color, f.radius);
-      notice(state, emit, 'download', '데이터 회수 · 스킬 대기 시간 2초 단축', f);
+      notice(state, emit, 'download', '데이터 회수 · 스킬 대기시간 2초 단축', f);
       t.fields.splice(i, 1);
     } else if (f.kind === 'spores') {
       if (!inRange(p, f, f.radius) || p.hp >= p.maxHp) continue;
@@ -199,7 +199,7 @@ function updateMissionTerrain(state, dt, damageEnemy, emit) {
     if (p.dashTimer > 0 && state.time >= t.relayReady && inRange(p, target, target.radius)) {
       t.relayReady = state.time + 7;
       const hits = pulse(state, damageEnemy, target, 345, 240, t.color);
-      notice(state, emit, 'relay', '중계 방전 · 적 둔화와 탄막 제거', target, hits);
+      notice(state, emit, 'relay', '중계 방전 · 적 둔화 및 탄막 제거', target, hits);
     }
     t.marker = target;
   } else if (m.kind === 'escort') {
@@ -248,7 +248,7 @@ function updateMissionTerrain(state, dt, damageEnemy, emit) {
       p.dashCooldown = Math.max(0, p.dashCooldown - dt);
       if (!t.marker.activated) {
         t.marker.activated = true;
-        notice(state, emit, 'return', '귀환선 접속 · 대시 재충전 가속', p);
+        notice(state, emit, 'return', '귀환선 통과 · 대시 회복 가속', p);
       }
     }
   }

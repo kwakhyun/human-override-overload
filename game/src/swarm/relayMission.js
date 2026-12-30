@@ -4,9 +4,9 @@ const CAPTURE = 10;
 const TRANSMIT = 14;
 const PREVIEW = 1.6;
 const lessons = {
-  a: { direction: '서부', pattern: 'eclipseShelter', title: '일식 피난', tip: '심판 때 피난 원 안으로' },
-  b: { direction: '동부', pattern: 'solarSweep', title: '회전 광선', tip: '실전은 광선 안쪽으로' },
-  c: { direction: '남부', pattern: 'relayCrossfire', title: '교차 포격', tip: '실전은 광선 사이로' },
+  a: { direction: '서부', pattern: 'eclipseShelter', title: '일식 피난', tip: '심판이 시작되면 피난 원으로' },
+  b: { direction: '동부', pattern: 'solarSweep', title: '회전 광선', tip: '회전하는 광선 안쪽으로' },
+  c: { direction: '남부', pattern: 'relayCrossfire', title: '교차 포격', tip: '포격 사이의 빈틈으로' },
 };
 const sq = n => n * n;
 const dist2 = (a, b) => sq(a.x - b.x) + sq(a.y - b.y);
@@ -171,13 +171,13 @@ function updateReadout(m, n, readyIn) {
       : n.label + ' · ' + timeText(n.charge) + '/10초';
   } else {
     const captured = m.nodes.filter(node => node.complete).length;
-    m.message = hub ? '중앙 송신대 · 원 안에서 14초' : '중계기 ' + captured + '/3 · 원하는 원에 진입';
-    hint(m, '이탈해도 누적 보존', n.label + ' ' + timeText(hub ? m.channel : n.charge) + '초', 'normal', hub ? m.channel / TRANSMIT : n.charge / CAPTURE);
+    m.message = hub ? '중앙 송신대 · 원 안에서 14초' : '중계기 ' + captured + '/3 · 원하는 곳부터 점령';
+    hint(m, '벗어나도 진행 유지', n.label + ' ' + timeText(hub ? m.channel : n.charge) + '초', 'normal', hub ? m.channel / TRANSMIT : n.charge / CAPTURE);
     return;
   }
   if (r.blocked) {
-    const action = t.armed ? '조율 대시로 3.2초 차단' : '표식 제거 또는 대시 방전';
-    hint(m, '방해 ' + n.jammerCount + '기', readyIn <= 0 ? action : '표식 제거 · 누적 보존', 'danger', t.value);
+    const action = t.armed ? '지금 대시해 3.2초 차단' : '표시된 적 처치 또는 대시';
+    hint(m, '방해 ' + n.jammerCount + '기', readyIn <= 0 ? action : '표시된 적부터 처치', 'danger', t.value);
   } else if (next) {
     const action = t.armed && readyIn <= 0 ? '대시 후 점선 원으로' : '점선 원으로 이동';
     const until = (Math.ceil(t.remaining * 10 - 1e-8) / 10).toFixed(1);
@@ -190,13 +190,13 @@ function updateReadout(m, n, readyIn) {
   } else if (t.spent) {
     hint(m, lesson.title, lesson.tip, 'success', 1);
   } else if (t.mode === 'core') {
-    hint(m, lesson.title, '중심에서 1.1초 유지', 'ready', t.value);
+    hint(m, lesson.title, '중앙에 1.1초 머물기', 'ready', t.value);
   } else if (t.mode === 'rim') {
-    hint(m, lesson.title, '외곽 궤도를 따라 이동', 'ready', t.value);
+    hint(m, lesson.title, '원 가장자리를 따라 이동', 'ready', t.value);
   } else if (t.mode === 'pair') {
     hint(m, lesson.title + ' ' + t.amount + '/2', t.amount ? '틈을 지나 반대쪽 원으로' : '좌우 접점 밟기', 'ready', t.value);
   } else {
-    hint(m, lesson.direction + ' · ' + lesson.title, '밝은 원에서 0.55초 유지', 'ready', t.value);
+    hint(m, lesson.direction + ' · ' + lesson.title, '밝은 원 안에 0.55초', 'ready', t.value);
   }
 }
 

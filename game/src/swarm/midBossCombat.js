@@ -20,12 +20,12 @@ const rotations = {
     ['tideRing', '역류', '안쪽의 빈 원으로', 1.24],
   ],
   pressWarden: [
-    ['pressSlam', '압착 낙하', '표적에서 이탈', 1.18],
+    ['pressSlam', '압착 낙하', '표시된 원 밖으로', 1.18],
     ['pressClamp', '협공 프레스', '두 줄 사이로', 1.08],
   ],
   thunderManta: [
     ['arcVolley', '전격 일제사격', '탄 사이로 이동', 1.04],
-    ['arcCross', '교차 낙뢰', '번개선에서 이탈', 1.12],
+    ['arcCross', '교차 낙뢰', '낙뢰 범위 밖으로', 1.12],
   ],
   chimeraCustodian: [
     ['chimeraRush', '키메라 돌진', '측면으로 회피', 1.1],
@@ -37,7 +37,7 @@ const rotations = {
   ],
   railReaper: [
     ['railSweep', '궤도 포격', '빈 궤도로 이동', 1.08],
-    ['railMines', '연결 지뢰', '지뢰 열에서 이탈', 1.16],
+    ['railMines', '연결 지뢰', '지뢰가 놓인 줄 밖으로', 1.16],
   ],
   crownJudge: [
     ['crownSeal', '집행 인장', '인장 밖으로 이동', 1.2],

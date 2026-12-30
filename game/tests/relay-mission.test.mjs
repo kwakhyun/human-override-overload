@@ -67,7 +67,7 @@ test('bounded contest identifies live jammers only and preserves all earned char
   assert.equal(n.charge, earned);
   assert.equal(m.relay.inside, false);
   assert.equal(n.tuning.value, 0);
-  assert.match(m.tactical.label, /보존/);
+  assert.equal(m.tactical.label, '벗어나도 진행 유지');
   move(p, n, n.radius);
   s.enemies[0].dead = true;
   tick(s);
@@ -230,8 +230,8 @@ test('an active guardian suspends both capture and terrain discharge, and stale 
 test('the three Helios drills teach shelter, sweep and crossfire without introducing a damaging attack', () => {
   const { s, m, p } = fixture();
   const lessons = [
-    ['eclipseShelter', /피난/, /중심/],
-    ['solarSweep', /회전 광선/, /궤도/],
+    ['eclipseShelter', /피난/, /중앙/],
+    ['solarSweep', /회전 광선/, /가장자리/],
     ['relayCrossfire', /교차 포격/, /좌우/],
   ];
   for (const [index, n] of m.nodes.entries()) {
@@ -271,7 +271,7 @@ test('a hub forecast names the precise next spot and freezes while interference 
   move(p, m.hub, m.hub.radius + 1);
   tick(s, 100);
   assert.equal(t.remaining, remaining);
-  assert.match(m.tactical.label, /보존/);
+  assert.equal(m.tactical.label, '벗어나도 진행 유지');
   move(p, m.hub);
   tick(s, 95);
   assert.equal(t.stage, 0);

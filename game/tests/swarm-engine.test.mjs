@@ -1374,7 +1374,7 @@ test("later waves start after the preceding clear without any route-anchor movem
   stepFor(band, move, 30);
   assert.equal(band.expedition.distance, 0);
   assert.equal("atCombatBand" in band.expedition, false);
-  assert.equal(getSwarmHud(band).expedition.objective, "현재 웨이브 적 섬멸");
+  assert.equal(getSwarmHud(band).expedition.objective, "남은 적 처치");
   assert.equal(band.surgeWarning, null, "movement cannot bypass a living hostile wave");
 });
 

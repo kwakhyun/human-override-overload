@@ -11,7 +11,7 @@ export function BossCue({ boss }) {
   if (!cue) return null;
   const { phase, life, duration, step, hold, secured } = cue;
   const label = cue.name || names[boss.pattern] || SIGNATURE_PATTERN_BANNERS[boss.pattern]?.[0]?.replace(/^⚠\s*/, '') || '공격 예고';
-  const advice = cue.helio ? cue.advice : secured ? '돌파 지점 확보 · 무피격 유지' : hold > 0 ? '돌파 중 · 원 안에 머무르세요' : cue.advice;
+  const advice = cue.helio ? cue.advice : secured ? '돌파 성공 · 남은 공격 피하기' : hold > 0 ? '돌파 중 · 원 안에 머무르세요' : cue.advice;
   const ratio = duration > 0 ? life / duration : 0;
   const decimals = cue.parryStart ? 2 : 1;
   const scale = 10 ** decimals;
@@ -32,8 +32,8 @@ export function BossCue({ boss }) {
     {boss.relayCharges!=null && <div className="helio-status">
       <b aria-label={`중계 충전 ${boss.relayCharges}개`}>중계 {Array.from({length:3},(_,i)=>
         <i data-lit={i<boss.relayCharges} key={i}/>)}</b>
-      <span>{cue.helio ? cue.nextPocket ? cue.nextPocket : secured ? '돌파 확보 · 무피격 유지' : hold>0 ? '돌파 '+Math.floor(hold*100)+'%'
-        : cue.guarded ? '이번 차수 차단' : cue.active ? '공격 지속 중' : cue.spent ? '패링 사용 · 이동 회피' : '패링 1회 가능'
+      <span>{cue.helio ? cue.nextPocket ? cue.nextPocket : secured ? '돌파 성공 · 후속타 주의' : hold>0 ? '돌파 '+Math.floor(hold*100)+'%'
+        : cue.guarded ? '이번 공격 차단' : cue.active ? '공격 지속 중' : cue.spent ? '패링 사용 · 이동해 회피' : '패링 1회 가능'
         : phase==='open' && duration>0 ? cue.returnHint || '코어 집중 공격' : cue.optional ? '분노 탄막 · 이동 또는 패링' : '방전 2회당 1개'}</span>
     </div>}
   </section>;

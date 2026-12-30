@@ -104,6 +104,6 @@ export function reverseVolley(state,projectile,emit,addText) {
   }
   state.fieldReversal=1.65;
   state.stats.fieldReversals++;
-  addText(state,'합사 역전 · 잔탄 소거',state.player.x,state.player.y-105,'#9cfff3',1.05);
+  addText(state,'집중 사격 차단 · 탄환 제거',state.player.x,state.player.y-105,'#9cfff3',1.05);
   emit(state,'fieldReversal',{shooters,x:state.player.x,y:state.player.y});
 }
