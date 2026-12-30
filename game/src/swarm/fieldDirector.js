@@ -139,6 +139,7 @@ export function fieldReadout(state) {
     }
   }
   return {
+    section: band + 1,
     kind: joined?'volley':wave?'incoming':'field',
     label: joined ? '집중 사격 경보' : wave?.label || state.activeSurge?.label || state.currentFormation || sector.names[band],
     advice: joined ? (state.player.invulnerability > 0 ? '분홍색 사선 밖으로 이동' : '옆으로 대시 · 완벽 회피로 사격 차단')

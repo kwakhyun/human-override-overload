@@ -4,7 +4,8 @@ export type ActiveAbility = "empPulse" | "aegisWard" | "stratosRun" | "helixTemp
 export type SceneCallbacks = Readonly<{
   onHud: (hud: unknown) => void;
   onEvent: (event: Record<string, unknown>) => void;
-  onFinish: (result: unknown) => void;
+  restoreBossEntry?: (regionId: string) => unknown;
+  onFinish: (result: unknown, restoreBossEntry?: (regionId: string) => unknown) => void;
   onLoadProgress?: (progress: number) => void;
   onLoadError?: () => void;
   onReady?: () => void;

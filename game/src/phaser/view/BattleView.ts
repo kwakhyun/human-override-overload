@@ -13,7 +13,7 @@ import { drawCrewAction, drawCrewHit, drawHaloBlade } from './CrewEffects';
 import { BossFeedback } from './BossFeedback';
 import { BossHazards } from './BossHazards';
 import { incomingShot } from '../../swarm/shotThreat.js';
-import { BossImpactSampler, bossSignalRadius, impactTint, portraitOverscan } from './animation/bossFeedback';
+import { BossImpactSampler, bossSignalRadius, frameDuel, impactTint, portraitOverscan } from './animation/bossFeedback';
 import { isSonarWave, YUNA_ATLAS, YUNA_ACTION } from './animation/yunaAnimation';
 import { getRegionalTerrain } from '../../game/content/regionalTerrain.js';
 import type { RegionalEnvironment } from '../../render/environment/RegionalEnvironment';
@@ -1098,16 +1098,28 @@ export class BattleView {
       : bossStageActive
         ? clamp(engineZoom * this.userZoomFactor, 0.68, 0.98)
         : clamp(engineZoom * this.userZoomFactor, 0.84, 1.42);
-    const extraY = portraitBossFocus ? portraitOverscan(this.mainCamera.height, targetZoom, WORLD_HEIGHT) : 0;
-    this.mainCamera.setBounds(
-      0, -extraY,
-      bossStageActive ? WORLD_WIDTH : EXPEDITION_WORLD_WIDTH,
-      bossStageActive ? WORLD_HEIGHT + extraY * 2 : EXPEDITION_WORLD_HEIGHT,
-    );
     let targetX = portraitBossFocus?.x
       ?? finite(camera.x, bossStageActive ? WORLD_WIDTH / 2 : EXPEDITION_WORLD_WIDTH / 2);
     let targetY = portraitBossFocus?.y
       ?? finite(camera.y, bossStageActive ? WORLD_HEIGHT / 2 : EXPEDITION_WORLD_HEIGHT / 2);
+    let extraY = portraitBossFocus ? portraitOverscan(this.mainCamera.height, targetZoom, WORLD_HEIGHT) : 0;
+    let extraX = 0;
+    if (!this.touchViewport && bossStageActive && state.player && state.boss) {
+      const { width, height } = this.mainCamera;
+      const fit = frameDuel({ x: targetX, y: targetY }, targetZoom, width, height,
+        state.player, state.boss, state.boss.bombSequence?.bombs);
+      targetX = fit.x;
+      targetY = fit.y;
+      targetZoom = fit.zoom;
+      // Only overscan where the HUD would otherwise cover the arena edge.
+      extraX = Math.max(width * .07 / fit.zoom, portraitOverscan(width, fit.zoom, WORLD_WIDTH));
+      extraY = Math.max(height * .24 / fit.zoom, portraitOverscan(height, fit.zoom, WORLD_HEIGHT));
+    }
+    this.mainCamera.setBounds(
+      -extraX, -extraY,
+      bossStageActive ? WORLD_WIDTH + extraX * 2 : EXPEDITION_WORLD_WIDTH,
+      bossStageActive ? WORLD_HEIGHT + extraY * 2 : EXPEDITION_WORLD_HEIGHT,
+    );
     const focus = this.fieldFocus;
     const dt = clamp(state.time - focus.at, 0, .1);
     focus.at = state.time;

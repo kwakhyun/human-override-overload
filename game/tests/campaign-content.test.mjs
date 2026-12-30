@@ -45,7 +45,7 @@ test("campaign content defines nine sectors across three campaign clusters", () 
   assert.equal(getRegion("wrong-engine-core").enemyBudget, 300);
   assert.equal(getRegion("glass-dune").boss.name, "MIRROR TYRANT");
   assert.equal(getRegion("glass-dune").boss.maxHp, 1200000);
-  assert.equal(getRegion("glass-dune").enemyBudget, 800);
+  assert.equal(getRegion("glass-dune").enemyBudget, 640);
   assert.equal(getRegion("abyssal-archive").boss.name, "DROWNED ORACLE");
   assert.equal(getRegion("abyssal-archive").boss.maxHp, 1500000);
   assert.ok(getRegion("glass-dune").boss.patterns.includes("prismLattice"));

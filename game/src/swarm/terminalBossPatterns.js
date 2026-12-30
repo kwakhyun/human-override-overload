@@ -10,8 +10,8 @@ export const TERMINAL_PATTERN_LABELS = Object.freeze({
   wakeMines: ['잔향 기뢰', '기뢰 번호 순서대로 폭발 · 원 밖으로'],
   gravityWake: ['중력 파문', '파문마다 달라지는 틈을 통과'],
   verdictGrid: ['반전 판결', '× 표시를 피해 폭발한 칸으로 이동'],
-  memoryReplay: ['경로 재판', '지나온 길 밖으로 이동'],
-  throneCollapse: ['왕좌 붕괴', '피난 원에 머문 뒤 화살표를 따라 이동'],
+  memoryReplay: ['경로 재판', '경로 옆으로 이탈 · 마지막 폭발까지 대기'],
+  throneCollapse: ['왕좌 붕괴', '피난 원에서 버티고 폭발 후 다음 원으로'],
 });
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const circle = (x, y, radius) => ({ kind: 'circle', x, y, radius });
@@ -165,7 +165,7 @@ function thronePattern(type, boss, player, stage, cast, wave, pattern) {
     const history = sampledTrail(boss, player, 4 + stage);
     if (stage === 3) {
       history.reverse();
-      pattern.advice = '방금 지나온 자리부터 폭발';
+      pattern.advice = '최근 위치부터 역순 폭발 · 경로 옆으로';
     }
     history.forEach((p, i) => {
       const marks = [circle(p.x, p.y, 120)];
@@ -279,9 +279,18 @@ export function stepTerminalBossPattern(state, dt, damage, emit) {
     moveZone(z.shape, timing.progress);
     if(p.chrono)chronoContact(state,p,z,emit);
     const guarded = (p.helio?.guardOrder === z.order && p.elapsed < p.helio.guardUntil) || p.chrono?.guardOrder===z.order;
+    const before = state.player.hp;
     if (!guarded && !z.hit && terminalShapeHits(z.shape, state.player) && damage(z.damage, 'boss:' + p.type)) {
       // Multiple tiles or segments on the same beat count as one attack.
       for (const peer of p.zones) if (peer.order === z.order) peer.hit = true;
+      // A single cast can cost more hull than the final hit. Ignore shield-only hits.
+      if (state.player.hp < before) {
+        p.hullHits = (p.hullHits || 0) + 1;
+        p.hullLost = (p.hullLost || 0) + before - state.player.hp;
+        if (p.hullHits >= 2 && p.hullLost > (state.stats.worstSequence?.loss || 0)) {
+          state.stats.worstSequence = { type: p.type, label: p.label, hits: p.hullHits, loss: p.hullLost };
+        }
+      }
       p.hit = true;
       state.stats.bossPatternsHit++;
     }

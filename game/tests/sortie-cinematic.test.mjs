@@ -75,7 +75,7 @@ test("the destination poster covers the suspended arena only until combat is rea
   assert.match(app, /<SortieCinematicScreen[\s\S]*?combatLoadProgress=\{combatLoadProgress\}/);
   assert.match(app, /repeatSortie=\{repeatSortie\}/);
   assert.match(app, /activeSlot\?\.completedRegionIds\?\.includes\(regionId\)/);
-  assert.match(app, /skipOpeningNarrative=\{repeatSortie\}/);
+  assert.match(app, /skipOpeningNarrative=\{repeatSortie \|\| Boolean\(result\?\.retryBoss\)\}/);
   const transfer = screens.slice(screens.indexOf("export function SortieCinematicScreen"), screens.indexOf("export function ReturnCinematicScreen"));
   assert.doesNotMatch(transfer, /<video|setTimeout|setInterval|autoPlay|onComplete/);
   assert.match(transfer, /region\?\.assets\?\.dom\?\.thumbnail\?\.path/);

@@ -190,7 +190,7 @@ const authoredRegions = {
     bossName: "MIRROR TYRANT",
     prerequisiteRegionIds: ["wrong-engine-core"],
     unlockRegionIds: [],
-    enemyBudget: 800,
+    enemyBudget: 640,
     threatProfile: {
       label: "장거리 저격 부대",
       composition: "DRONE 20→10% · RIFLE 30% · SNIPER 50→60%",

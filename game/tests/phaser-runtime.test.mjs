@@ -634,7 +634,7 @@ test("expanded expedition framing makes every hostile larger than AEGIS and stab
   assert.match(view, /setAtlasFrame\(ghost, \(column \+ 3 - i\) % 4, ACTION\.run\)/);
   assert.match(view, /this\.crewPose\?\.muzzle \?\? resolveHeroMuzzleAnchor/);
   assert.match(view, /const bossSize = stage === 3 \? 640 : stage === 2 \? 560 : 480/);
-  assert.match(app, /hud\?\.expedition\?\.bossRoom \? 4 : Math\.min\(3,/);
+  assert.match(app, /hud\?\.expedition\?\.bossRoom \? 4 : field\?\.section \|\| 1/);
 });
 
 test("directional hero art, rifle-origin projectiles, reticle cue, and wheel zoom stay presentation-only", async () => {

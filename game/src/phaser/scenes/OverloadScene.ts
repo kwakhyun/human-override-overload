@@ -12,6 +12,7 @@ import {
   chooseLevelReward,
   clearPressedInput,
   createSwarmInput,
+  captureBossEntry,
   createSwarmState,
   drainSwarmEvents,
   enterBossRoom as confirmBossRoomEntry,
@@ -283,6 +284,7 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
   private lastBossCue = "";
   private lastRewardToken = "";
   private finishReported = false;
+  private restoreBossEntry?: (regionId: string) => unknown;
   private virtualDirections: Record<Direction, boolean> = { up: false, down: false, left: false, right: false };
   private virtualMovement = { x: 0, y: 0 };
   private queuedDash = false;
@@ -347,7 +349,8 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
   }
 
   create() {
-    this.state = createSwarmState({ duration: 600, expedition: true, regionId: this.regionId, combatBonuses: this.combatBonuses, characterSkillRanks: this.characterSkillRanks, mainWeaponId: this.mainWeaponId, characterId: this.characterId, mikaUnlocked: this.mikaUnlocked, vesperUnlocked: this.vesperUnlocked, noxUnlocked: this.noxUnlocked, yunaUnlocked: this.yunaUnlocked, partyCharacterIds: this.partyCharacterIds });
+    const entry = this.bridge.callbacks.restoreBossEntry?.(this.regionId ?? "wrong-engine-core");
+    this.state = entry ?? createSwarmState({ duration: 600, expedition: true, regionId: this.regionId, combatBonuses: this.combatBonuses, characterSkillRanks: this.characterSkillRanks, mainWeaponId: this.mainWeaponId, characterId: this.characterId, mikaUnlocked: this.mikaUnlocked, vesperUnlocked: this.vesperUnlocked, noxUnlocked: this.noxUnlocked, yunaUnlocked: this.yunaUnlocked, partyCharacterIds: this.partyCharacterIds });
     applyDebugScene(this.state, this.bridge.debugScene);
     this.gameInput = createSwarmInput();
     this.governor = createPerformanceGovernor({
@@ -366,7 +369,11 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
     this.view.syncCamera(this.state);
     this.configureInput();
     this.configureRuntimeLifecycle();
-    void this.view.ready.then(() => { if (this.sys.isActive()) this.bridge.attach(this); });
+    void this.view.ready.then(() => {
+      if (!this.sys.isActive()) return;
+      this.bridge.attach(this);
+      if (entry) this.enterBossRoom();
+    });
     this.refreshHud();
     this.view.render(this.state, this.governor.preset);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.bridge.detach(this));
@@ -434,7 +441,9 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
     if (isTerminal(this.state) && !this.finishReported && !this.narrativePaused) {
       this.finishReported = true;
       this.refreshHud();
-      this.time.delayedCall(1200, () => this.bridge.callbacks.onFinish(this.snapshot()));
+      const retry = this.state.status === "defeat" && this.state.stats.defeatSource !== "timeout"
+        ? this.restoreBossEntry : undefined;
+      this.time.delayedCall(1200, () => this.bridge.callbacks.onFinish(this.snapshot(), retry));
     }
   }
 
@@ -529,7 +538,10 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
   private transitionIntoBossRoom() {
     this.cameras.main.fadeOut(240, 2, 6, 8);
     this.time.delayedCall(240, () => {
+      const entry = !this.combatBonuses?.signalContract && !this.bridge.debugScene
+        ? captureBossEntry(this.state) : undefined;
       if (!confirmBossRoomEntry(this.state)) return;
+      this.restoreBossEntry = entry;
       this.accumulator = 0;
       clearPressedInput(this.gameInput);
       this.consumeEvents();

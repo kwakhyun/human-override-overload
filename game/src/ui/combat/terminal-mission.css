@@ -21,6 +21,14 @@
 .expedition-game.is-phaser-runtime .expedition-hud .route-objective.has-mission .terminal-mission-readout strong { font-size: 13px; line-height: 1.3; white-space: nowrap; text-align: left; }
 .expedition-game.is-phaser-runtime .expedition-hud .route-objective.has-mission .terminal-mission-readout span { font-size: 12px; }
 .route-minimap-objective { position: absolute; z-index: 5; width: 9px; height: 9px; transform: translate(-50%, -50%) rotate(45deg); border: 2px solid #a7ffe1; background: #16746d; box-shadow: 0 0 5px #052226; }
+.route-minimap-objective[data-current=true] { box-shadow:0 0 0 2px #091f2c,0 0 0 3px #efffff; }
+.route-minimap-objective[data-started=true] { border-color:#ffe8a0; background:#e89e2b; }
+.route-minimap-objective[data-route=fast] { border-color:#ffb168; background:#bb4f2b; }
+.route-minimap-objective[data-route=safe] { border-color:#afffe1; background:#079562; }
+#root .route-minimap-field .mission-inset {
+  position:absolute; inset:0; width:100%; height:100%; display:block;
+  z-index:12; background:#041721; pointer-events:none;
+}
 .terminal-mission-readout { margin-top: 7px; border-top: 1px solid #7fe4dc30; padding-top: 5px; font-size: 13px; color: #cef0ef; }
 .terminal-mission-readout p { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
 .terminal-mission-readout strong { font-size: 13px; font-weight: 600; }

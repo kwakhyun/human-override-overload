@@ -33,7 +33,7 @@ test("completing the combat tutorial keeps the active Phaser run alive", async (
   assert.match(app, /const onFinishRef = useRef\(onFinish\)/);
   assert.match(app, /showCombatTutorialRef\.current = showCombatTutorial/);
   assert.match(app, /combatBonusesSignature = JSON\.stringify\(combatBonuses \|\| \{\}\)/);
-  assert.match(app, /onFinishRef\.current\(result\)/);
+  assert.match(app, /onFinishRef\.current\(result, retryBoss\)/);
   assert.match(
     app,
     /\}, \[assets, characterId, characterSkillRanksSignature, combatBonusesSignature, mainWeaponId, partyCharacterIds, mikaUnlocked, noxUnlocked, yunaUnlocked, regionId, runRevision, loadFailure, sfx, vesperUnlocked\]\);/,

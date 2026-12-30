@@ -1,3 +1,4 @@
+import { incomingShot } from './shotThreat.js';
 import { stepRelayMission } from './relayMission.js';
 import { stepArkMission } from './arkMission.js';
 import { stepKeyMission } from './keyMission.js';
@@ -116,6 +117,36 @@ export function getTerminalTargets(m) {
   return m.carrying || m.deposited === 3 ? [m.hub] : m.nodes.filter(n => !n.complete);
 }
 
+// These are the same circles used by the live mission. Never predict a
+// future socket or reveal a hidden marker while the guardian is active.
+function missionDetail(state, m, target) {
+  const guardian = state.expedition?.midBoss;
+  if (!target || target.distance > target.radius + 28 || guardian?.spawned && !guardian.defeated) return null;
+  const markers = [];
+  const mark = (zone, kind) => {
+    if (zone && !zone.done && !zone.hit) markers.push({ kind, x: zone.x, y: zone.y, radius: zone.radius });
+  };
+  let inner = 0;
+  if (m.kind === 'escort') {
+    if (target.id !== 'ark') return null;
+    const repair = state.terrain?.tactics;
+    if (repair?.effect === 'repair') mark(repair.marker, 'repair');
+    if (m.vanguard?.active) mark(m.vanguard, 'guard');
+  } else if (m.kind === 'relays') {
+    const tuning = (target.id === 'hub' ? m.hub : m.nodes.find(n => n.id === target.id))?.tuning;
+    if (tuning && !tuning.spent && !tuning.armed) {
+      if (tuning.mode === 'rim') inner = tuning.inner;
+      else if (target.id === 'hub') mark(tuning.spots[tuning.stage], 'pad');
+      else for (const pad of tuning.spots) mark(pad, 'pad');
+    }
+  } else {
+    const pad = m.keyOps?.socket;
+    if (pad && pad.life > 0 && pad.kind === 'sync') mark(pad, pad.open ? 'counter' : 'pad');
+    if (pad?.kind === 'vault' && !m.carrying) mark(pad, 'pad');
+  }
+  return { inner, markers };
+}
+
 export function getTerminalHud(state) {
   const m = state.expedition?.mission;
   if (!m) return null;
@@ -127,8 +158,12 @@ export function getTerminalHud(state) {
   const count=m.kind==='keys' ? m.deposited : m.kind==='escort' ? m.checkpoint : m.nodes.filter(n=>n.complete).length;
   const total=m.kind==='escort' ? m.route ? m.waypoints.length : 0 : 3;
   const channeling=m.kind==='relays' && count===3 || m.kind==='keys' && m.deposited===3;
-  const sniper = m.relay && state.enemies?.find(e=>!e.dead && e.aimTimer>0 && e.aimTimer<.65 && e.combatRole==='sniper');
+  const sniper = (m.relay || m.keyOps) && (
+    state.enemies?.some(e => !e.dead && e.aimTimer > 0 && e.aimTimer < .65 && e.combatRole === 'sniper') ||
+    incomingShot(state.enemyProjectiles || [], state.player, 'sniper')
+  );
   return { kind: m.kind, title: m.title, count, total, channeling, tactical: m.tactical ? {...m.tactical} : null,
+    detail: missionDetail(state, m, targets[0]),
     sniper:!!sniper, relayCharges:Math.floor((m.relay?.isolatedCount||0)/2),
     nextImpact: imminent ? Math.max(0,imminent.warning-imminent.elapsed) : null,
     beat: m.keyOps?.beat || 0, counters: m.keyOps?.parries || 0, gate: m.keyOps?.socket?.kind,

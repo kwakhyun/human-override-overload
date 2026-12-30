@@ -87,8 +87,39 @@
   #root .expedition-game .boss-parry-prompt { left: 14px; bottom: 14%; min-height: 72px; }
   #root .expedition-game .boss-parry-prompt[data-optional=true] { left: auto; right: 12px; bottom: 33%; min-height: 56px; }
 }
+#root .expedition-hud-actions .expedition-pause-toggle:has(.sortie-countdown) {
+  display:grid; grid-template-rows:1fr auto; justify-items:center;
+  padding:2px 0; gap:1px; border-color:#ffc473;
+}
+#root .expedition-hud-actions .expedition-pause-toggle:has(.sortie-countdown) svg { width:17px; height:17px; }
+#root .sortie-countdown { font:700 11px/1.1 var(--font-ui); color:#ffda87; font-variant-numeric:tabular-nums; }
+/* Replace the objective while defusing. The old second row covered the top bomb. */
+#root .expedition-game.is-bomb-slow-motion .expedition-combat-dock,
+#root .expedition-game.is-bomb-slow-motion .expedition-combat-dock * {
+  visibility: hidden; pointer-events: none !important;
+}
+#root .expedition-game:has(.boss-bomb-directive) .route-objective { visibility: hidden; }
+#root .expedition-game .boss-bomb-directive.is-armed {
+  color: #ecfff9; border-color: #75ffbf;
+  background: linear-gradient(105deg, #053932f5, #06161bf2);
+  box-shadow: inset 4px 0 #75ffbf, 0 6px 22px #00101769;
+}
+#root .expedition-game .boss-bomb-directive.is-armed :is(svg,small) { color: #8dffd5; filter: none; }
+#root .boss-bomb-directive b { font-variant-numeric: tabular-nums; }
+@media(min-height: 541px) {
+  #root .expedition-game .boss-bomb-directive {
+    top: max(8px, env(safe-area-inset-top)) !important;
+    width: min(410px, calc(100% - 180px)); min-width: 0;
+    padding: 6px 12px; box-sizing: border-box;
+  }
+}
+@media(max-width: 660px) and (orientation: portrait) {
+  #root .expedition-game .boss-bomb-directive {
+    top: calc(55px + env(safe-area-inset-top)) !important;
+    width: calc(100% - 24px); padding: 6px 9px;
+  }
+}
 @media(max-height: 540px) and (orientation:landscape) {
-  #root .expedition-game:has(.boss-bomb-directive) .route-objective { visibility: hidden; }
   #root .expedition-game .boss-bomb-directive {
     top: 5px !important; left: 5px; width: min(390px, calc(100% - 165px)); min-width: 0; min-height: 34px;
     padding: 4px 8px; grid-template-columns: 19px 1fr auto; gap: 6px; transform: none; box-sizing: border-box;

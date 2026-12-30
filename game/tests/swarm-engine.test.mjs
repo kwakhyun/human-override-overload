@@ -195,7 +195,7 @@ test("the tutorial opens melee-only, followed by distinct rifle escorts and late
   const reinforcements = [];
   for (const regionId of regionIds) {
     const state = createSwarmState({ random: () => 0.5, expedition: true, regionId });
-    assert.equal(state.enemyBudget, { "wrong-engine-core": 300, "glass-dune": 800, "abyssal-archive": 1000 }[regionId]);
+    assert.equal(state.enemyBudget, { "wrong-engine-core": 300, "glass-dune": 640, "abyssal-archive": 1000 }[regionId]);
     assert.equal(state.enemies.length, 8);
     assert.equal(state.enemyProfile, REGION_ENEMY_PROFILES[regionId]);
     const escorts = { "wrong-engine-core": 0, "glass-dune": 2, "abyssal-archive": 1 }[regionId];

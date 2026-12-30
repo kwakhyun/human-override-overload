@@ -14,7 +14,7 @@ import { readTouchControls, storeTouchControls, steerStick } from './ui/combat/t
 import { ACTION_BUFFER_SECONDS } from './swarm/actionBuffer.js';
 import { GuardianCue, FieldCue } from './ui/combat/FieldCue.jsx';
 import { BossCue } from './ui/combat/BossCue.jsx';
-import { TerminalMissionReadout } from './ui/combat/TerminalMissionReadout.jsx';
+import { MissionInset, TerminalMissionReadout } from './ui/combat/TerminalMissionReadout.jsx';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   CaretDoubleRight, GameController, Waveform, X,
@@ -125,6 +125,8 @@ import {
   SCENARIO_SCRIPT,
   SIGNATURE_PATTERN_BANNERS,
   ULTIMATE_WARNING_BANNERS,
+  missionDebrief,
+  finalSyncHint,
   localizeBossName,
   localizeObjective,
   localizeSpeakerName,
@@ -467,7 +469,7 @@ function TagCutsceneOverlay({ cutscene }) {
   );
 }
 
-function PauseOverlay({ echoReturnLabel, audioSettings, settingsSaved, onAudioSettingsChange, onResume, onRestart, onBase, touchControls, onTouchChange }) {
+function PauseOverlay({ timeLeft, echoReturnLabel, audioSettings, settingsSaved, onAudioSettingsChange, onResume, onRestart, onBase, touchControls, onTouchChange }) {
   const modalRef = useRef(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
@@ -490,7 +492,7 @@ function PauseOverlay({ echoReturnLabel, audioSettings, settingsSaved, onAudioSe
   return (
     <div className="expedition-pause" role="dialog" aria-modal="true" aria-labelledby="pause-title" data-pause-confirmation={pendingAction || undefined}>
       <section className="expedition-pause-card" ref={modalRef} tabIndex={-1}>
-        <small>HAVEN-09 · OPERATION PAUSED</small>
+        <small>헤이븐-09 · 남은 작전 시간 {formatTime(Math.ceil(timeLeft))}</small>
         <h2 id="pause-title">{!pendingAction ? "일시 정지" : pendingAction === "restart" ? (echoReturnLabel ? "이 구간을 다시 시작할까요?" : "이번 작전을 다시 시작할까요?") : (echoReturnLabel ? "구조전을 종료할까요?" : "기지로 돌아갈까요?")}</h2>
         {pendingAction ? (
           <>
@@ -586,9 +588,9 @@ function LevelUpOverlay({ offer, level, assets, rewardState, onChoose }) {
           {offer.map((option, index) => {
             const meta = CATEGORY_META[option.category] || CATEGORY_META.skill;
             const badgeType = option.mastery ? "master" : option.level ? "upgrade" : "new";
-            const badgeLabel = option.mastery ? "최종 진화" : option.level ? `랭크 ${option.level} → ${option.nextLevel || option.level + 1}` : "신규";
+            const badgeLabel = option.mastery ? "최종 진화" : option.level ? `랭크 ${option.level} → ${option.nextLevel || option.level + 1}` : option.rankGain > 1 ? `신규 · 랭크 ${option.nextLevel}` : option.focus || "신규";
             return (
-              <button className={`reward-card is-${meta.color}`} data-badge-type={badgeType} key={`${option.category}-${option.id}-${index}`} type="button" onClick={() => onChoose(option.id)}>
+              <button className={`reward-card is-${meta.color}`} data-badge-type={badgeType} data-recommended={option.focus ? "true" : undefined} key={`${option.category}-${option.id}-${index}`} type="button" onClick={() => onChoose(option.id)}>
                 <span className="reward-index">0{index + 1}</span>
                 <span className={`reward-status-ribbon is-${badgeType}`}>{badgeLabel}</span>
                 <div className="reward-art"><RewardArtwork option={option} assets={assets} /></div>
@@ -818,6 +820,7 @@ function RouteMinimap({ hud, region }) {
   const traces = Array.isArray(expedition.traces) ? expedition.traces : [];
   const minimap = expedition.minimap || hud?.minimap || {};
   const player = minimap.player || { x: progress, y: 0.5 };
+  const repairs = bossRoom ? [] : minimap.repairs || [];
   const playerX = clampMapRatio(player?.x, 0.5);
   const playerY = clampMapRatio(player?.y, 0.5);
   const enemies = Array.isArray(minimap.enemies) ? minimap.enemies.slice(0, 32) : [];
@@ -831,8 +834,8 @@ function RouteMinimap({ hud, region }) {
   const terrainColor = terrain ? `#${terrain.accent.toString(16).padStart(6, '0')}` : '#83bbc5';
 
   return (
-    <aside className={bossRoom ? "route-minimap is-boss" : "route-minimap is-arena"} aria-label={`전술 미니맵. 작전 진행률 ${Math.round(progress * 100)}%, 전장에 남은 적 ${hostiles}기`}>
-      <header><MapTrifold weight="fill" /><span>전술 지도</span><b>적 {hostiles}기</b></header>
+    <aside className={bossRoom ? "route-minimap is-boss" : "route-minimap is-arena"} aria-label={`전술 미니맵. 작전 진행률 ${Math.round(progress * 100)}%, 전장에 남은 적 ${hostiles}기${repairs.length ? ". 초록색 십자가는 수리 키트입니다." : ""}`}>
+      <header><MapTrifold weight="fill" /><span>{expedition.mission?.detail ? "목표 확대" : repairs.length ? "+ 수리 키트" : "전술 지도"}</span><b>적 {hostiles}기</b></header>
       <div className={bossRoom ? "route-minimap-field is-boss" : "route-minimap-field is-arena"} aria-hidden="true">
         {terrain ? <svg className="route-minimap-terrain" viewBox="0 0 4096 4096">
           <rect x="144" y="144" width="3808" height="3808" fill="#10252e" stroke="#577984" strokeWidth="28" />
@@ -851,6 +854,8 @@ function RouteMinimap({ hud, region }) {
             key={trace.id}
           ><MapPin weight={trace.triggered ? "fill" : "bold"} /></span>
         ))}
+        {repairs.map((kit, i) => <i key={kit.id} className="route-minimap-repair" data-nearest={i === 0}
+          style={{ left: `${kit.x * 100}%`, top: `${kit.y * 100}%` }} />)}
         {enemies.map((enemy, index) => (
           <i
             className={`route-minimap-enemy${enemy?.elite ? " is-elite" : ""}`}
@@ -858,8 +863,11 @@ function RouteMinimap({ hud, region }) {
             key={enemy?.id ?? `${index}-${enemy?.x}-${enemy?.y}`}
           />
         ))}
-        {!bossRoom && expedition.mission?.targets.map(target => (
-          <i key={target.id} className="route-minimap-objective" style={{ left: `${target.x / 4096 * 100}%`, top: `${target.y / 4096 * 100}%` }} />
+        {!bossRoom && expedition.mission?.targets.map((target, index) => (
+          <i key={target.id} className="route-minimap-objective"
+            data-current={index === 0} data-started={target.progress > 0}
+            data-route={target.id === "safe" || target.id === "fast" ? target.id : undefined}
+            style={{ left: `${target.x / 4096 * 100}%`, top: `${target.y / 4096 * 100}%` }} />
         ))}
         {gates.map((gate, index) => (
           <i
@@ -876,6 +884,7 @@ function RouteMinimap({ hud, region }) {
           className="route-minimap-player"
           style={{ left: `${playerX * 100}%`, top: `${playerY * 100}%` }}
         ><NavigationArrow weight="fill" /></span>
+        {expedition.mission?.detail && <MissionInset mission={expedition.mission} player={player} enemies={enemies} />}
       </div>
       {expedition.mission && <div className="expedition-xp" role="progressbar" aria-label="레벨 경험치" aria-valuenow={Math.round(xpRatio * 100)}>
         <i style={{ width: `${xpRatio * 100}%` }} />
@@ -884,11 +893,12 @@ function RouteMinimap({ hud, region }) {
   );
 }
 
-function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBonuses, characterSkillRanks, mainWeaponId, characterId, partyCharacterIds, mikaUnlocked = false, vesperUnlocked = false, noxUnlocked = false, yunaUnlocked = false, soundEnabled, audioSettings, settingsSaved, sfx, onToggleSound, onAudioSettingsChange, onFinish, onBase, showCombatTutorial = false, skipOpeningNarrative = false, onCombatTutorialComplete, preparing = false, onRuntimeProgress, onRuntimeReady }) {
+function PhaserArenaScreen({ echoReturnLabel, restoreBossEntry, assets, regionId, region, combatBonuses, characterSkillRanks, mainWeaponId, characterId, partyCharacterIds, mikaUnlocked = false, vesperUnlocked = false, noxUnlocked = false, yunaUnlocked = false, soundEnabled, audioSettings, settingsSaved, sfx, onToggleSound, onAudioSettingsChange, onFinish, onBase, showCombatTutorial = false, skipOpeningNarrative = false, onCombatTutorialComplete, preparing = false, onRuntimeProgress, onRuntimeReady }) {
   const hostRef = useRef(null);
   const frameRef = useRef(null);
   const controllerRef = useRef(null);
   const finishReportedRef = useRef(false);
+  const bossEntryRef = useRef(restoreBossEntry);
   const pausedRef = useRef(false);
   const [hud, setHud] = useState(null);
   const [banner, setBanner] = useState(null);
@@ -1097,10 +1107,11 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
           }
           showBanner(event);
         },
-        onFinish: (result) => {
+        restoreBossEntry: bossEntryRef.current,
+        onFinish: (result, retryBoss) => {
           if (stopped || finishReportedRef.current) return;
           finishReportedRef.current = true;
-          onFinishRef.current(result);
+          onFinishRef.current(result, retryBoss);
         },
         onLoadProgress: (progress) => {
           load.progress();
@@ -1269,7 +1280,10 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
   }, [audioSettings?.hapticsEnabled]);
 
   const restartCombat = useCallback(() => {
-    if (pausedRef.current) replayingFromPause.current = true;
+    if (pausedRef.current) {
+      replayingFromPause.current = true;
+      bossEntryRef.current = undefined;
+    }
     controllerRef.current?.setSuspended(true);
     pausedRef.current = false;
     setPaused(false);
@@ -1410,7 +1424,7 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
             {tagCutscene && <TagCutsceneOverlay key={tagCutscene.key} cutscene={tagCutscene} />}
             <div className="expedition-hud" aria-label="필수 전투 정보">
               <div className={`route-objective${guardian ? ' is-boss is-guardian' : hud?.boss ? ' is-boss' : field ? ' is-field' : ''}${mission || hud?.boss || field ? ' has-mission' : ''}`}>
-                <span>{guardian ? (mission ? '중간 보스 · 임무 정지' : '중간 보스') : combatBonuses?.signalStage ? `잔향 구조전 · ${combatBonuses.signalStage} / 3` : hud?.boss ? `${hud.boss.stage || 1}단계` : mission ? `${mission.kind === 'keys' ? '인증' : mission.kind === 'escort' ? '호송' : '중계'} ${Math.floor(routeRatio * 100)}%` : `${hud?.expedition?.bossRoom ? 4 : Math.min(3, (hud?.expedition?.checkpoint || 0) + 1)} / 4 구간`}</span>
+                <span>{guardian ? (mission ? '중간 보스 · 임무 정지' : '중간 보스') : combatBonuses?.signalStage ? `잔향 구조전 · ${combatBonuses.signalStage} / 3` : hud?.boss ? `${hud.boss.stage || 1}단계${touchRuntime ? ` · ${Math.ceil(routeRatio * 100)}%` : ""}` : mission ? `${mission.kind === 'keys' ? '인증' : mission.kind === 'escort' ? '호송' : '중계'} ${Math.floor(routeRatio * 100)}%` : `${hud?.expedition?.bossRoom ? 4 : field?.section || 1} / 4 구간`}</span>
                 <strong>{hud?.boss ? (touchRuntime ? localizeBossName(hud.boss.name).split(' · ')[0] : localizeBossName(hud.boss.name)) : field && (!mission || guardian) ? field.label : localizeObjective(hud?.expedition?.objective, hud)}</strong>
                 <div><i style={{ width: `${routeRatio * 100}%` }} /></div>
                 {openingProtection?.active && (
@@ -1421,7 +1435,7 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
                       : `피해 완화 ${Math.ceil(openingProtection.remaining)}초`}
                   </em>
                 )}
-                <b>{guardian ? `체력 ${Math.ceil(routeRatio * 100)}%` : hud?.boss ? `체력 ${Math.ceil(hud.boss.hp || 0)}` : hud?.expedition?.mission ? '화살표를 따라 이동' : `남은 적 ${hud?.enemiesRemaining ?? 0}기`}</b>
+                <b>{guardian ? `체력 ${Math.ceil(routeRatio * 100)}%` : hud?.boss ? `체력 ${Math.ceil(routeRatio * 100)}%` : hud?.expedition?.mission ? '화살표를 따라 이동' : `남은 적 ${hud?.enemiesRemaining ?? 0}기`}</b>
                 {hud?.boss ? <BossCue boss={hud.boss} /> : guardian ? <GuardianCue field={guardian} ultimate={hud.abilities?.helixTempest} /> : <>
                   {!mission && <FieldCue field={field} />}
                   <TerminalMissionReadout mission={mission} />
@@ -1457,6 +1471,8 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
                   data-tooltip="일시정지 · ESC"
                 >
                   <Pause weight="fill" />
+                  {hud?.timeLeft > 0 && hud.timeLeft <= 90 &&
+                    <small className="sortie-countdown" aria-hidden="true">{formatTime(Math.ceil(hud.timeLeft))}</small>}
                 </button>
               </div>
             </div>
@@ -1519,8 +1535,8 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
               <div className={`boss-bomb-directive is-${bombSequence.phase}`} role="status" aria-live="assertive">
                 <Warning weight="fill" />
                 <span>
-                  <small>{bombRetaliation ? "해제 실패 · 회피 불가" : bombSequence.phase === "siren" ? "폭탄 경보 · 시간 감속" : touchRuntime ? "작은 번호부터 폭탄 터치" : "작은 번호부터 폭탄 클릭"}</small>
-                  <strong>{bombRetaliation ? `남은 폭탄 ${bombSequence.retaliationCount}개 접근 중` : bombSequence.phase === "siren" ? `${bombSequence.count}개 설치 중` : `다음 번호 ${bombSequence.expectedOrder}`}</strong>
+                  <small>{bombRetaliation ? "해제 실패 · 회피 불가" : bombSequence.phase === "siren" ? "초록 고리가 뜨면 시작" : "번호 순서대로 해제 · 성공 시 피해 2배"}</small>
+                  <strong>{bombRetaliation ? `남은 폭탄 ${bombSequence.retaliationCount}개 접근 중` : bombSequence.phase === "siren" ? `설치 중 · ${bombSequence.count}개` : `${bombSequence.expectedOrder}번 ${touchRuntime ? "터치" : "클릭"} · 총 ${bombSequence.count}개`}</strong>
                 </span>
                 <b>{Math.max(0, Number(bombSequence.timer || 0)).toFixed(1)}초</b>
               </div>
@@ -1548,7 +1564,7 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
               <span className="portrait-touch-hint">빈 곳을 누른 채 드래그해 이동 · 가까운 적 자동 조준</span>
             </div>
             <NarrativePanel dialogue={dialogue} assets={assets} region={region} bossStage={hud?.boss?.stage} characterId={hud?.player?.characterId || characterId} onAdvance={advanceDialogue} />
-            {paused && <PauseOverlay echoReturnLabel={echoReturnLabel} audioSettings={audioSettings} settingsSaved={settingsSaved} onAudioSettingsChange={onAudioSettingsChange} onResume={resumeCombat} onRestart={restartCombat} onBase={onBase ? returnToBase : null} touchControls={touchRuntime ? touchControls : null} onTouchChange={changeTouchControls} />}
+            {paused && <PauseOverlay timeLeft={hud?.timeLeft} echoReturnLabel={echoReturnLabel} audioSettings={audioSettings} settingsSaved={settingsSaved} onAudioSettingsChange={onAudioSettingsChange} onResume={resumeCombat} onRestart={restartCombat} onBase={onBase ? returnToBase : null} touchControls={touchRuntime ? touchControls : null} onTouchChange={changeTouchControls} />}
           </div>
       </section>
 
@@ -1557,7 +1573,7 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
   );
 }
 
-function ResultScreen({ result, assets, region, onRestart, onBase, onContinue }) {
+function ResultScreen({ result, assets, region, onRestart, onBossRetry, onBase, onContinue }) {
   const victory = result?.status === "victory" || result?.phase === "victory";
   const stats = result?.stats || {};
   const directAttempts = Math.max(0, Number(stats.shots || 0));
@@ -1583,10 +1599,19 @@ function ResultScreen({ result, assets, region, onRestart, onBase, onContinue })
     suicideDrone: "자폭 드론이 멈추면 폭발 범위가 고정됩니다. 붉은 원 밖으로 대시해 다음 무리를 노리세요.",
     sniper: "저격선이 멈추면 옆으로 피하세요. 뒤로만 물러나면 계속 사정거리 안에 남습니다.",
     rifleman: "소총병의 연사가 시작되면 탄막을 가로질러 대시하세요. 공명이 가득 찼다면 주변 탄환도 사라집니다.",
+    bossTimedBomb: stats.defeatSource === "bossTimedBomb:wrongOrder"
+      ? "폭탄을 순서대로 해제하지 못했습니다. 초록 고리가 뜨면 1번부터 차례로 누르세요. 전부 해제하면 코어가 열립니다."
+      : "폭탄 해제 시간이 끝났습니다. 설치 중에 1번을 찾고 초록 고리가 뜨면 번호순으로 누르세요. 폭발은 대시로 피할 수 없습니다.",
+    bossCharge: "돌진에 맞았습니다. 조준선이 멈추면 옆으로 대시하고, 보스가 멈춘 틈에 반격하세요.",
     bossParryFail: "파란 신호가 뜨면 패링할 수 있습니다. 금색으로 바뀔 때 패링하면 정밀 반격에 성공합니다.",
     bossRage: "분노 탄막은 처음 조준한 방향으로만 날아옵니다. 빈틈으로 빠지거나 파란 신호에 맞춰 패링하세요.",
     bossSweep: "광선 회전 방향을 확인하고, 닿기 직전에 광선을 가로질러 대시하세요.",
     boss: ({
+      verdictGrid:'× 표시가 없는 칸에서 기다렸다가 폭발이 끝난 칸으로 옮겨 가세요. 다음 판결에는 안전한 칸이 바뀝니다.',
+      memoryReplay:'지나온 길을 따라 폭발이 이어집니다. 옆으로 빠진 뒤 마지막 폭발까지 돌아가지 마세요. 봉인 원이 생기면 한 번 더 피하세요.',
+      throneCollapse:stats.worstSequence?.type === 'memoryReplay'
+        ? '경로 재판은 지나온 길 옆으로 피하세요. 왕좌 붕괴는 첫 원에서 폭발이 끝날 때까지 기다렸다가 다음 원으로 옮겨 가세요.'
+        : '첫 번째 피난 원에서 폭발이 끝날 때까지 버티세요. 화살표가 가리키는 다음 원으로 이동하면 후속타도 피할 수 있습니다.',
       railBarrage:'화살표 쪽으로 먼저 비키고, 1번 선로가 청록색으로 바뀌면 돌아가세요. 그 자리에서 0.4초 버티면 반격 시간이 늘어납니다.',
       wakeMines:'번호 순서대로 폭발합니다. 먼저 터진 자리에 나타나는 잔향을 회수하고 다음 폭발을 피하세요.',
       gravityWake:'밝은 틈에 몸을 맞추고 파문이 지나갈 때까지 기다리세요. 패링하려면 파문이 닿기 직전을 노리세요.',
@@ -1598,7 +1623,10 @@ function ResultScreen({ result, assets, region, onRestart, onBase, onContinue })
     "ark-destroyed": "방주가 파괴됐습니다. 가까이 붙은 적부터 처치하고, 수리가 가능한 아래쪽 항로를 이용하세요.",
     timeout: "작전 시간이 끝났습니다. 공격력과 연사 속도를 함께 강화해 보스전 시간을 확보하세요.",
   }[lastHit];
-  const retryTip = recoveryHint || region?.tip || (stats.resonanceBursts
+  const mission = result?.expedition?.mission;
+  const missionRecord = victory ? missionDebrief(mission) : "";
+  const syncHint = finalSyncHint(mission, lastHit);
+  const retryTip = syncHint || recoveryHint || region?.tip || (stats.resonanceBursts
     ? "적이 공격하기 직전에 대시하면 완벽 회피가 발동해 다음 대시를 0.8초 더 빨리 쓸 수 있습니다."
     : "연속 처치로 공명을 100% 채운 뒤 대시하세요. 주변 탄환을 지우고 6초 동안 공격 피해가 30% 증가합니다.");
   const campaignRewards = result?.campaignRewards;
@@ -1619,7 +1647,18 @@ function ResultScreen({ result, assets, region, onRestart, onBase, onContinue })
         <div className="result-emblem">{victory ? <Trophy weight="fill" /> : <Warning weight="fill" />}</div>
         <div className="result-kicker">{victory ? `${bossDisplayName} 격파` : mixedRegionName(region)}</div>
         <h1>{victory ? "작전 성공" : "작전 실패"}</h1>
-        <p>{victory ? missionReport || `${region?.koreanName || region?.name || "이 구역"}의 추론핵을 파괴했습니다. 작전 기록을 기지에 저장합니다.` : retryTip}</p>
+        <p>
+          {victory ? <>
+            {missionRecord && <strong className="result-mission-record">{missionRecord}</strong>}
+            {missionReport || `${region?.koreanName || region?.name || "이 구역"}의 추론핵을 파괴했습니다. 기지에서 보상을 확인하세요.`}
+          </> : <>
+            {result?.boss && <strong className="result-boss-left">
+              보스 체력 {Math.ceil(result.boss.hp * 100 / result.boss.maxHp)}% 남음
+              {stats.worstSequence && ` · ${stats.worstSequence.label} ${stats.worstSequence.hits}회 피격`}
+            </strong>}
+            {retryTip}
+          </>}
+        </p>
         {bossArt && <span className="result-boss" aria-hidden="true" style={{
           backgroundImage: `url("${bossArt}")`, backgroundPosition: `${bossFrame * 50}% center`,
           backgroundSize: "300% 100%", aspectRatio: "1",
@@ -1666,10 +1705,11 @@ function ResultScreen({ result, assets, region, onRestart, onBase, onContinue })
         )}
         <div className="result-actions">
           {victory ? (
-            <button className="primary-cta result-continue" type="button" onClick={onContinue || onBase}><span>작전 기록 저장 · 계속</span><ArrowRight weight="bold" /></button>
+            <button className="primary-cta result-continue" type="button" onClick={onContinue || onBase}><span>계속</span><ArrowRight weight="bold" /></button>
           ) : (
             <>
-              <button className="primary-cta" type="button" onClick={onRestart}><span>같은 구역 재도전</span><ArrowCounterClockwise weight="bold" /></button>
+              {onBossRetry && <button className="primary-cta result-boss-retry" type="button" onClick={onBossRetry}><span>보스전 재도전<small>레벨과 강화 유지</small></span><ArrowCounterClockwise weight="bold" /></button>}
+              <button className={onBossRetry ? "result-base-return result-from-start" : "primary-cta"} type="button" onClick={onRestart}><span>{onBossRetry ? "구역 처음부터" : "같은 구역 재도전"}</span><ArrowCounterClockwise weight="bold" /></button>
               {onBase && <button className="result-base-return" type="button" onClick={onBase}><span>헤이븐-09로 귀환</span><HouseLine weight="bold" /></button>}
             </>
           )}
@@ -2189,7 +2229,7 @@ export function App() {
     return completed;
   }, [activeSlotId, campaign, openPostVictoryStep, prepareSurface]);
 
-  const finish = useCallback((nextResult) => {
+  const finish = useCallback((nextResult, retryBoss) => {
     const status = nextResult?.status || nextResult?.phase;
     const regionId = nextResult?.regionId || activeRegionId;
     if (status === "victory" && activeSlotId) {
@@ -2216,7 +2256,7 @@ export function App() {
       setScreen("result");
       return;
     }
-    setResult({ ...nextResult, regionId });
+    setResult({ ...nextResult, regionId, retryBoss });
     setScreen("result");
   }, [activeRegionId, activeSlotId, campaign]);
 
@@ -2599,9 +2639,10 @@ export function App() {
           onToggleSound={toggleSound}
           onAudioSettingsChange={updateAudioSettings}
           onFinish={finish}
-          onBase={activeSlot?.homeBaseUnlocked ? () => setScreen("base") : null}
+          restoreBossEntry={result?.retryBoss}
+          onBase={activeSlot?.homeBaseUnlocked ? () => { setResult(null); setScreen("base"); } : null}
           showCombatTutorial={Boolean(activeSlot && !activeSlot.combatOverlaySeen && !debugGuideBypass && audioSettings.combatHintsEnabled !== false)}
-          skipOpeningNarrative={repeatSortie}
+          skipOpeningNarrative={repeatSortie || Boolean(result?.retryBoss)}
           onCombatTutorialComplete={finishCombatOverlay}
           preparing={screen === "sortie"}
           onRuntimeProgress={handleCombatRuntimeProgress}
@@ -2620,7 +2661,11 @@ export function App() {
   } else if (screen === "return") {
     content = <ReturnCinematicScreen region={activeRegion} backgroundSource={campaignAssets.returnToHaven} onComplete={() => consumePostVictoryScene("return")} />;
   } else if (screen === "result") {
-    content = <ResultScreen result={result} assets={assets} region={activeRegion} onRestart={() => launchCombat(activeRegionId)} onBase={activeSlot?.homeBaseUnlocked ? () => setScreen("base") : null} onContinue={continuePostVictory} />;
+    content = <ResultScreen result={result} assets={assets} region={activeRegion}
+      onBossRetry={result?.retryBoss ? () => setScreen("game") : null}
+      onRestart={() => launchCombat(activeRegionId)}
+      onBase={activeSlot?.homeBaseUnlocked ? () => { setResult(null); setScreen("base"); } : null}
+      onContinue={continuePostVictory} />;
   } else {
     content = (
       <IntroScreen

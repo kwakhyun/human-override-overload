@@ -5,8 +5,8 @@ export const SORTIE_BRIEFINGS = Object.freeze({
   ...Object.fromEntries(Object.values(TERMINAL_CAMPAIGN).map(r => [r.id, { enemies: r.enemies, danger: r.danger, tip: r.tip }])),
   'wrong-engine-core': {
     enemies: '자폭 드론이 달려드는 동안 뒤에서 소총병과 저격수가 사격합니다.',
-    danger: '보스가 사방에 탄을 뿌린 뒤 전장을 넓게 휩씁니다. 연속 돌진에도 대비하세요.',
-    tip: '설비 뒤에 숨으면 일반 탄환을 막을 수 있습니다. 길을 막는 냉각 탱크는 부수고, 보스가 돌진하면 경고선 옆으로 피하세요.',
+    danger: '보스가 돌진하면 옆으로 대시하세요. 몸체에 닿으면 큰 피해를 입습니다. 폭탄은 초록 고리가 뜨면 1번부터 누르세요.',
+    tip: '냉각 탱크를 깨고 둔해진 적을 노리세요. 레벨이 오르면 화력과 회복을 함께 챙겨 두세요.',
   },
   'glass-dune': {
     enemies: '한곳에 멈추면 여러 저격수의 조준선이 한꺼번에 겹칩니다.',

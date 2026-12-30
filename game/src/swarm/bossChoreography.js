@@ -250,6 +250,8 @@ function salvos(state, arena, type, angle, direction, center) {
   return {
     x: center.x, y: center.y, radius, width: 6, targets, warning: 1.14,
     activeLife: targets.at(-1).delay + 0.15, advice,
+    ...(regionId === 'neon-foundry' ? { label: '용광로 압착' }
+      : regionId === 'gene-vault' ? { label: '삼각 폭쇄' } : {}),
     geometry: { kind: type, centerX: center.x, centerY: center.y, targets, targetCount: targets.length },
   };
 }

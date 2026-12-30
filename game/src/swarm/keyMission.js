@@ -148,10 +148,10 @@ function sync(m,p,dt,rendReady) {
     s.wasInside=touching;
     if (!inRange) hint(m,'접속 일시정지','원 밖에서도 공격 주의','danger');
     else if (s.done && s.precise) hint(m,'정밀 차단 '+k.precise+'회','사격 차단 · 대시 −0.8초','success',1);
-    else if (s.done) hint(m,'역류 차단 '+k.parries+'회','주변 탄막 제거','success',1);
+    else if (s.done) hint(m,'역류 차단 '+k.parries+'회','주변 탄막 제거 · 다시 이동','success',1);
     else if (s.open) hint(m,'지금 진입',rendReady?'청록 원을 조준해 참격':'청록 원에서 사격 차단','ready',s.life/1.1);
     else if (s.life>1.1) hint(m,touching?'차단 대기':'역류 예고',touching?'원 안 유지 · 탄막 제거':'원이 작아질 때 들어가면 정밀 차단','normal',(2.6-s.life)/1.5);
-    else hint(m,'저격 주의','원 안을 돌며 회피','danger');
+    else hint(m,'차단 기회 종료','원 안을 돌며 회피','danger');
   }
   if (inRange) m.channel=Math.min(16,m.channel+dt);
   if (m.channel>=16-1e-6) { m.complete=true; m.channel=16; }

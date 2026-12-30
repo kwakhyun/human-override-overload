@@ -7,6 +7,32 @@ function ProgressMarks({completed, total}) {
   </span>;
 }
 
+// Zoom the minimap only while working inside a small objective. Preserve
+// north-up orientation and the actual radii of all interaction zones.
+export function MissionInset({ mission, player, enemies }) {
+  const target = mission.targets[0];
+  const { markers, inner } = mission.detail;
+  const unit = 36 / target.radius;
+  const x = world => 50 + (world - target.x) * unit;
+  const y = world => 50 + (world - target.y) * unit;
+  return <svg className="mission-inset" viewBox="0 0 100 100">
+    <path d="M0 50H100 M50 0V100" stroke="#648595" opacity=".35"/>
+    <circle cx="50" cy="50" r="36" fill="#113241" stroke="#7cd8db" strokeWidth="2"/>
+    {inner > 0 && <circle cx="50" cy="50" r={inner * unit} fill="#061320" stroke="#719399" strokeDasharray="4 3"/>}
+    {mission.ark && <path d="M50 42L56 50 50 58 44 50Z" fill="#83dfec"/>}
+    {markers.map((m, i) => <g key={i} transform={`translate(${x(m.x)} ${y(m.y)})`}
+      stroke={m.kind === 'guard' ? '#ffcf76' : '#79ffbf'} strokeWidth="2.5" fill="#21625c">
+      <circle r={m.radius * unit} strokeDasharray={m.kind === 'pad' ? '5 2' : undefined} />
+      {m.kind === 'repair' && <path d="M-6 0H6 M0 -6V6" strokeWidth="4" />}
+      {m.kind === 'counter' && <circle r="5" fill="#abffdc" />}
+    </g>)}
+    {enemies.map(enemy => <circle key={enemy.id} cx={x(enemy.x * 4096)} cy={y(enemy.y * 4096)}
+      r={enemy.elite ? 4 : 2.9} fill="#ff7089" stroke="#47121a"/>)}
+    <path d="M0 -8L7 7 0 4 -7 7Z" transform={`translate(${x(player.x * 4096)} ${y(player.y * 4096)})`}
+      stroke="#02131a" strokeWidth="2" fill="#fff" />
+  </svg>;
+}
+
 export function TerminalMissionReadout({ mission }) {
   if (!mission || mission.complete) return null;
   const {ark, tactical, channeling, count, total, routeLabel, nextImpact} = mission;
@@ -29,6 +55,7 @@ export function TerminalMissionReadout({ mission }) {
         {destination} {text}
       </span>}
       {ark ? <strong data-danger={hull<32}>선체 {hull}%{mission.reservedShield?' + 방호':''}</strong>
+        : pulse && mission.sniper && alert ? <time>저격 · 옆으로</time>
         : pulse ? <strong>차단 {mission.counters}회</strong>
         : <strong>{phase} {count}/{total}</strong>}
       {alert ? <time>{pulse?'역류':'포격'} {Math.max(.1,Math.ceil(nextImpact*10)/10).toFixed(1)}초</time>

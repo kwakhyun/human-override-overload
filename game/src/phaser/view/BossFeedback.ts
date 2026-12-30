@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { contactImminent, CONTACT_WARNING_RANGE } from '../../swarm/bossTiming.js';
 import { bossSignalRadius, counterDial } from './animation/bossFeedback';
 
 type Graphics = Phaser.GameObjects.Graphics;
@@ -83,10 +84,9 @@ export class BossFeedback {
     const contactRadius = boss.radius + player.radius;
     const dx = player.x - boss.x, dy = player.y - boss.y;
     const distance = Math.hypot(dx, dy);
-    if (player.mainWeaponId !== 'beam-sword' && boss.contactCooldown <= 0 && distance < contactRadius + 95
-        && !boss.bombSequence && !boss.parryWindow && !boss.rageWarning && !(boss.transformTimer > 0)) {
+    if (contactImminent(boss, player, distance)) {
       const a = Math.atan2(dy, dx);
-      const danger = clamp(1 - (distance - contactRadius) / 95);
+      const danger = clamp(1 - (distance - contactRadius) / CONTACT_WARNING_RANGE);
       g.lineStyle(11 * scale, INK, .87);
       arc(g, boss.x, boss.y, contactRadius, a - 1.16, 2.32);
       g.lineStyle((4 + danger * 3) * scale, RED, 1);

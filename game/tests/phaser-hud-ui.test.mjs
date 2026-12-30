@@ -180,7 +180,7 @@ test("Escape pause is guarded from modal states and supports resume, local resta
   assert.match(styles, /@media \(max-width: 720px\) and \(orientation: portrait\)[\s\S]*\.expedition-pause-toggle \{ width: 48px; height: 48px; \}/);
   assert.match(app, /\[assets, characterId, characterSkillRanksSignature, combatBonusesSignature, mainWeaponId, partyCharacterIds, mikaUnlocked, noxUnlocked, yunaUnlocked, regionId, runRevision, loadFailure, sfx, vesperUnlocked\]/);
   assert.match(app, /<PauseOverlay[\s\S]*onResume=\{resumeCombat\}[\s\S]*onRestart=\{restartCombat\}[\s\S]*onBase=\{onBase \? returnToBase : null\}[\s\S]*onTouchChange=\{changeTouchControls\} \/>/);
-  assert.match(app, /onBase=\{activeSlot\?\.homeBaseUnlocked \? \(\) => setScreen\("base"\) : null\}/);
+  assert.match(app, /onBase=\{activeSlot\?\.homeBaseUnlocked \? \(\) => \{ setResult\(null\); setScreen\("base"\); \} : null\}/);
 });
 
 test("combat onboarding follows only unlocked HUD skills and character tags render a transient side cut-in", async () => {

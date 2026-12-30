@@ -58,7 +58,7 @@ test("active Korean UI copy avoids literal-translation phrases and keeps concise
     "전투 예시 불러오는 중",
     "이 편성으로 출격",
     "보스 전장으로 자동 이동합니다",
-    "작전 기록을 기지에 저장합니다",
+    "기지에서 보상을 확인하세요",
     "산탄, 레일탄, 유도 로켓",
     "해제 실패 · 회피 불가",
     "워커 접근 · 이탈",

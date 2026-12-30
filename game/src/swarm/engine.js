@@ -1,4 +1,4 @@
-import { planRage, rageAngles, bossCue, PERFECT_PARRY, PARRY_BUFFER } from './bossTiming.js';
+import { planRage, rageAngles, bossCue, PERFECT_PARRY, PARRY_BUFFER, CONTACT_GRACE } from './bossTiming.js';
 import { resolveSortieRoster } from '../game/content/sortieFormation.js';
 import { configureSignalEncounter } from '../operations/signalRun.js';
 import { fieldGate, fieldUnit, fieldWave, missionReinforcements, fieldReadout } from './fieldDirector.js';
@@ -3282,16 +3282,22 @@ function updateHealingKits(state, dt) {
     const dy = player.y - kit.y;
     const pickupRadius = player.radius + kit.radius + 7;
     if (dx * dx + dy * dy > pickupRadius * pickupRadius) continue;
-    kit.dead = true;
     const missing = Math.max(0, player.maxHp - player.hp);
-    const scaledHeal = kit.heal * player.healingMultiplier;
-    const healed = Math.min(missing, scaledHeal);
-    player.hp = Math.min(player.maxHp, player.hp + scaledHeal);
-    player.shieldDelay = Math.min(player.shieldDelay, 0.45);
-    addText(state, healed > 0 ? `응급 수리 +${Math.round(healed)}` : "내구도 최대", player.x, player.y - 50, "#8dffc0", 0.94);
+    if (!missing && kit.marked) continue;
+    const healed = Math.min(missing, kit.heal * player.healingMultiplier);
+    if (healed > 0) {
+      kit.dead = true;
+      player.hp += healed;
+      player.shieldDelay = Math.min(player.shieldDelay, 0.45);
+      addText(state, `응급 수리 +${Math.round(healed)}`, player.x, player.y - 50, "#8dffc0", 0.94);
+      emit(state, "healthKitPicked", { x: kit.x, y: kit.y, healed });
+    } else {
+      // Identify the kit once, without spending it or retriggering the pulse every frame.
+      kit.marked = true;
+      addText(state, "내구도 최대 · 수리 키트 보존", player.x, player.y - 50, "#8dffc0", 0.94);
+    }
     burst(state, kit.x, kit.y, "#74f4ff", 14, 170, 0.62, 5);
     state.shockwaves.push({ type: "healthKit", x: kit.x, y: kit.y, maxRadius: 86, life: 0.5, maxLife: 0.5, color: "#74f4ff", width: 8 });
-    emit(state, "healthKitPicked", { x: kit.x, y: kit.y, healed });
   }
   compact(state.healthKits, keepAliveEntity);
 }
@@ -4706,6 +4712,24 @@ function buildRewardOffer(state, batchLevels = 1) {
       if (openingCombatSkills.length) pool = openingCombatSkills;
     }
     if (!pool.length) continue;
+    // A first-time rifle sortie gets a damage choice and a sustain choice
+    // before the guardian. Keep the weapon and support draws independent.
+    let focus = "";
+    if (category === "skill" && state.expedition && !state.signalRun
+      && ["wrong-engine-core", "glass-dune"].includes(state.regionId)
+      && state.player.characterId === "aegis" && state.player.mainWeaponId === "pulse-rifle") {
+      const { damage, fireRate, multishot, shield, regen } = state.build.skills;
+      const offense = state.rewardCycle === 1 && !damage && !fireRate && !multishot;
+      const sustain = state.rewardCycle === 2 && !shield && !regen;
+      if (offense || sustain) {
+        const group = offense ? ["damage", "fireRate", "multishot"] : ["shield", "regen"];
+        const choices = pool.filter(id => group.includes(id));
+        if (choices.length) {
+          pool = choices;
+          focus = offense ? "화력 추천" : "생존 추천";
+        }
+      }
+    }
     const previous = state.lastChosenByCategory[category];
     const repeatPrevious = previous && pool.includes(previous) && state.random() < 0.62;
     const offset = Math.floor(clamp(state.random(), 0, 0.999999) * pool.length);
@@ -4722,6 +4746,7 @@ function buildRewardOffer(state, batchLevels = 1) {
       mastery: currentLevel + rankGain >= maxRank,
       rankGain,
       levelsGained: batchLevels,
+      ...(focus && { focus }),
       overflowLevels: Math.max(0, batchLevels - rankGain),
     });
   }
@@ -4875,6 +4900,22 @@ function startBossPhase(state) {
   }
   if (!state.expedition) addText(state, state.boss.name, GAME_WIDTH * 0.5, 132, "#ff4b63", 1.65);
   emit(state, "bossIntro", { hp: state.boss.hp, patterns: state.boss.patterns, regionId: state.regionId });
+}
+
+// Keep only this sortie's cleared field in memory. Re-enter through the real gate
+// so healing, mission bonuses and encounter events are applied exactly once.
+export function captureBossEntry(state) {
+  if (state?.status !== "running" || state.phase !== "swarm"
+    || !state.expedition?.awaitingBossEntry || !state.expedition.reachedGate
+    || !allRouteHostilesKilled(state) || typeof structuredClone !== "function") return;
+  const { random, ...field } = state;
+  try {
+    const entry = structuredClone({ ...field, events: [] });
+    return (regionId) => regionId === entry.regionId ? { ...structuredClone(entry), random } : undefined;
+  } catch {
+    // An unsupported browser or an uncloneable effect must never block entry.
+    return;
+  }
 }
 
 export function enterBossRoom(state) {
@@ -6172,6 +6213,11 @@ function updateBoss(state, dt, input, mechanicDt = dt) {
     boss.moveBlend += (0 - boss.moveBlend) * (1 - Math.exp(-dt * 8));
     return;
   }
+  // A staggered or transforming core cannot ram. Allow a short disengage
+  // after its attack resumes. Authored charge damage is handled separately.
+  if (boss.weakness > 0 || boss.groggy > 0 || boss.transformTimer > 0 || boss.parryWindow) {
+    boss.contactCooldown = Math.max(boss.contactCooldown, CONTACT_GRACE);
+  }
   const charging = (boss.activePattern?.type === "charge" || boss.activePattern?.type === "multiCharge")
     && boss.activePattern?.phase === "active";
   const warning = boss.activePattern?.phase === "warning" || (boss.activePattern?.lockOrigin && !charging) || boss.rageWarning;
@@ -6464,6 +6510,12 @@ function buildExpeditionMinimap(state) {
     worldWidth: EXPEDITION_WORLD_WIDTH,
     worldHeight: EXPEDITION_WORLD_HEIGHT,
     playableInset: EXPEDITION_ARENA.left,
+    repairs: state.player.hp < state.player.maxHp * .7
+      ? state.healthKits.filter(kit => !kit.dead)
+        .map(kit => ({ id: kit.id, ...normalizeExpeditionMinimapPoint(kit.x, kit.y),
+          distance: Math.hypot(kit.x - state.player.x, kit.y - state.player.y) }))
+        .sort((a, b) => a.distance - b.distance).slice(0, 3)
+      : [],
     player,
     enemies,
     gates,

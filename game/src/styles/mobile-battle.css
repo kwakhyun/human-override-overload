@@ -1,3 +1,25 @@
+#root .route-minimap-repair {
+  position:absolute; z-index:3; width:9px; height:9px; border-radius:2px;
+  background:linear-gradient(#79ffba,#79ffba) center/33% 100% no-repeat,
+    linear-gradient(#79ffba,#79ffba) center/100% 33% no-repeat, #002926;
+  transform:translate(-50%,-50%); box-shadow:0 0 2px #031d1c;
+}
+#root .route-minimap-repair[data-nearest=true] { outline:1px solid #79ffba; outline-offset:1px; }
+#root [data-touch-hand] .route-minimap-repair { width:7px; height:7px; }
+#root [data-touch-hand] .route-minimap-repair[data-nearest=false] { display:none; }
+#root .reward-card[data-recommended=true] { border-color:#79ffba; }
+#root .result-boss-left { color:#ffbe90; display:block; margin-bottom:4px; }
+#root .result-mission-record { display:block; margin-bottom:4px; color:#84efdb; }
+#root .result-actions .result-boss-retry small { display:block; margin-top:3px; color:inherit; font-size:11px; opacity:.86; }
+@media(min-width: 901px) and (min-height: 541px) {
+  #root .result-actions:has(.result-boss-retry) { grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); }
+  #root .result-actions:has(.result-boss-retry) button { padding:0 15px; font-size:16px; gap:6px; }
+}
+@media(max-width: 620px) {
+  #root .overload-result .result-actions:has(.result-boss-retry) button { font-size:13px; padding:6px 4px; }
+  #root .result-actions:has(.result-boss-retry) svg { display:none; }
+}
+
 /* Combat uses the viewport, never a letterboxed 16:9 hit surface on phones. */
 #root .expedition-game[data-touch-hand] {
   --top: max(6px, env(safe-area-inset-top));

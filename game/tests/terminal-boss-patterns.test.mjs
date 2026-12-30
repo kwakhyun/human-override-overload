@@ -162,6 +162,25 @@ test('memory replay reverses in phase three and never stacks stationary duplicat
   assert.equal(first.zones.filter(z => z.shape.kind === 'line').length, 0);
 });
 
+test('defeat review keeps the most damaging multi-hit cast, excluding shielded hits', () => {
+  const trail = [660, 860, 660, 860].map(x => ({ x, y: 540 }));
+  const s = encounter('memoryReplay', 1, { hp: 500 }, trail);
+  let hits = 0;
+  const apply = amount => {
+    if (hits++ > 0) s.player.hp = Math.max(0, s.player.hp - amount);
+    return true;
+  };
+  for (let i = 0; i < 400 && s.boss.activePattern; i++) stepTerminalBossPattern(s, 1 / 60, apply, s.events.emit);
+  assert.equal(hits, 5);
+  assert.deepEqual(s.stats.worstSequence, { type: 'memoryReplay', label: '경로 재판', hits: 4, loss: 360 });
+  s.boss.patterns = ['throneCollapse'];
+  beginTerminalBossPattern(s, s.events.emit);
+  s.player.x = 50;
+  for (let i = 0; i < 500 && s.boss.activePattern; i++) stepTerminalBossPattern(s, 1 / 60, apply, s.events.emit);
+  assert.equal(hits, 7);
+  assert.equal(s.stats.worstSequence.type, 'memoryReplay');
+});
+
 test('the last memory seal gives time to reposition and never chases a moving pilot', () => {
   const s = encounter('memoryReplay', 2);
   const p = s.boss.activePattern, seal = p.zones.at(-1);

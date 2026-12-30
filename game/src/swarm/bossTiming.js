@@ -2,7 +2,19 @@
 // optional rage counters on the simulation clock with normal movement.
 export const PERFECT_PARRY = 0.24;
 export const PARRY_BUFFER = 0.1;
+export const CONTACT_GRACE = .42;
+export const CONTACT_WARNING_RANGE = 165;
 const TAU = Math.PI * 2;
+
+// Warn while there is still time to leave the rim after a counter or a phase change.
+export function contactImminent(boss, player, distance = Math.hypot(player.x - boss.x, player.y - boss.y)) {
+  const attack = boss.activePattern;
+  const charging = attack?.phase === 'active' && (attack.type === 'charge' || attack.type === 'multiCharge');
+  return player.mainWeaponId !== 'beam-sword' && boss.contactCooldown <= CONTACT_GRACE
+    && !boss.bombSequence && !boss.parryWindow && !charging
+    && !(boss.transformTimer > 0 || boss.weakness > 0 || boss.groggy > 0)
+    && distance < player.radius + boss.radius + CONTACT_WARNING_RANGE;
+}
 
 export function planRage(boss, player, arena) {
   const late = boss.stage === 3;
@@ -153,17 +165,19 @@ export function bossCue(boss, player) {
   if (!p && boss.relayCharges!=null && boss.patternIndex===0) {
     return {name:'중계 동기화',advice:'조율 방전 2회당 반격 충전 1개',phase:'open',life:0,duration:0};
   }
-  const contact = player.mainWeaponId !== 'beam-sword' && boss.contactCooldown <= 0 &&
-    Math.hypot(player.x - boss.x, player.y - boss.y) < player.radius + boss.radius + 95;
-  if (!p && !contact) return null;
+  if (contactImminent(boss, player)) {
+    return { phase: 'contact', name: '충돌 임박', advice: '붉은 경계 밖으로 이동',
+      life: boss.contactCooldown, duration: boss.contactCooldown > 0 ? CONTACT_GRACE : 0 };
+  }
+  if (!p) return null;
   const c = p?.counter;
   const next = p?.nextFireIn > 0;
   const life = next ? p.nextFireIn : (p?.life ?? 0);
   const upcoming = next && p.zones.find(z => !z.fired && Math.abs(z.start + z.warning - p.elapsed - life) < 1e-6);
   const duration = next ? upcoming?.warning : p?.maxLife;
   return {
-    phase: contact ? 'contact' : p?.phase || 'warning', name: contact ? '충돌 임박' : p.label || '',
-    advice: contact ? '대시로 거리 벌리기' : c && p.hit ? '돌파 실패 · 남은 공격 회피' : p.advice,
+    phase: p.phase || 'warning', name: p.label || '',
+    advice: c && p.hit ? '돌파 실패 · 남은 공격 회피' : p.advice,
     life, duration: Math.max(life, duration || 0),
     step: p?.steps > 1 ? [upcoming?.order ?? p.step, p.steps]
       : p?.chargeCount > 1 ? [p.chargeIndex, p.chargeCount] : null,

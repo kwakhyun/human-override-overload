@@ -27,7 +27,7 @@ function tactical(m, label, detail, tone, value) {
 function rifleBearing(state) {
   const p = state.player;
   if (p.invulnerability > .34) return null;
-  const shot = incomingShot(state.enemyProjectiles || [], p);
+  const shot = incomingShot(state.enemyProjectiles || [], p, 'rifleman');
   if (shot?.kind === 'rifleman') return Math.atan2(shot.vy,shot.vx);
   let first = Infinity, bearing = null;
   for (const e of state.enemies) {

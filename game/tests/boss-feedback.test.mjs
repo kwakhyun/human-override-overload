@@ -1,13 +1,26 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  BossImpactSampler, bossSignalRadius, counterDial, dangerArcs, impactTint, impactWeight, portraitOverscan,
+  BossImpactSampler, bossSignalRadius, counterDial, frameDuel, dangerArcs, impactTint, impactWeight, portraitOverscan,
 } from '../src/phaser/view/animation/bossFeedback.ts';
 import { isRingGap } from '../src/swarm/bossChoreography.js';
 import { bossCue, planRage, rageAngles } from '../src/swarm/bossTiming.js';
 import { resolveEventSound } from '../src/ui/combat/combatPresentation.js';
 
 const TAU = Math.PI * 2;
+
+test('contact warning counts down the release grace, never the unrelated attack timer', () => {
+  const boss = { active: true, x: 0, y: 0, radius: 100, contactCooldown: .32,
+    activePattern: { type: 'radial', phase: 'active', life: 1.2, maxLife: 2 } };
+  const player = { x: 106, y: 0, radius: 12 };
+  const cue = bossCue(boss, player);
+  assert.equal(cue.phase, 'contact');
+  assert.equal(cue.life, .32);
+  assert.equal(bossCue({ ...boss, contactCooldown: 0 }, player).duration, 0);
+  assert.equal(bossCue(boss, { ...player, mainWeaponId: 'beam-sword' }).phase, 'active');
+  boss.activePattern.type = 'charge';
+  assert.equal(bossCue(boss, player).phase, 'active');
+});
 const covered = (angle, arcs) => arcs.some(({ start, end }) =>
   ((angle - start) % TAU + TAU) % TAU < end - start);
 
@@ -75,6 +88,23 @@ test('short and tall phones center the full boss floor and retain readable marke
     assert.ok(bossSignalRadius(57, zoom, 32) * zoom >= 31.99);
   }
   assert.equal(portraitOverscan(390, .78, 1080), 0);
+});
+
+test('the desktop lens clears both HUD rows at opposite corners and preserves the normal view', () => {
+  const center = { x:960, y:540 };
+  for (const zoom of [.68, .78, .98]) {
+    assert.deepEqual(frameDuel(center, zoom, 1280, 720, {x:820,y:540}, {x:1390,y:540}), {...center, zoom});
+    for (const y of [75, 1005]) {
+      const player = { x:80, y }, boss = { x:1730, y:1080-y };
+      const bombs = [{ x:1380, y:123 }, { x: 500, y:940 }];
+      const frame = frameDuel(center, zoom, 1280, 720, player, boss, bombs);
+      for (const point of [player, boss, ...bombs]) {
+        const sx = .5 + (point.x - frame.x) * frame.zoom / 1280;
+        const sy = .5 + (point.y - frame.y) * frame.zoom / 720;
+        assert.ok(sx >= .069 && sx <= .931 && sy >= .219 && sy <= .761);
+      }
+    }
+  }
 });
 
 test('existing audio cues distinguish preparation, firing, ordinary and perfect counters', () => {

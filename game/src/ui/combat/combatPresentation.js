@@ -16,6 +16,26 @@ export const BOSS_NAME_KO = Object.freeze({
   "SOVEREIGN CORE": "소버린 추론핵 · SOVEREIGN CORE",
 });
 
+export function missionDebrief(mission) {
+  if (!mission?.complete) return "";
+  if (mission.kind === "relays") return `중계기 ${mission.captured}/3 · 반격 충전 ${mission.relayCharges}/3`;
+  if (mission.kind === "escort" && mission.ark) {
+    const hull = Math.ceil(100 * mission.ark.hp / mission.ark.maxHp);
+    return `${mission.routeLabel} · 선체 ${hull}% · 요격 ${mission.intercepts}회`;
+  }
+  if (mission.kind === "keys") return `인증 키 ${mission.deposited}/3 · 역류 차단 ${mission.counters}/4`;
+  return "";
+}
+
+export function finalSyncHint(mission, lastHit) {
+  if (mission?.kind !== "keys" || !mission.channeling || mission.complete || lastHit === "timeout") return "";
+  const time = Math.max(1, Math.ceil(16 - mission.channel));
+  const status = `최종 접속까지 ${time}초 남음 · 역류 차단 ${mission.counters}/4. `;
+  return status + (lastHit === "sniper"
+    ? "차단 뒤에도 저격탄이 날아옵니다. 접속 원 안에서 옆으로 움직이세요."
+    : "방벽을 아껴 두세요. 청록 원이 작아질 때 들어가면 정밀 차단으로 주변 적의 사격을 멈춥니다.");
+}
+
 export function mixedRegionName(region) {
   if (!region) return "작전 구역";
   const korean = region.koreanName || region.name || "작전 구역";

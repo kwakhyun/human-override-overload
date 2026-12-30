@@ -24,6 +24,25 @@ export function portraitOverscan(height: number, zoom: number, worldHeight: numb
   return Math.max(0, (height / Math.max(.2, zoom) - worldHeight) / 2);
 }
 
+type Point = { x: number; y: number };
+
+// Protect the live play area between the objective and ability bar. Keep the
+// simulation's center and the user's zoom whenever both actors already fit.
+export function frameDuel(camera: Point, zoom: number, width: number, height: number,
+  player: Point, boss: Point, bombs: (Point & { exploded?: boolean })[] = []) {
+  let left = Math.min(player.x, boss.x), right = Math.max(player.x, boss.x);
+  let top = Math.min(player.y, boss.y), bottom = Math.max(player.y, boss.y);
+  for (const bomb of bombs) {
+    if (bomb.exploded) continue;
+    left = Math.min(left, bomb.x); right = Math.max(right, bomb.x);
+    top = Math.min(top, bomb.y); bottom = Math.max(bottom, bomb.y);
+  }
+  const fit = Math.min(zoom, width * .86 / Math.max(1, right - left), height * .54 / Math.max(1, bottom - top));
+  const x = Math.max(right - width * .43 / fit, Math.min(camera.x, left + width * .43 / fit));
+  const y = Math.max(bottom - height * .26 / fit, Math.min(camera.y, top + height * .28 / fit));
+  return { x, y, zoom: fit };
+}
+
 // Leave the whole angular corridor empty, even when it straddles ±π.
 export function dangerArcs(center: number, halfAngle: number, count: number) {
   if (!(halfAngle > 0) || !Number.isFinite(center)) return [{ start: 0, end: TAU }];
