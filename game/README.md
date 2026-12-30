@@ -56,13 +56,15 @@
 
 [구역별 실측 결과와 재현 방법](docs/project/field-balance-ko.md)
 
-## 이전 버전 인게임 미리보기
+## 인게임 미리보기
+
+[![게임 시작과 잔향 구조전 체험 출격을 선택하는 타이틀 화면](docs/project/media/screenshots/01-title.png)](https://human-override-overload.khyun97.chatgpt.site)
 
 | 헤이븐-09 로비 | 실시간 구역 전투 |
 | --- | --- |
 | ![이지스와 함께 출격을 준비하는 메인 로비](docs/project/media/screenshots/02-haven-lobby.png) | ![미카의 구역 전투와 스킬·교대 인터페이스](docs/project/media/screenshots/06-region-combat.png) |
 
-[타이틀·전투원 정보·작전 지도·출격 편성·방어전까지 전체 스크린샷 보기](../README.md#인게임-스크린샷)
+[전투원 정보·작전 지도·출격 편성·기지 방어전까지 전체 스크린샷 보기](../README.md#인게임-스크린샷)
 
 ## 실행과 검사
 

@@ -1,6 +1,6 @@
 # HUMAN OVERRIDE: OVERLOAD
 
-![HUMAN OVERRIDE: OVERLOAD 인게임 타이틀 화면](game/docs/project/media/screenshots/01-title.png)
+[![이지스와 궤도 도시를 배경으로 게임 시작과 잔향 구조전을 선택하는 타이틀 화면](game/docs/project/media/screenshots/01-title.png)](https://human-override-overload.khyun97.chatgpt.site)
 
 [**브라우저에서 플레이**](https://human-override-overload.khyun97.chatgpt.site) · [전투원별 연계](game/README.md#연계와-교대) · [PC·모바일 조작](#캠페인-조작) · [로컬 실행](#빠른-실행)
 
@@ -29,7 +29,7 @@
 
 ## 인게임 스크린샷
 
-타이틀과 아래 스크린샷은 2026년 9월 9일에 촬영한 이전 버전입니다. 전투원과 구역을 해금한 소개용 저장 데이터를 사용했습니다. 현재 화면 구성과 대사는 사진과 다를 수 있습니다.
+타이틀과 아래 여섯 장면은 한국어 문구와 전투원 대사를 개선한 배포용 빌드를 1600 × 900 화면에서 직접 촬영했습니다. 기지와 전투 화면에는 다섯 전투원이 합류하고 6구역까지 해방한 소개용 저장 데이터를 사용했습니다.
 
 | 헤이븐-09 메인 로비 | 전투원 정보 · 미카 |
 | --- | --- |
@@ -38,13 +38,13 @@
 
 | 작전 권역 선택 | 출격 편성 |
 | --- | --- |
-| ![소버린 내부망과 외곽 생산권역을 선택하는 작전 지도](game/docs/project/media/screenshots/04-operation-map.png) | ![오답 엔진 중앙로 작전 안내와 이지스·미카 두 명 편성](game/docs/project/media/screenshots/05-sortie-preparation.png) |
-| 내부망·외곽 권역·종단 궤도의 아홉 구역을 해방합니다. | 적·보스 공략과 보상을 확인하고 선봉·교대 전투원을 정합니다. |
+| ![소버린 내부망과 외곽 생산권역을 해방한 뒤 종단 궤도권이 열린 작전 지도](game/docs/project/media/screenshots/04-operation-map.png) | ![오답 엔진 중앙로에 유나를 선봉으로, 이지스를 교대 전투원으로 편성한 화면](game/docs/project/media/screenshots/05-sortie-preparation.png) |
+| 세 권역의 해방 현황을 확인하고 다음 작전지인 일식 중계항으로 이동합니다. | 유나를 선봉에 세우고 이지스와 교대할 준비를 합니다. 왼쪽에서 적과 보스 공략을 펼쳐 볼 수 있습니다. |
 
 | 구역 실시간 전투 | 헤이븐 기지 방어전 |
 | --- | --- |
-| ![미카가 기계 군단과 교전하는 전장과 하단 스킬·교대 HUD](game/docs/project/media/screenshots/06-region-combat.png) | ![방어 패드에 포탑을 배치하고 기계 군단의 공세를 막는 기지 방어전](game/docs/project/media/screenshots/07-base-defense.png) |
-| 이동·대시·전용 스킬·교대로 웨이브를 돌파합니다. | 포탑 배치와 전술 명령으로 중앙 코어를 지킵니다. |
+| ![미카의 심장박동 카니발이 펼쳐진 전장과 이지스 연계 교대 표시](game/docs/project/media/screenshots/06-region-combat.png) | ![헤이븐 외곽선에서 포탑 네 개로 세 진입로의 드론을 막는 모습](game/docs/project/media/screenshots/07-base-defense.png) |
+| 미카의 심장박동 카니발로 주변을 정리한 뒤 이지스로 교대하면 연사 속도가 5초 동안 25% 증가합니다. | 펄스 포탑과 연쇄 전격을 배치해 세 방향에서 밀려오는 드론을 막습니다. |
 
 ## 문서와 플레이
 
