@@ -40,7 +40,7 @@ export function createDefenseGame(parent: HTMLElement, callbacks: DefenseSceneCa
     : "full";
   const logicalWidth = portrait ? 720 : 1280;
   const logicalHeight = portrait ? 1280 : 720;
-  const boot = new DefenseBootScene(stageId, assetProfile, (callbacks as any).onLoadProgress);
+  const boot = new DefenseBootScene(stageId, assetProfile, callbacks.onLoadProgress, callbacks.onLoadError);
   const battle = new DefenseScene(stageId, doctrineId, callbacks, portrait);
   const game = new Phaser.Game({
     type: Phaser.AUTO,

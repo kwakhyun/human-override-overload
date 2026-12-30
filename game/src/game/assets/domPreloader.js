@@ -33,23 +33,25 @@ export function preloadDomImage(source) {
   const pending = new Promise((resolve) => {
     const image = new Image();
     image.decoding = "async";
+    const done = (ok) => {
+      clearTimeout(timer);
+      image.onload = null;
+      image.onerror = null;
+      resolve({ source: normalized, ok });
+    };
+    const timer = setTimeout(() => done(false), 8000);
     image.onload = async () => {
-      // Some WebKit/embedded-browser builds leave decode() pending even after
-      // onload. Never let an optional decode optimization block navigation.
       await decodeBestEffort(image);
-      image.onload = null;
-      image.onerror = null;
-      resolve({ source: normalized, ok: true });
+      done(true);
     };
-    image.onerror = () => {
-      image.onload = null;
-      image.onerror = null;
-      resolve({ source: normalized, ok: false });
-    };
+    image.onerror = () => done(false);
     image.src = normalized;
   });
 
   preloadCache.set(normalized, pending);
+  pending.then(({ ok }) => {
+    if (!ok) preloadCache.delete(normalized);
+  });
   return pending;
 }
 
@@ -74,6 +76,21 @@ export async function preloadDomImages(sources, onProgress) {
   }));
 
   return { loaded, failed, total: uniqueSources.length };
+}
+
+// Keep the image request alive, but don't trap navigation behind a slow illustration.
+export async function waitForSurface(sources, onProgress, budgetMs = 1200) {
+  let waiting = true;
+  let timer;
+  try {
+    await Promise.race([
+      preloadDomImages(sources, progress => { if (waiting) onProgress?.(progress); }),
+      new Promise(resolve => { timer = setTimeout(resolve, budgetMs); }),
+    ]);
+  } finally {
+    waiting = false;
+    clearTimeout(timer);
+  }
 }
 
 export function scheduleDomImagePreload(sources) {

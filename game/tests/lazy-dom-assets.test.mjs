@@ -13,13 +13,15 @@ test("DOM art uses scoped decode warmups without mirroring Phaser texture groups
 
   assert.match(source, /const DOM_ASSET_REFS = Object\.freeze\(Object\.fromEntries/);
   assert.match(source, /Object\.freeze\(\{ src: source \}\)/);
-  assert.match(source, /INITIAL_DOM_ASSET_KEYS = Object\.freeze\(\["intro"\]\)/);
+  assert.match(source, /className="intro-key-art" src=\{assets\.intro\.src\} onError=/);
+  assert.doesNotMatch(source, /useGameAssets\(/);
+  assert.match(source, /screen !== "save" && screen !== "story"/);
   assert.doesNotMatch(source, /commandButtonStates/);
   assert.match(source, /scheduleDomImagePreload\(domAssetSources\(baseSurfaceAssetKeys\(activeCharacterId\)\)\)/);
   assert.match(source, /function baseSurfaceAssetKeys\(characterId\)/);
   assert.doesNotMatch(source, /scheduleDomImagePreload\(\[[\s\S]*regionPreviewSources/);
   assert.match(source, /const availableCombatPortraitKeys = new Set\(\["player", "rheaControlOfficer", characterPortraitAssetKey\(characterId\)\]\)/);
-  assert.match(source, /preloadDomImages\(domAssetSources\(\[\.\.\.availableCombatPortraitKeys\]\)\)/);
+  assert.match(source, /waitForSurface\(domAssetSources\(\[\.\.\.availableCombatPortraitKeys\]\)/);
   assert.match(source, /scheduleDomImagePreload\(domAssetSources\(COMBAT_REWARD_DOM_ASSET_KEYS\)\)/);
   assert.ok(source.indexOf("scheduleDomImagePreload(domAssetSources(COMBAT_REWARD_DOM_ASSET_KEYS))") > source.indexOf("onRuntimeReadyRef.current?.()"));
   assert.doesNotMatch(source, /Promise\.all\(Object\.entries\(ASSET_PATHS\)/);

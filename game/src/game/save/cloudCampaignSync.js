@@ -98,7 +98,10 @@ export function startCampaignCloudSync(options = {}) {
     try { return globalThis.localStorage; } catch { return null; }
   })();
   const fetchImpl = options.fetchImpl ?? globalThis.fetch?.bind(globalThis);
-  if (!storage || !fetchImpl || typeof globalThis?.addEventListener !== "function") return () => {};
+  if (!storage || !fetchImpl || typeof globalThis?.addEventListener !== "function") {
+    options.onStatus?.("offline");
+    return () => {};
+  }
 
   let stopped = false;
   let revision = 0;
@@ -106,15 +109,59 @@ export function startCampaignCloudSync(options = {}) {
   let pendingCampaign = null;
   let debounceTimer = null;
   let flushing = null;
+  let restoring = null;
+  let retryTimer = null;
+  let localOnly = false;
+  const latestLocal = () => options.getUnsavedCampaign?.() ?? loadCampaign(storage);
+  let retryDelay = 5000;
+
+  function status(value, details) {
+    if (stopped) return;
+    options.onStatus?.(value);
+    dispatchStatus(value, details);
+    clearTimeout(retryTimer);
+    if (value === "synced") retryDelay = 5000;
+    if (value === "offline") {
+      // A service outage doesn't necessarily produce a browser "online" event.
+      retryTimer = setTimeout(initialize, retryDelay);
+      retryDelay = Math.min(60000, retryDelay * 2);
+    }
+  }
+
+  function unavailable(error) {
+    // Static previews have no save service. Avoid polling a missing endpoint.
+    if (error.status === 404) {
+      localOnly = true;
+      pendingCampaign = null;
+      status("local");
+      return;
+    }
+    status("offline", { message: error.message });
+  }
+
+  async function request(url, init) {
+    // Small saves can finish even if the tab closes during the PUT.
+    const keepalive = init.method === "PUT" && new Blob([init.body]).size <= 60 * 1024;
+    if (AbortSignal.timeout) return fetchImpl(url, { ...init, keepalive, signal: AbortSignal.timeout(8000) });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      return await fetchImpl(url, { ...init, keepalive, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
   async function createIdentity() {
-    const payload = await readJson(await fetchImpl(SESSION_ENDPOINT, {
+    const payload = await readJson(await request(SESSION_ENDPOINT, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ client: "web" }),
     }));
-    identity = { profileId: payload.profile.id, token: payload.token };
-    writeIdentity(storage, identity);
+    if (stopped) throw new Error("Cloud sync stopped");
+    const next = { profileId: payload.profile.id, token: payload.token };
+    writeIdentity(storage, next);
+    identity = next;
     revision = 0;
     return identity;
   }
@@ -125,10 +172,12 @@ export function startCampaignCloudSync(options = {}) {
 
   async function authorizedFetch(url, init = {}, retrySession = true) {
     const currentIdentity = await ensureIdentity();
-    const response = await fetchImpl(url, {
+    if (stopped) throw new Error("Cloud sync stopped");
+    const response = await request(url, {
       ...init,
       headers: { ...init.headers, authorization: `Bearer ${currentIdentity.token}` },
     });
+    if (stopped) throw new Error("Cloud sync stopped");
     if (response.status === 401 && retrySession) {
       identity = null;
       writeIdentity(storage, null);
@@ -139,10 +188,11 @@ export function startCampaignCloudSync(options = {}) {
   }
 
   function applyMergedCampaign(merged, currentLocal) {
-    if (!sameDocument(merged, currentLocal)) {
+    if (!stopped && !sameDocument(merged, currentLocal)) {
       // A queued upload must not undo the merge after conflict recovery.
       if (pendingCampaign) pendingCampaign = merged;
-      saveCampaign(merged, storage, { notify: false });
+      const saved = saveCampaign(merged, storage, { notify: false });
+      options.onLocalSave?.(saved, merged);
       options.onCampaign?.(merged);
     }
   }
@@ -161,26 +211,26 @@ export function startCampaignCloudSync(options = {}) {
     if (response.status === 409 && retryConflict) {
       const remotePayload = await readJson(await authorizedFetch(SAVE_ENDPOINT));
       revision = Number(remotePayload.revision || 0);
-      const local = loadCampaign(storage);
+      const local = latestLocal();
       const merged = mergeCampaignDocuments(local, remotePayload.campaign || local);
       applyMergedCampaign(merged, local);
       return upload(merged, false);
     }
     const payload = await readJson(response);
     revision = Number(payload.revision || revision);
-    dispatchStatus("synced", { revision, updatedAt: payload.updatedAt });
+    if (!pendingCampaign) status("synced", { revision, updatedAt: payload.updatedAt });
   }
 
   async function flush() {
     debounceTimer = null;
-    if (stopped || flushing || !pendingCampaign) return flushing;
+    if (stopped || restoring || flushing || !pendingCampaign) return flushing;
     const campaign = pendingCampaign;
     pendingCampaign = null;
-    dispatchStatus("syncing", { revision });
+    status("syncing", { revision });
     flushing = upload(campaign)
       .catch((error) => {
         pendingCampaign ??= campaign;
-        dispatchStatus("offline", { message: error.message });
+        unavailable(error);
       })
       .finally(() => {
         flushing = null;
@@ -192,36 +242,66 @@ export function startCampaignCloudSync(options = {}) {
   }
 
   function scheduleUpload(campaign) {
+    if (stopped || localOnly) return;
     pendingCampaign = sanitizeCampaign(campaign);
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(flush, SYNC_DEBOUNCE_MS);
   }
 
-  async function initialize() {
-    dispatchStatus("connecting");
+  async function restore() {
+    status("connecting");
     try {
       const remotePayload = await readJson(await authorizedFetch(SAVE_ENDPOINT));
+      if (stopped) return;
       revision = Number(remotePayload.revision || 0);
-      const local = loadCampaign(storage);
+      const local = latestLocal();
       const merged = remotePayload.campaign ? mergeCampaignDocuments(local, remotePayload.campaign) : local;
       applyMergedCampaign(merged, local);
-      if (!remotePayload.campaign || !sameDocument(merged, remotePayload.campaign)) scheduleUpload(merged);
-      else dispatchStatus("synced", { revision, updatedAt: remotePayload.updatedAt });
+      if (merged.slots.some(Boolean) && !sameDocument(merged, remotePayload.campaign)) {
+        status("syncing", { revision });
+        scheduleUpload(merged);
+      } else {
+        pendingCampaign = null;
+        status("synced", { revision, updatedAt: remotePayload.updatedAt });
+      }
     } catch (error) {
-      dispatchStatus("offline", { message: error.message });
+      unavailable(error);
     }
+  }
+
+  function initialize() {
+    if (stopped || localOnly || restoring || flushing) return;
+    if (!identity && !loadCampaign(storage).slots.some(Boolean)) {
+      // A new visitor has nothing to restore. Create the guest on first save.
+      status("local");
+      return;
+    }
+    restoring = restore().finally(() => { restoring = null; });
   }
 
   const handleSaved = (event) => scheduleUpload(event.detail?.campaign || loadCampaign(storage));
   const handleOnline = () => initialize();
+  const flushSoon = () => {
+    if (!debounceTimer || !pendingCampaign) return;
+    clearTimeout(debounceTimer);
+    void flush();
+  };
+  const handleVisibility = () => {
+    if (globalThis.document?.hidden) flushSoon();
+  };
   globalThis.addEventListener(CAMPAIGN_SAVE_EVENT, handleSaved);
   globalThis.addEventListener("online", handleOnline);
+  globalThis.addEventListener("pagehide", flushSoon);
+  globalThis.document?.addEventListener("visibilitychange", handleVisibility);
   void initialize();
 
   return () => {
     stopped = true;
     clearTimeout(debounceTimer);
+    clearTimeout(retryTimer);
     globalThis.removeEventListener(CAMPAIGN_SAVE_EVENT, handleSaved);
     globalThis.removeEventListener("online", handleOnline);
+    globalThis.removeEventListener("pagehide", flushSoon);
+    globalThis.document?.removeEventListener("visibilitychange", handleVisibility);
   };
 }

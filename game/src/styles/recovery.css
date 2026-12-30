@@ -1,0 +1,30 @@
+.battle-load-failure {
+  position: fixed; inset: 0; z-index: 12000; display: grid; place-items: center;
+  padding: 16px; overflow: auto; background: #020a14ed; color: #eef9ff;
+}
+.battle-load-failure > div {
+  max-width: 440px; padding: clamp(16px,4vw,32px); background: #0b1e2e;
+  border: 1px solid #385971; border-top: 3px solid #ffbf55; border-radius: 6px;
+}
+.battle-load-failure h2 { margin: 0; font-size: clamp(18px,3vw,24px); }
+.battle-load-failure p { line-height: 1.65; color: #bdd1dd; word-break: keep-all; }
+.battle-load-failure footer { display: flex; gap: 8px; flex-wrap: wrap; }
+.battle-load-failure button, .campaign-write-warning button {
+  min-height: 46px; padding: 10px 16px; color: #e4f5ff; font: inherit; font-weight: 700;
+  background: #19364c; border: 1px solid #6896b4; border-radius: 5px; cursor: pointer;
+}
+.battle-load-failure button { flex: 1 0 auto; }
+.battle-load-failure button:last-child, .campaign-write-warning button:first-of-type {
+  background: #ffcb69; color: #102235; border-color: transparent;
+}
+.campaign-write-warning {
+  margin: auto; width: min(90vw,420px); padding: 20px; background: #251b12; color: #ffecc8;
+  border: 1px solid #ebad49; border-radius: 8px; font-size: 15px; line-height: 1.55; word-break: keep-all;
+}
+.campaign-write-warning::backdrop { background: #020a14c9; }
+.campaign-write-warning h2 { margin: 0; font-size: 18px; }
+.campaign-write-warning button { width: 100%; margin-top: 6px; }
+.battle-restart {
+  position: fixed; inset: 0; z-index: 11000; display: grid; place-content: center;
+  background: #041323; color: #edfbff; font-size: 18px; font-weight: 700;
+}

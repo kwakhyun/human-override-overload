@@ -6,7 +6,8 @@ export class DefenseBootScene extends Phaser.Scene {
   private readonly stageId: string;
   private readonly onLoadProgress?: (progress: number) => void;
 
-  constructor(stageId: string, assetProfile: AssetProfile = "full", onLoadProgress?: (progress: number) => void) {
+  constructor(stageId: string, assetProfile: AssetProfile = "full", onLoadProgress?: (progress: number) => void,
+    private readonly onLoadError?: () => void) {
     super({ key: "DefenseBoot" });
     this.stageId = stageId;
     this.assetProfile = resolveAssetProfile(assetProfile);
@@ -37,6 +38,10 @@ export class DefenseBootScene extends Phaser.Scene {
   }
 
   create() {
+    if (this.load.totalFailed && this.onLoadError) {
+      this.onLoadError();
+      return;
+    }
     this.onLoadProgress?.(1);
     this.scene.start("DefenseBattle");
   }

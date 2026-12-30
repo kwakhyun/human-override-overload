@@ -58,7 +58,8 @@ export default defineConfig(({ command }) => ({
     outDir: "dist/client",
     chunkSizeWarningLimit: 1700,
     rollupOptions: {
-      output: { manualChunks },
+      // Keep shared code out of the dynamically imported Phaser runtime.
+      output: { manualChunks, onlyExplicitManualChunks: true },
     },
   },
   optimizeDeps: {

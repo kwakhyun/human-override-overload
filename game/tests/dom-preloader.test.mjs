@@ -41,6 +41,30 @@ test("DOM image warmup decodes each URL once and reports unique progress", async
   }
 });
 
+test("slow art releases navigation and failed URLs can load again", async t => {
+  const original = globalThis.Image;
+  let attempts = 0;
+  t.after(() => { if (original) globalThis.Image = original; else delete globalThis.Image; });
+  globalThis.Image = class {
+    set src(_) {
+      if (++attempts > 1) queueMicrotask(() => this.onload?.());
+    }
+  };
+  const {waitForSurface, preloadDomImage} = await import(`../src/game/assets/domPreloader.js?stall=${Date.now()}`);
+  t.mock.timers.enable({apis:["setTimeout"]});
+  const progress = [];
+  const opening = waitForSurface(["test.webp"], value => progress.push(value), 700);
+  const pending = preloadDomImage("test.webp");
+  t.mock.timers.tick(701);
+  await opening;
+  assert.equal(attempts,1);
+  t.mock.timers.tick(8000);
+  assert.equal((await pending).ok, false);
+  assert.equal((await preloadDomImage("test.webp")).ok, true);
+  assert.equal(attempts,2);
+  assert.deepEqual(progress,[0]);
+});
+
 test("DOM image warmup does not remain blocked by a hanging decode", async () => {
   const OriginalImage = globalThis.Image;
 

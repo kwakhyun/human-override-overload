@@ -68,7 +68,7 @@ export function createOverloadGame(
     ? "performance"
     : "full";
   const availableCharacterIds = resolveSortieRoster(launch) as PlayableCharacterId[];
-  const bootScene = new BootScene(regionId, assetProfile, launch.mainWeaponId, [...availableCharacterIds], callbacks.onLoadProgress);
+  const bootScene = new BootScene(regionId, assetProfile, launch.mainWeaponId, [...availableCharacterIds], callbacks.onLoadProgress, callbacks.onLoadError);
   const touchViewport = mobileRuntime.autoAim;
   const portraitPresentation = mobileRuntime.portrait && touchViewport;
   const presentationWidth = touchViewport

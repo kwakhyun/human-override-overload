@@ -26,6 +26,7 @@ export class BootScene extends Phaser.Scene {
     mainWeaponId: MainWeaponId = "pulse-rifle",
     availableCharacterIds: readonly PlayableCharacterId[] = PLAYABLE_CHARACTER_IDS,
     onLoadProgress?: (progress: number) => void,
+    private readonly onLoadError?: () => void,
   ) {
     super({ key: "OverloadBoot" });
     this.regionId = resolveRegionId(regionId);
@@ -64,6 +65,10 @@ export class BootScene extends Phaser.Scene {
   }
 
   create() {
+    if (this.load.totalFailed && this.onLoadError) {
+      this.onLoadError();
+      return;
+    }
     this.onLoadProgress?.(1);
     this.cameras.main.fadeOut(180, 2, 6, 8);
     this.time.delayedCall(190, () => this.scene.start("OverloadBattle"));

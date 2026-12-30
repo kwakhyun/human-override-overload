@@ -27,6 +27,7 @@ import "./styles/boss-duel.css";
 import "./styles/field-encounters.css";
 import "./styles/mobile-entry.css";
 import "./styles/mobile-battle.css";
+import "./styles/recovery.css";
 import { applyArtcraftTheme } from "./ui/artcraftTheme.js";
 
 applyArtcraftTheme();

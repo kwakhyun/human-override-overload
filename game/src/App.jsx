@@ -8,13 +8,14 @@ import { OperativePortraitImage } from './ui/portrait/InteractivePortrait.jsx';
 import { StorySceneScreen, StoryArchiveScreen } from './ui/campaign/StoryScreens.jsx';
 import { STORY_ART, STORY_EPISODES, isStoryAvailable } from './game/content/storyEpisodes.js';
 import { ExpeditionCombatDock } from './ui/combat/ExpeditionCombatDock.jsx';
+import { BattleLoadFailure, watchBattleLoad } from './ui/combat/BattleLoadFailure.jsx';
 import { detectMobileRuntime } from './platform/mobileRuntime.ts';
 import { readTouchControls, storeTouchControls, steerStick } from './ui/combat/touchControl.js';
 import { ACTION_BUFFER_SECONDS } from './swarm/actionBuffer.js';
 import { GuardianCue, FieldCue } from './ui/combat/FieldCue.jsx';
 import { BossCue } from './ui/combat/BossCue.jsx';
 import { TerminalMissionReadout } from './ui/combat/TerminalMissionReadout.jsx';
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   CaretDoubleRight, GameController, Waveform, X,
   ArrowCounterClockwise,
@@ -45,7 +46,7 @@ import { resolveMusicTrack, musicTrackGain } from "./audio/music.js";
 import { createMusicPlayer } from "./audio/musicPlayer.js";
 import { createAgentVoice } from "./audio/agentVoice.js";
 import { DOM_PREVIEW_ASSET_PATHS, getRegionArenaAsset } from "./game/assets/manifest.ts";
-import { preloadDomImages, scheduleDomImagePreload } from "./game/assets/domPreloader.js";
+import { waitForSurface, scheduleDomImagePreload } from "./game/assets/domPreloader.js";
 import { useDialogFocusTrap } from "./ui/useDialogFocusTrap.js";
 import { GameSettingsOverlay } from "./ui/settings/GameSettingsOverlay.jsx";
 import {
@@ -99,7 +100,7 @@ import {
   exchangeCampaignResources,
   loadCampaign,
   purchaseCampaignUpgrade,
-  saveCampaign,
+  saveCampaign as writeCampaign,
   setCampaignMainWeapon,
   setCampaignCharacter,
   setCampaignFlightPlan,
@@ -139,14 +140,13 @@ const DOM_ASSET_REFS = Object.freeze(Object.fromEntries(
   Object.entries(ASSET_PATHS).map(([key, source]) => [key, Object.freeze({ src: source })]),
 ));
 
-const INITIAL_DOM_ASSET_KEYS = Object.freeze(["intro"]);
 const BASE_NPC_DOM_ASSET_KEYS = Object.freeze([
   "hanaPortrait",
   "ilyaPortrait",
   "nightjarPilot",
   "rheaControlOfficer",
 ]);
-const REGION_MAP_DOM_ASSET_KEYS = Object.freeze(["airshipRegionMap", "innerNetworkRegionMap", "outerFrontierRegionMap", "terminalOrbitRegionMap", "player", "mikaPortrait", "vesperPortrait", "noxPortrait", "yunaPortrait"]);
+const REGION_MAP_DOM_ASSET_KEYS = Object.freeze(["airshipRegionMap", "innerNetworkRegionMap", "outerFrontierRegionMap", "terminalOrbitRegionMap"]);
 const GUIDE_DOM_ASSET_KEYS = Object.freeze([
   "rheaControlOfficer",
   "tutorialEmpPulse",
@@ -222,7 +222,8 @@ function formatCurrencyMap(values = {}) {
 
 function primeCombatAim(host) {
   if (!host || typeof window === "undefined") return;
-  const canvas = host.querySelector?.("canvas");
+  // Three.js inserts the terrain behind the interactive Phaser canvas.
+  const canvas = host.querySelector?.("canvas:not([data-regional-terrain])");
   if (!canvas) return;
   const bounds = canvas.getBoundingClientRect();
   if (!(bounds.width > 0 && bounds.height > 0)) return;
@@ -269,28 +270,6 @@ const REWARD_ART_KEYS = Object.freeze({
   suppressor: "rewardSuppressor",
 });
 
-function useGameAssets() {
-  const [state, setState] = useState({ ready: false, error: false, progress: 0 });
-
-  useEffect(() => {
-    let active = true;
-    void preloadDomImages(domAssetSources(INITIAL_DOM_ASSET_KEYS), (progress) => {
-      if (active) setState((current) => ({ ...current, progress }));
-    }).then(({ failed }) => {
-      if (active) setState({ ready: true, error: failed > 0, progress: 1 });
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  return {
-    assets: state.ready ? DOM_ASSET_REFS : null,
-    error: state.error,
-    progress: state.progress,
-  };
-}
-
 function formatTime(seconds) {
   const safe = Math.max(0, Math.floor(Number(seconds) || 0));
   return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
@@ -316,7 +295,8 @@ function triggerTouchFeedback(pattern = 12, enabled = true) {
   navigator.vibrate(pattern);
 }
 
-function IntroScreen({ assets, assetError, onStart, onEcho, musicPlaying, onToggleMusic, onOpenSettings }) {
+function IntroScreen({ assets, onStart, onEcho, musicPlaying, onToggleMusic, onOpenSettings }) {
+  const [assetError, setAssetError] = useState(false);
   const [manual, setManual] = useState(false);
   const manualRef = useRef(null);
   const root = useRef(null);
@@ -332,7 +312,7 @@ function IntroScreen({ assets, assetError, onStart, onEcho, musicPlaying, onTogg
   }, [manual, onStart]);
   return (
     <main className="horizon-title" ref={root}>
-      <img className="intro-key-art" src={assets?.intro.src} alt="무너진 궤도 아래 새벽의 도시를 지키는 이지스" fetchPriority="high" draggable="false" />
+      {!assetError && <img className="intro-key-art" src={assets.intro.src} onError={() => setAssetError(true)} alt="무너진 궤도 아래 새벽의 도시를 지키는 이지스" fetchPriority="high" draggable="false" />}
       <div className="dawn-haze" aria-hidden="true" />
       <div className="ember-field" aria-hidden="true">
         {Array.from({length: 24}, (_, i) => <i key={i} style={{ left: (i * 17.7) % 85 + "%", bottom: (i * 13) % 48 + "%", animationDelay: -(i * 2.7 % 11) + "s", animationDuration: 5 + i % 7 + "s" }} />)}
@@ -918,6 +898,9 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
   const [tagCutscene, setTagCutscene] = useState(null);
   const [openingNarrativeComplete, setOpeningNarrativeComplete] = useState(!showCombatTutorial);
   const [runRevision, setRunRevision] = useState(0);
+  const [loadFailure, setLoadFailure] = useState(null);
+  const [bossLoadFailed, setBossLoadFailed] = useState(false);
+  const [restarting, setRestarting] = useState(false);
   const [hudDensityPreference, setHudDensityPreference] = useState("auto");
   const [touchRuntime] = useState(() => detectMobileRuntime(window).autoAim);
   const [touchControls, setTouchControls] = useState(readTouchControls);
@@ -939,6 +922,7 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
   const onRuntimeReadyRef = useRef(onRuntimeReady);
   const showCombatTutorialRef = useRef(showCombatTutorial);
   const skipOpeningNarrativeRef = useRef(skipOpeningNarrative);
+  const replayingFromPause = useRef(false);
   const combatBonusesSignature = JSON.stringify(combatBonuses || {});
   const runtimeCombatBonusesRef = useRef({ signature: combatBonusesSignature, value: combatBonuses });
   if (runtimeCombatBonusesRef.current.signature !== combatBonusesSignature) {
@@ -953,7 +937,7 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
   onRuntimeProgressRef.current = onRuntimeProgress;
   onRuntimeReadyRef.current = onRuntimeReady;
   showCombatTutorialRef.current = showCombatTutorial;
-  skipOpeningNarrativeRef.current = skipOpeningNarrative;
+  skipOpeningNarrativeRef.current = skipOpeningNarrative || replayingFromPause.current;
 
   useEffect(() => {
     const voice = createAgentVoice();
@@ -999,19 +983,21 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
     let stopped = false;
     let bannerTimeout = 0;
     let runtimeReadyReported = false;
+    const load = watchBattleLoad(setLoadFailure);
     let cancelDeferredCombatPreload = () => {};
     const availableCombatPortraitKeys = new Set(["player", "rheaControlOfficer", characterPortraitAssetKey(characterId)]);
     if (mikaUnlocked) availableCombatPortraitKeys.add("mikaPortrait");
     if (vesperUnlocked) availableCombatPortraitKeys.add("vesperPortrait");
     if (noxUnlocked) availableCombatPortraitKeys.add("noxPortrait");
     if (yunaUnlocked) availableCombatPortraitKeys.add("yunaPortrait");
-    const combatDomReady = preloadDomImages(domAssetSources([...availableCombatPortraitKeys]));
+    const combatDomReady = waitForSurface(domAssetSources([...availableCombatPortraitKeys]), undefined, 600);
 
     const reportRuntimeReady = () => {
       if (runtimeReadyReported) return;
       runtimeReadyReported = true;
       void combatDomReady.then(() => {
         if (stopped) return;
+        setRestarting(false);
         onRuntimeReadyRef.current?.();
         cancelDeferredCombatPreload = scheduleDomImagePreload(domAssetSources(COMBAT_REWARD_DOM_ASSET_KEYS));
       });
@@ -1100,6 +1086,11 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
               setDialogue({ beat: event.beat, index: 0, key: `${event.beat}-${event.time}` });
             }
           }
+          if (event.type === "bossRoomLoadFailed") {
+            setBossLoadFailed(true);
+            return;
+          }
+          if (event.type === "bossRoomLoading") return;
           if (event.type === "bossAutoTransition" && !autoBossEntryHandledRef.current) {
             autoBossEntryHandledRef.current = true;
             controller?.enterBossRoom();
@@ -1112,10 +1103,13 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
           onFinishRef.current(result);
         },
         onLoadProgress: (progress) => {
+          load.progress();
           if (!stopped) onRuntimeProgressRef.current?.(progress);
         },
+        onLoadError: () => load.fail("assets"),
         onReady: () => {
           primeCombatAim(host);
+          load.stop();
           controllerRef.current?.setSuspended(preparingRef.current || pausedRef.current || combatTutorialActiveRef.current);
           if (!preparingRef.current && !pausedRef.current && !combatTutorialActiveRef.current) controllerRef.current?.focus();
           reportRuntimeReady();
@@ -1137,20 +1131,17 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
       });
       controllerRef.current = controller;
       controller.setSuspended(preparingRef.current || pausedRef.current || combatTutorialActiveRef.current);
-    }).catch(() => {
-      if (stopped) return;
-      setBanner({ key: "phaser-runtime-error", type: "playerHit", title: "게임 화면 초기화 실패", subtitle: "브라우저의 WebGL 또는 Canvas 지원을 확인해 주세요." });
-      reportRuntimeReady();
-    });
+    }, () => load.fail("module")).catch(() => load.fail("runtime"));
 
     return () => {
       stopped = true;
+      load.stop();
       window.clearTimeout(bannerTimeout);
       cancelDeferredCombatPreload();
       controllerRef.current = null;
       controller?.destroy();
     };
-  }, [assets, characterId, characterSkillRanksSignature, combatBonusesSignature, mainWeaponId, partyCharacterIds, mikaUnlocked, noxUnlocked, yunaUnlocked, regionId, runRevision, sfx, vesperUnlocked]);
+  }, [assets, characterId, characterSkillRanksSignature, combatBonusesSignature, mainWeaponId, partyCharacterIds, mikaUnlocked, noxUnlocked, yunaUnlocked, regionId, runRevision, loadFailure, sfx, vesperUnlocked]);
 
   const selectReward = useCallback((id) => {
     controllerRef.current?.chooseReward(id);
@@ -1214,12 +1205,12 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
   }), [hud?.abilities, touchRuntime]);
 
   const pauseCombat = useCallback(() => {
-    if (preparing || pausedRef.current || combatTutorialActiveRef.current || dialogue || rewardOpen) return;
+    if (preparing || restarting || loadFailure || bossLoadFailed || pausedRef.current || combatTutorialActiveRef.current || dialogue || rewardOpen) return;
     triggerTouchFeedback(10, audioSettings?.hapticsEnabled !== false);
     pausedRef.current = true;
     setPaused(true);
     controllerRef.current?.setSuspended(true);
-  }, [audioSettings?.hapticsEnabled, dialogue, preparing, rewardOpen]);
+  }, [audioSettings?.hapticsEnabled, dialogue, preparing, restarting, loadFailure, bossLoadFailed, rewardOpen]);
 
   useEffect(() => {
     const onHidden = () => { if (document.hidden) pauseCombat(); };
@@ -1278,12 +1269,15 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
   }, [audioSettings?.hapticsEnabled]);
 
   const restartCombat = useCallback(() => {
+    if (pausedRef.current) replayingFromPause.current = true;
     controllerRef.current?.setSuspended(true);
     pausedRef.current = false;
     setPaused(false);
     setBanner(null);
     setDialogue(null);
     setHud(null);
+    setRestarting(true);
+    setBossLoadFailed(false);
     setRunRevision((revision) => revision + 1);
   }, []);
 
@@ -1296,7 +1290,7 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
   }, [onBase]);
 
   useEffect(() => {
-    if (preparing) return undefined;
+    if (preparing || restarting || loadFailure || bossLoadFailed) return undefined;
     const handleEscape = (event) => {
       // The foreground menu owns navigation; never resume combat beneath it.
       if (paused && document.querySelector(".game-settings-layer")) return;
@@ -1324,7 +1318,7 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
     };
     window.addEventListener("keydown", handleEscape, true);
     return () => window.removeEventListener("keydown", handleEscape, true);
-  }, [dialogue, paused, preparing, resumeCombat, rewardOpen]);
+  }, [dialogue, paused, preparing, restarting, loadFailure, bossLoadFailed, resumeCombat, rewardOpen]);
 
   const xpRatio = levelProgress(hud);
   const field = hud?.field;
@@ -1386,6 +1380,9 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
   const tutorialSurface = useRef(null);
   useDialogFocusTrap(tutorialSurface, Boolean(combatTutorialAbility));
 
+  if (loadFailure) return <BattleLoadFailure reason={loadFailure} onBack={onBase} backLabel={echoReturnLabel}
+    onRetry={() => { onRuntimeProgressRef.current?.(0); setLoadFailure(null); restartCombat(); }} />;
+
   return (
     <main
       className={`expedition-game is-phaser-runtime${parryActive ? " is-parry-window" : ""}${bossSiren ? " is-boss-siren" : ""}${bombSlowMotion ? " is-bomb-slow-motion" : ""}${bombTargeting ? " is-bomb-targeting" : ""}${bombRetaliation ? " is-bomb-retaliation" : ""}${mobileBossPatternActive ? " is-mobile-boss-pattern" : ""}${hudFocusMode ? " is-hud-focus" : ""}${isCriticalHealth ? " is-low-health" : ""}`}
@@ -1393,7 +1390,13 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
       aria-hidden={preparing ? "true" : undefined}
       inert={preparing}
     >
-      <section className="expedition-stage">
+      {restarting && !preparing && <div className="battle-restart" role="status">전투를 다시 준비하고 있습니다.</div>}
+      {bossLoadFailed && <BattleLoadFailure reason="boss" onBack={onBase} backLabel={echoReturnLabel}
+        onRetry={() => {
+          setBossLoadFailed(false);
+          controllerRef.current?.enterBossRoom();
+        }} />}
+      <section className="expedition-stage" inert={restarting || bossLoadFailed}>
           <div className="expedition-canvas-frame" ref={frameRef}>
             {isCriticalHealth && <div className="critical-health-vignette" aria-hidden="true" />}
             <div
@@ -1486,7 +1489,7 @@ function PhaserArenaScreen({ echoReturnLabel, assets, regionId, region, combatBo
               />
             )}
             </div>
-            {banner && !bombSequence && !parryReady && guardian?.phase !== 'windup' && field?.kind !== 'volley' && (!mission || (mission.nextImpact == null && !mission.channeling)) && (
+            {banner && !hud?.expedition?.clearTransition?.phase && !dialogue && !rewardOpen && !bombSequence && !parryReady && guardian?.phase !== 'windup' && field?.kind !== 'volley' && (!mission || (mission.nextImpact == null && !mission.channeling)) && (
               <div key={banner.key} className={`expedition-alert banner-${banner.type}`} aria-live="assertive">
                 <strong>{banner.title}</strong><span>{banner.subtitle}</span>
               </div>
@@ -1676,8 +1679,28 @@ function ResultScreen({ result, assets, region, onRestart, onBase, onContinue })
   );
 }
 
+function CampaignWriteWarning({ onRetry, onDismiss }) {
+  const dialog = useRef(null);
+  const [failedAgain, setFailedAgain] = useState(false);
+  useLayoutEffect(() => {
+    const node = dialog.current;
+    node.showModal();
+    return () => node.close();
+  }, []);
+  return (
+    <dialog ref={dialog} className="campaign-write-warning" role="alertdialog" aria-labelledby="save-warning-title"
+      aria-describedby="save-warning-hint" onCancel={onDismiss}>
+      <h2 id="save-warning-title">기기에 저장하지 못했습니다</h2>
+      <p id="save-warning-hint" role="status">{failedAgain ? "아직 저장할 수 없습니다. 저장 공간과 브라우저의 사이트 데이터 설정을 확인해 주세요."
+        : "지금 창을 닫으면 진행 상황이 사라질 수 있습니다. 저장 공간을 확보한 뒤 다시 시도해 주세요."}</p>
+      <button type="button" onClick={() => setFailedAgain(!onRetry())}>다시 저장</button>
+      <button type="button" onClick={onDismiss}>저장 없이 계속</button>
+    </dialog>
+  );
+}
+
 export function App() {
-  const { assets, error: assetError, progress: assetProgress } = useGameAssets();
+  const assets = DOM_ASSET_REFS;
   const [screen, setScreen] = useState("intro");
   const [echoBattle, setEchoBattle] = useState(null);
   const [storyEpisodeId, setStoryEpisodeId] = useState("prologue");
@@ -1688,6 +1711,18 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [result, setResult] = useState(null);
   const [campaign, setCampaign] = useState(() => loadCampaign());
+  const [cloudStatus, setCloudStatus] = useState("connecting");
+  const [showWriteWarning, setShowWriteWarning] = useState(false);
+  const unsavedCampaign = useRef(null);
+  const recordLocalSave = useCallback((ok, value) => {
+    unsavedCampaign.current = ok ? null : value;
+    setShowWriteWarning(!ok);
+  }, []);
+  const saveCampaign = useCallback((value) => {
+    const ok = writeCampaign(value);
+    recordLocalSave(ok, value);
+    return ok;
+  }, []);
   const [activeSlotId, setActiveSlotId] = useState(null);
   const [activeRegionId, setActiveRegionId] = useState(DEFAULT_REGION_ID);
   const [sortieCharacterIds, setSortieCharacterIds] = useState(null);
@@ -1712,6 +1747,9 @@ export function App() {
 
   useEffect(() => startCampaignCloudSync({
     onCampaign: (nextCampaign) => setCampaign(nextCampaign),
+    onStatus: setCloudStatus,
+    onLocalSave: recordLocalSave,
+    getUnsavedCampaign: () => unsavedCampaign.current,
   }), []);
 
   const regions = useMemo(() => getCampaignRegions(), []);
@@ -1921,9 +1959,18 @@ export function App() {
     && new URLSearchParams(window.location.search).get("debug") === "1";
 
   useEffect(() => {
-    if (!assets) return undefined;
+    if (screen !== "save" && screen !== "story") return undefined;
     return scheduleDomImagePreload(domAssetSources(baseSurfaceAssetKeys(activeCharacterId)));
-  }, [activeCharacterId, assets]);
+  }, [activeCharacterId, screen]);
+
+  useEffect(() => {
+    if (navigator.connection?.saveData) return;
+    if (screen === "regions" || screen === "guide" || screen === "last-echo") {
+      void import("./phaser/createOverloadGame.ts").catch(() => {});
+    } else if (screen === "defense-select") {
+      void import("./phaser/createDefenseGame.ts").catch(() => {});
+    }
+  }, [screen]);
 
   useEffect(() => {
     if (screen === "sortie" && combatRuntimeReady) setScreen("game");
@@ -2018,7 +2065,7 @@ export function App() {
     setTransitionLabel(label);
     setTransitionProgress(0);
     setScreen("loading");
-    void preloadDomImages(sources, (progress) => {
+    void waitForSurface(sources, (progress) => {
       if (transitionTokenRef.current === token) setTransitionProgress(progress);
     }).then(() => {
       if (transitionTokenRef.current === token) onReady();
@@ -2105,7 +2152,7 @@ export function App() {
     const nextCampaign = existing ? campaign : createCampaignSlot(campaign, slotId);
     const nextSlot = getCampaignSlot(nextCampaign, slotId);
     setCampaign(nextCampaign);
-    saveCampaign(nextCampaign);
+    if (!existing) saveCampaign(nextCampaign);
     setActiveSlotId(slotId);
     setActiveRegionId(nextSlot?.lastRegionId || DEFAULT_REGION_ID);
     // Rhea already briefs the player in the prologue. Leave the deck interactive.
@@ -2241,12 +2288,15 @@ export function App() {
     setInitialRegionId(typeof requestedRegion === "string" ? requestedRegion : null);
     closeNpc();
     closeFacility();
+    const target = regions.find(region => region.id === requestedRegion);
+    const cluster = target && regionClusters.find(group => group.regionIds.includes(target.id));
+    const keys = cluster ? [REGION_MAP_DOM_ASSET_KEYS[cluster.order]] : ["airshipRegionMap"];
     prepareSurface(
       "비행선 전술 지도 준비 중",
-      domAssetSources(REGION_MAP_DOM_ASSET_KEYS),
+      [...domAssetSources(keys), target?.assets?.dom?.thumbnail?.path].filter(Boolean),
       () => setScreen("regions"),
     );
-  }, [closeFacility, closeNpc, prepareSurface]);
+  }, [closeFacility, closeNpc, prepareSurface, regions, regionClusters]);
 
   const openFlightOperations = useCallback(() => {
     closeNpc();
@@ -2422,12 +2472,10 @@ export function App() {
   }, [sfx]);
 
   let content;
-  if (!assets) {
-    content = <InitialAssetLoadingScreen progress={assetProgress} />;
-  } else if (screen === "loading") {
+  if (screen === "loading") {
     content = <InitialAssetLoadingScreen progress={transitionProgress} label={transitionLabel} />;
   } else if (screen === "save") {
-    content = <SaveSlotScreen slots={campaign.slots} assets={assets} onSelect={selectSaveSlot} onBack={() => setScreen("intro")} />;
+    content = <SaveSlotScreen slots={campaign.slots} status={cloudStatus} assets={assets} onSelect={selectSaveSlot} onBack={() => setScreen("intro")} />;
   } else if (screen === "last-echo") {
     content = <LastEcho
       key={activeSlotId || "guest"} slotId={activeSlotId} artwork={assets.lastEcho.src} sfx={sfx}
@@ -2577,7 +2625,6 @@ export function App() {
     content = (
       <IntroScreen
         assets={assets}
-        assetError={assetError}
         onStart={openSaveSlots}
         onEcho={() => openEcho(true)}
         musicPlaying={bgmPlaying}
@@ -2590,6 +2637,9 @@ export function App() {
   return (
     <>
       {content}
+      {showWriteWarning && !["game", "defense", "sortie"].includes(screen) && !echoBattle && (
+        <CampaignWriteWarning onRetry={() => saveCampaign(campaign)} onDismiss={() => setShowWriteWarning(false)} />
+      )}
       {settingsOpen && (
         <GameSettingsOverlay
           key={SETTINGS_STORAGE_KEY}

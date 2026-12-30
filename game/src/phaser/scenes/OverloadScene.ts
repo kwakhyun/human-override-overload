@@ -30,6 +30,9 @@ import {
 import { BattleView } from "../view/BattleView";
 
 const FIXED_STEP = 1 / 60;
+// Optional allies and boss art share a queue. Limit each of Phaser's three
+// attempts so a stalled ally request cannot block the boss gate indefinitely.
+const battleImageRequest = () => Phaser.Loader.XHRSettings("blob", true, "", "", 8000);
 
 function finiteNumber(value: unknown, fallback = 0) {
   return Number.isFinite(value) ? Number(value) : fallback;
@@ -451,7 +454,7 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
       this.optionalAssetKeysLoading.delete(asset.key);
       this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, clearFailedAsset);
     };
-    this.load.image(asset.key, asset.path);
+    this.load.image(asset.key, asset.path, battleImageRequest());
     this.load.once(`filecomplete-image-${asset.key}`, () => {
       this.optionalAssetKeysLoading.delete(asset.key);
       this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, clearFailedAsset);
@@ -499,20 +502,26 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
   private prepareBossAssets(onReady?: () => void) {
     const missingAssets = getBossGameAssetsForRegion(this.state.regionId, this.assetProfile)
       .filter((asset) => !this.textures.exists(asset.key));
+    const activate = () => {
+      if (this.view?.activateBossAssets()) return true;
+      // Keep the live field and its rewards intact while the player retries.
+      if (onReady) this.bridge.callbacks.onEvent({ type: "bossRoomLoadFailed" });
+      return false;
+    };
     if (missingAssets.length > 0) {
       this.bossAssetsLoading = true;
       this.bridge.callbacks.onEvent({ type: "bossRoomLoading", regionId: this.state.regionId, time: this.state.time });
-      for (const asset of missingAssets) this.load.image(asset.key, asset.path);
+      for (const asset of missingAssets) this.load.image(asset.key, asset.path, battleImageRequest());
       this.load.once(Phaser.Loader.Events.COMPLETE, () => {
         this.bossAssetsLoading = false;
-        if (!this.view?.activateBossAssets()) return;
-        this.view.render(this.state, this.governor.preset);
+        if (!activate()) return;
+        this.view?.render(this.state, this.governor.preset);
         onReady?.();
       });
       this.load.start();
       return true;
     }
-    if (!this.view?.activateBossAssets()) return false;
+    if (!activate()) return false;
     onReady?.();
     return true;
   }
@@ -747,9 +756,6 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
       T: Phaser.Input.Keyboard.KeyCodes.T,
       SHIFT: Phaser.Input.Keyboard.KeyCodes.SHIFT,
       SPACE: Phaser.Input.Keyboard.KeyCodes.SPACE,
-      ONE: Phaser.Input.Keyboard.KeyCodes.ONE,
-      TWO: Phaser.Input.Keyboard.KeyCodes.TWO,
-      THREE: Phaser.Input.Keyboard.KeyCodes.THREE,
     }) as Record<string, Phaser.Input.Keyboard.Key>;
     keyboard.addCapture([
       Phaser.Input.Keyboard.KeyCodes.W,
@@ -794,9 +800,13 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
     keyboard.on("keydown-SHIFT", (event: KeyboardEvent) => {
       if (!event.repeat) this.queueParry();
     });
-    keyboard.on("keydown-ONE", () => this.chooseIndexedReward(0));
-    keyboard.on("keydown-TWO", () => this.chooseIndexedReward(1));
-    keyboard.on("keydown-THREE", () => this.chooseIndexedReward(2));
+    // Read each number once. Polling JustDown as well can spend a stale
+    // press on the next reward, including one made before the offer opened.
+    ["ONE", "TWO", "THREE"].forEach((key, index) => {
+      keyboard.on("keydown-" + key, (event: KeyboardEvent) => {
+        if (!event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) this.chooseIndexedReward(index);
+      });
+    });
   }
 
   private captureInput() {
@@ -827,13 +837,6 @@ export class OverloadScene extends Phaser.Scene implements BattleSceneControls {
     this.queuedTag = false;
     this.queuedBossMechanicClick = undefined;
     this.clearQueuedActiveAbilities();
-    if (!this.state?.levelupPending) return;
-    const choices = [this.keys.ONE, this.keys.TWO, this.keys.THREE];
-    for (let index = 0; index < choices.length; index += 1) {
-      if (!Phaser.Input.Keyboard.JustDown(choices[index])) continue;
-      const reward = this.state.rewardOptions?.[index];
-      if (reward) this.chooseReward(reward.id);
-    }
   }
 
   private updateAimFromPointer() {

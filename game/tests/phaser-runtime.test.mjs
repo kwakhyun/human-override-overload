@@ -274,7 +274,7 @@ test("Phaser launch options select region-specific routes, boss rooms, forms, an
   assert.match(createGame, /initialQuality === "performance" \|\| mobileRuntime\.touchOptimized/);
   assert.match(createGame, /const availableCharacterIds = resolveSortieRoster\(launch\)/);
   assert.match(createGame, /partyCharacterIds\?: readonly PlayableCharacterId\[\]/);
-  assert.match(createGame, /new BootScene\(regionId, assetProfile, launch\.mainWeaponId, \[\.\.\.availableCharacterIds\], callbacks\.onLoadProgress\)/);
+  assert.match(createGame, /new BootScene\(regionId, assetProfile, launch\.mainWeaponId, \[\.\.\.availableCharacterIds\], callbacks\.onLoadProgress, callbacks\.onLoadError\)/);
   assert.match(createGame, /characterSkillRanks\?: Readonly<Partial<Record<PlayableCharacterId, number>>>/);
   assert.match(createGame, /new OverloadScene\(bridge, regionId, launch\.combatBonuses, launch\.characterSkillRanks, launch\.mainWeaponId, launch\.characterId, launch\.mikaUnlocked, launch\.vesperUnlocked, launch\.noxUnlocked, launch\.yunaUnlocked, assetProfile, mobileRuntime\.autoAim, portraitPresentation, availableCharacterIds\)/);
   assert.match(createGame, /setMovement: \(x: number, y: number\) => bridge\.setVirtualMovement\(x, y\)/);
@@ -348,7 +348,7 @@ test("Vite keeps Phaser, runtime, view, and simulation in explicit non-overlappi
   assert.match(vite, /overload-runtime/);
   assert.match(vite, /overload-view/);
   assert.match(vite, /overload-simulation/);
-  assert.match(vite, /output: \{ manualChunks \}/);
+  assert.match(vite, /output: \{ manualChunks, onlyExplicitManualChunks: true \}/);
 });
 
 test("player skills use unified high-resolution atlases while healing kits and gates keep dedicated art", async () => {

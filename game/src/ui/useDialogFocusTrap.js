@@ -18,7 +18,7 @@ function isolateDialog(dialog) {
   let branch = dialog;
   while (branch.parentElement && branch !== document.body) {
     for (const sibling of branch.parentElement.children) {
-      if (sibling === branch || /^(SCRIPT|STYLE|LINK)$/.test(sibling.tagName)) continue;
+      if (sibling === branch || /^(SCRIPT|STYLE|LINK|DIALOG)$/.test(sibling.tagName)) continue;
       // React-owned inert surfaces restore themselves when their modal closes.
       if (sibling.inert && !inertOwners.has(sibling)) continue;
       const owner = inertOwners.get(sibling) || { count: 0, original: sibling.inert };
@@ -63,7 +63,7 @@ export function useDialogFocusTrap(dialogRef, active = true) {
       target.focus?.({ preventScroll: true });
     });
     const trapFocus = (event) => {
-      if (event.key !== "Tab" || dialogStack.at(-1) !== dialog) return;
+      if (event.target?.closest?.("dialog[open]") || event.key !== "Tab" || dialogStack.at(-1) !== dialog) return;
       const focusable = getFocusableElements(dialog);
       if (!focusable.length) {
         event.preventDefault();

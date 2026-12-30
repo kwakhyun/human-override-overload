@@ -57,7 +57,7 @@ button { touch-action: manipulation; }
 .horizon-title .intro-minimal-content {
   all: unset; display: flex; flex-direction: column; align-items: flex-start;
   position: absolute; top: 50%; left: 7.1%; transform: translateY(-50%); width: min(38vw, 71vh, 760px);
-  animation: dawn-intro .6s ease-out both;
+  animation: dawn-intro .22s ease-out both;
 }
 .horizon-title .intro-minimal-content::before, .horizon-title .intro-minimal-content::after,
 .horizon-title .intro-start::after, .horizon-title .intro-start::before { content: none; }
@@ -114,7 +114,7 @@ button { touch-action: manipulation; }
 .horizon-manual dd { margin: 0; }
 .horizon-manual strong { color: var(--sun); }
 .horizon-manual p { margin: 6px 0 12px; color: #c2d6e5; }
-@keyframes dawn-intro { from { opacity: 0; translate: -12px 0; } to { opacity: 1; translate: 0; } }
+@keyframes dawn-intro { from { opacity: 0; } to { opacity: 1; } }
 
 @media (max-aspect-ratio: 6/5) {
   .horizon-title .intro-minimal-content { width: 48vw; left: 5%; }

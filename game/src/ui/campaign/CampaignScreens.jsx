@@ -249,17 +249,19 @@ export function campaignCompletion(completedRegionIds) {
   return { completed, total, progress: Math.round(completed / total * 100), complete: completed === total };
 }
 
-export function SaveSlotScreen({ slots, assets, onSelect, onBack }) {
+export function SaveSlotScreen({ slots, assets, onSelect, onBack, status }) {
   const normalized = Array.from({ length: 3 }, (_, index) => slots?.[index] ?? null);
+  const checking = status === "connecting";
   useEffect(() => {
     const navigate = event => {
       if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
       if (event.key === "Escape") onBack();
-      if (/^[123]$/.test(event.key)) onSelect(Number(event.key) - 1);
+      const index = Number(event.key) - 1;
+      if (/^[123]$/.test(event.key) && (!checking || slots?.[index])) onSelect(index);
     };
     window.addEventListener("keydown", navigate);
     return () => window.removeEventListener("keydown", navigate);
-  }, [onBack, onSelect]);
+  }, [checking, slots, onBack, onSelect]);
   return (
     <main id="profiles" className="campaign-shell save-slot-screen" style={{ "--profile-sky": assets?.archiveSky ? `url("${assets.archiveSky.src}")` : "none" }}>
       <div className="campaign-grid" aria-hidden="true" />
@@ -267,20 +269,25 @@ export function SaveSlotScreen({ slots, assets, onSelect, onBack }) {
         <button type="button" className="campaign-back" onClick={onBack}><ArrowLeft weight="bold" /> 메인 메뉴</button>
         <small>HAVEN-09 &nbsp; / &nbsp; ARCHIVE</small>
         <h1>저장 슬롯 선택</h1>
-        <p>선택한 슬롯에 캠페인과 잔향 구조전 기록이 자동으로 저장됩니다.</p>
+        <p role="status">{checking ? "저장 기록을 확인하고 있습니다."
+          : status === "offline" ? "기기 저장 기록을 표시합니다. 연결되면 자동으로 동기화합니다."
+          : status === "synced" ? "저장 기록을 동기화했습니다. 슬롯을 선택하세요."
+          : status === "syncing" ? "이 기기에 저장했습니다. 서버와 동기화 중입니다."
+          : "선택한 슬롯에 캠페인과 잔향 구조전 기록이 자동으로 저장됩니다."}</p>
       </header>
       <section className="save-slot-grid" aria-label="캠페인 저장 슬롯">
         {normalized.map((slot, index) => {
           const { completed, total, progress, complete } = campaignCompletion(slot?.completedRegionIds);
           const operative = slot?.loadout?.characterId || "aegis";
           const portrait = assets?.[operative === "aegis" ? "player" : operative + "Portrait"]?.src;
-          const statusKey = !slot ? "new" : complete ? "clear" : completed > 0 ? "in-progress" : "ready";
-          const statusLabel = { new: "신규", clear: "완료", "in-progress": "진행 중", ready: "준비" }[statusKey];
+          const statusKey = !slot ? (checking ? "checking" : "new") : complete ? "clear" : completed > 0 ? "in-progress" : "ready";
+          const statusLabel = { checking: "조회 중", new: "신규", clear: "완료", "in-progress": "진행 중", ready: "준비" }[statusKey];
           return (
             <button
               type="button"
               className={slot ? "save-slot-card has-data" : "save-slot-card is-empty"}
               aria-keyshortcuts={String(index + 1)}
+              disabled={checking && !slot}
               onClick={() => onSelect(index)}
               key={`slot-${index + 1}`}
             >
@@ -300,9 +307,9 @@ export function SaveSlotScreen({ slots, assets, onSelect, onBack }) {
               ) : (
                 <>
                   <div className="save-slot-icon-wrapper is-new" aria-hidden="true"><Plus weight="regular" /></div>
-                  <strong>새 캠페인</strong>
-                  <p>이지스의 첫 구조 작전부터 시작합니다.</p>
-                  <b>새로 시작 <Play weight="fill" /></b>
+                  <strong>{checking ? "기록 확인 중" : "새 캠페인"}</strong>
+                  <p>{checking ? "이 슬롯에 저장한 작전을 찾고 있습니다." : "이지스의 첫 구조 작전부터 시작합니다."}</p>
+                  {!checking && <b>새로 시작 <Play weight="fill" /></b>}
                 </>
               )}
             </button>

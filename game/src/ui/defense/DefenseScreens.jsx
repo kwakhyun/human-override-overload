@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BattleLoadFailure, watchBattleLoad } from "../combat/BattleLoadFailure.jsx";
 import {
   ArrowCounterClockwise,
   ArrowLeft,
@@ -72,7 +73,9 @@ function DefenseSpotlightGuide({ stepIndex, onNext, onBack, onSkip }) {
   );
 }
 
+
 export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutorial = false, onTutorialComplete, onFinish, onBase }) {
+  const [loadFailure, setLoadFailure] = useState(null);
   const hostRef = useRef(null);
   const controllerRef = useRef(null);
   const finishRef = useRef(onFinish);
@@ -151,6 +154,7 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
     if (!host) return undefined;
     let cancelled = false;
     let controller = null;
+    const load = watchBattleLoad(setLoadFailure);
     void import("../../phaser/createDefenseGame.ts").then(({ createDefenseGame }) => {
       if (cancelled) return;
       controller = createDefenseGame(host, {
@@ -179,19 +183,30 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
           else if (event.type === "defenseDefeat") sfx.play("defenseDefeat");
         },
         onFinish: (result) => !cancelled && finishRef.current(result),
-        onLoadProgress: (progress) => !cancelled && setLoadProgress(progress),
-        onReady: () => {if (!cancelled){ready.current=true;controller?.setSuspended(modalRef.current);setLoadProgress(1);}},
+        onLoadProgress: (progress) => {
+          load.progress();
+          if (!cancelled) setLoadProgress(progress);
+        },
+        onLoadError: () => load.fail("assets"),
+        onReady: () => {
+          load.stop();
+          if (cancelled) return;
+          ready.current = true;
+          controller?.setSuspended(modalRef.current);
+          setLoadProgress(1);
+        },
       }, stageId, doctrineId);
       controllerRef.current = controller;
-    });
+    }, () => load.fail("module")).catch(() => load.fail("runtime"));
     return () => {
       cancelled = true;
+      load.stop();
       ready.current=false;
       window.clearTimeout(timer.current);
       controllerRef.current = null;
       controller?.destroy();
     };
-  }, [doctrineId, notice, sfx, stageId]);
+  }, [doctrineId, notice, sfx, stageId, loadFailure]);
 
   useEffect(() => {
     if(!ready.current)return;
@@ -201,6 +216,7 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
 
   const pick = useCallback(id=>controllerRef.current?.chooseProtocol(id),[]);
   useEffect(() => {
+    if (loadFailure) return undefined;
     const escape = (event) => {
       if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
       if (tutorialActive && ["Escape", "Enter", " ", "ArrowRight", "ArrowLeft"].includes(event.key)) {
@@ -233,7 +249,7 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
     };
     window.addEventListener("keydown", escape, true);
     return () => window.removeEventListener("keydown", escape, true);
-  }, [advanceTutorial, finishTutorial, hud?.simulationSpeed, hud?.aiming,hud?.selling,hud?.choices,tutorialActive,leaving,modal,pick,choosing,padsOpen]);
+  }, [advanceTutorial, finishTutorial, hud?.simulationSpeed, hud?.aiming,hud?.selling,hud?.choices,tutorialActive,leaving,modal,pick,choosing,padsOpen,loadFailure]);
 
   const tower=hud?.selectedTower;
   const def=tower && DEFENSE_TOWER_DEFINITIONS[tower.type];
@@ -259,6 +275,8 @@ export function DefenseArenaScreen({ stageId, doctrineId, assets, sfx, showTutor
     :hud?.tip);
   const core=hud?.baseHp??stage.baseHp;
   const max=hud?.maxBaseHp??stage.baseHp;
+  if (loadFailure) return <BattleLoadFailure reason={loadFailure} onBack={onBase}
+    onRetry={() => { setLoadProgress(0); setLoadFailure(null); }} />;
   return (
     <main className="defense-runtime-screen haven-defense" style={{"--hd-art":'url("'+stage.previewPath+'")'}}>
       <header className="hd-top" inert={modal}>

@@ -24,6 +24,7 @@ export type DefenseSceneCallbacks = Readonly<{
   onEvent: (event: Record<string, unknown>) => void;
   onFinish: (result: unknown) => void;
   onLoadProgress?: (progress: number) => void;
+  onLoadError?: () => void;
   onReady?: () => void;
 }>;
 
